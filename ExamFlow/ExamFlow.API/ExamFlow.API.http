@@ -1,0 +1,6 @@
+@ExamFlow.API_HostAddress = http://localhost:5238
+
+GET {{ExamFlow.API_HostAddress}}/api/subjects
+Accept: application/json
+
+###
