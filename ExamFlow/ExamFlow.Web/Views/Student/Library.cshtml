@@ -1,0 +1,174 @@
+@model ExamFlow.Web.Models.StudentLibraryViewModel
+@{
+    ViewData["Title"] = "Public Exam Library";
+}
+
+<div class="page-header">
+    <div>
+        <div class="type-eyebrow type-eyebrow--sky">S-02 · Public Library</div>
+        <h1 class="page-header__title">Public Exam Library</h1>
+        <p class="type-body-sm">Browse, search, and filter public practice exams published by lecturers (UC34).</p>
+    </div>
+    <a href="/student/bookmarks" class="btn btn-secondary">
+        Saved Exams (@Model.TotalBookmarkedCount)
+    </a>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.ApiError))
+{
+    <div class="alert alert--amber" role="alert">@Model.ApiError</div>
+}
+
+<form method="post" action="/student/library" class="card filter-grid">
+    @Html.AntiForgeryToken()
+
+    <div class="form-field">
+        <label class="field-label" for="Keyword">Keyword</label>
+        <input id="Keyword" type="text" name="Keyword" value="@Model.Filter.Keyword" placeholder="Title, subject, or lecturer..." class="text-input" />
+    </div>
+
+    <div class="form-field">
+        <label class="field-label" for="SubjectId">Subject</label>
+        <select id="SubjectId" name="SubjectId" class="select-input">
+            <option value="">All Subjects</option>
+            @foreach (var s in Model.Subjects)
+            {
+                <option value="@s.Id" selected="@(Model.Filter.SubjectId == s.Id)">@s.Name</option>
+            }
+        </select>
+    </div>
+
+    <div class="form-field">
+        <label class="field-label" for="GradeLevelId">Class / Grade</label>
+        <select id="GradeLevelId" name="GradeLevelId" class="select-input">
+            <option value="">All Grades</option>
+            @foreach (var g in Model.GradeLevels)
+            {
+                <option value="@g.Id" selected="@(Model.Filter.GradeLevelId == g.Id)">@g.Name</option>
+            }
+        </select>
+    </div>
+
+    <div class="form-field">
+        <label class="field-label" for="FolderId">Folder</label>
+        <select id="FolderId" name="FolderId" class="select-input">
+            <option value="">All Folders</option>
+            @foreach (var f in Model.Folders)
+            {
+                <option value="@f.Id" selected="@(Model.Filter.FolderId == f.Id)">@f.Name</option>
+            }
+        </select>
+    </div>
+
+    <div class="form-field">
+        <label class="field-label" for="LecturerName">Lecturer</label>
+        <input id="LecturerName" type="text" name="LecturerName" value="@Model.Filter.LecturerName" placeholder="Lecturer name..." class="text-input" />
+    </div>
+
+    <div class="form-field">
+        <label class="field-label" for="AnswerVisibility">Answer Key</label>
+        <select id="AnswerVisibility" name="AnswerVisibility" class="select-input">
+            <option value="">All Modes</option>
+            <option value="WITH_ANSWERS" selected="@(Model.Filter.AnswerVisibility == "WITH_ANSWERS")">With Answers</option>
+            <option value="NONE" selected="@(Model.Filter.AnswerVisibility == "NONE")">Questions Only</option>
+        </select>
+    </div>
+
+    <div class="form-field">
+        <label class="field-label" for="MaterialType">Material Type</label>
+        <select id="MaterialType" name="MaterialType" class="select-input">
+            <option value="">All Types</option>
+            <option value="MULTIPLE_CHOICE_EXAM" selected="@(Model.Filter.MaterialType == "MULTIPLE_CHOICE_EXAM")">Multiple Choice Exam</option>
+            <option value="WORKSHEET" selected="@(Model.Filter.MaterialType == "WORKSHEET")">Worksheet</option>
+            <option value="PRACTICE_TEST" selected="@(Model.Filter.MaterialType == "PRACTICE_TEST")">Practice Test</option>
+        </select>
+    </div>
+
+    <div class="form-field">
+        <label class="field-label" for="SortBy">Sort By</label>
+        <select id="SortBy" name="SortBy" class="select-input">
+            <option value="newest" selected="@(string.IsNullOrEmpty(Model.Filter.SortBy) || Model.Filter.SortBy == "newest")">Newest Updated</option>
+            <option value="attempts" selected="@(Model.Filter.SortBy == "attempts")">Most Online Attempts</option>
+            <option value="downloads" selected="@(Model.Filter.SortBy == "downloads")">Most PDF Downloads</option>
+        </select>
+    </div>
+
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <button type="submit" formaction="/student/library/reset" class="btn btn-secondary">Reset</button>
+    </div>
+</form>
+
+@if (Model.Exams.Items.Count == 0)
+{
+    <div class="empty-state">
+        <h2 class="type-panel-title">No matching public exams found</h2>
+        <p class="type-body-sm">Try clearing or broadening your search filters.</p>
+        <form method="post" action="/student/library/reset">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-secondary btn-sm">Clear Filters</button>
+        </form>
+    </div>
+}
+else
+{
+    <div class="exam-grid">
+        @foreach (var exam in Model.Exams.Items)
+        {
+            var withAnswers = exam.HasAnswerKey && string.Equals(exam.AnswerVisibility, "WITH_ANSWERS", StringComparison.OrdinalIgnoreCase);
+            <article class="card exam-card">
+                <div>
+                    <div class="exam-card__badges">
+                        <span class="badge badge-sky">
+                            @exam.SubjectName@(string.IsNullOrEmpty(exam.GradeLevelName) ? "" : $" · {exam.GradeLevelName}")
+                        </span>
+                        <span class="badge @(withAnswers ? "badge-emerald" : "badge-grey")">
+                            @(withAnswers ? "With Answers" : "Questions Only")
+                        </span>
+                    </div>
+                    <h3 class="exam-card__title">@exam.Title</h3>
+                    <p class="exam-card__meta">
+                        Lecturer: <strong>@exam.LecturerName</strong> · @exam.QuestionCount questions
+                    </p>
+                    <p class="exam-card__sub">
+                        Folder: @exam.FolderName · @exam.DefaultPaperSize · @exam.PdfDownloadCount PDFs · @exam.OnlineAttemptCount attempts
+                    </p>
+                </div>
+
+                <div class="exam-card__footer">
+                    <a href="/student/exams/@exam.ExamId" class="btn btn-primary btn-sm">
+                        View Detail
+                    </a>
+                    <form method="post" action="/student/exams/@exam.ExamId/@(exam.IsBookmarked ? "unbookmark" : "bookmark")">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="returnUrl" value="/student/library" />
+                        <button type="submit" class="btn btn-sm @(exam.IsBookmarked ? "btn-bookmark-saved" : "btn-secondary")">
+                            @(exam.IsBookmarked ? "Saved" : "Save")
+                        </button>
+                    </form>
+                </div>
+            </article>
+        }
+    </div>
+
+    <div class="pagination-bar">
+        <span class="field-hint">
+            Showing @Model.Exams.Items.Count of @Model.Exams.TotalCount exams · Page @Model.Exams.Page of @Math.Max(1, Model.Exams.TotalPages)
+        </span>
+        @if (Model.Exams.TotalPages > 1)
+        {
+            <div class="pagination-bar__controls">
+                <form method="post" action="/student/library/page">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="page" value="@(Model.Exams.Page - 1)" />
+                    <button type="submit" class="btn btn-secondary btn-sm" disabled="@(Model.Exams.Page <= 1)">← Previous</button>
+                </form>
+                <form method="post" action="/student/library/page">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="page" value="@(Model.Exams.Page + 1)" />
+                    <button type="submit" class="btn btn-secondary btn-sm" disabled="@(Model.Exams.Page >= Model.Exams.TotalPages)">Next →</button>
+                </form>
+            </div>
+        }
+    </div>
+}

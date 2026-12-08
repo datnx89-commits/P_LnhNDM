@@ -1,49 +1,116 @@
-﻿<!DOCTYPE html>
+﻿@{
+    var activeNav = ViewData["ActiveNav"] as string ?? "library";
+    var breadcrumb = ViewData["Breadcrumb"] as string ?? (ViewData["Title"] as string ?? "Student Workspace");
+    var bookmarkCount = ViewData["BookmarkCount"] as int?;
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - ExamFlow.Web</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <title>@ViewData["Title"] - ExamFlow</title>
+    <link rel="stylesheet" href="~/css/examflow/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/examflow/base.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/examflow/layout.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/examflow/components.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/ExamFlow.Web.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">ExamFlow.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
+    <div class="app-shell">
+        <aside id="appSidebar" class="app-sidebar" aria-label="Student Navigation">
+            <div class="app-sidebar__header">
+                <a href="/student/library" class="brand-mark">
+                    <span>ExamFlow</span>
+                    <span class="badge badge-sky">Student</span>
+                </a>
+                <button type="button" class="btn btn-ghost btn-icon mobile-only-btn" onclick="toggleSidebar()" aria-label="Close navigation">✕</button>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
+
+            <nav class="app-sidebar__nav">
+                <div>
+                    <div class="sidebar-group__title">Explore &amp; Manage</div>
+                    <div class="sidebar-group__items">
+                        <a href="/student/library" class="sidebar-item @(activeNav == "library" ? "is-active" : "")">
+                            <span class="sidebar-item__left">Exam Library</span>
+                            <span class="sidebar-count">S-02</span>
+                        </a>
+                        <a href="/student/bookmarks" class="sidebar-item @(activeNav == "bookmarks" ? "is-active" : "")">
+                            <span class="sidebar-item__left">Saved Exams</span>
+                            <span class="sidebar-count">@(bookmarkCount.HasValue ? bookmarkCount.Value.ToString() : "S-09")</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="sidebar-group__title">Practice (Flow 2)</div>
+                    <div class="sidebar-group__items">
+                        <span class="sidebar-item sidebar-item--disabled" title="Student Dashboard (S-01)">
+                            <span class="sidebar-item__left">Dashboard</span>
+                            <span class="sidebar-count">S-01</span>
+                        </span>
+                        <span class="sidebar-item sidebar-item--disabled" title="Attempt History (S-08)">
+                            <span class="sidebar-item__left">Attempt History</span>
+                            <span class="sidebar-count">S-08</span>
+                        </span>
+                        <span class="sidebar-item sidebar-item--disabled" title="Subject Statistics (S-10)">
+                            <span class="sidebar-item__left">Statistics</span>
+                            <span class="sidebar-count">S-10</span>
+                        </span>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="app-sidebar__footer">
+                <div class="type-eyebrow type-eyebrow--sky">ExamFlow Student</div>
+                <p class="field-hint" style="margin-top: 4px;">Part 1 · UC34, UC35, UC41, UC43</p>
+            </div>
+        </aside>
+
+        <div class="app-main">
+            <header class="app-topbar">
+                <div class="breadcrumb">
+                    <button type="button" class="btn btn-ghost btn-icon mobile-only-btn" onclick="toggleSidebar()" aria-label="Open navigation">☰</button>
+                    <a href="/student/library">Student</a>
+                    <span>/</span>
+                    <span class="breadcrumb__current">@breadcrumb</span>
+                </div>
+
+                <div class="topbar-actions">
+                    <a href="/student/bookmarks" class="btn btn-ghost btn-sm" title="Saved Exams">
+                        Saved@(bookmarkCount.HasValue ? $" ({bookmarkCount.Value})" : "")
+                    </a>
+                    <span class="btn btn-ghost btn-icon" title="Notifications (C-02)" aria-label="Notifications">🔔</span>
+                    <div class="user-pill" title="Student Account">
+                        <span class="user-pill__avatar">ST</span>
+                        <span>Student</span>
+                    </div>
+                </div>
+            </header>
+
+            <main role="main" class="app-content">
+                @if (TempData["SuccessMessage"] is string okMsg)
+                {
+                    <div class="alert alert--emerald" role="status">
+                        @okMsg
+                    </div>
+                }
+                @if (TempData["ErrorMessage"] is string errMsg)
+                {
+                    <div class="alert alert--rose" role="alert">
+                        @errMsg
+                    </div>
+                }
+                @RenderBody()
+            </main>
+        </div>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - ExamFlow.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        function toggleSidebar() {
+            var el = document.getElementById('appSidebar');
+            if (el) el.classList.toggle('is-open');
+        }
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

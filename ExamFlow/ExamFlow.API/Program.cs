@@ -21,6 +21,8 @@ builder.Services.AddDbContext<ExamFlowDbContext>(options =>
 // Dependency Injection: Repositories & Services
 builder.Services.AddScoped<ISubjectRepository, SubjectRepository>();
 builder.Services.AddScoped<ISubjectService, SubjectService>();
+builder.Services.AddScoped<IStudentExamRepository, StudentExamRepository>();
+builder.Services.AddScoped<IStudentExamService, StudentExamService>();
 
 // JWT Authentication
 var jwtSection = builder.Configuration.GetSection("Jwt");
