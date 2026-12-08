@@ -1,0 +1,48 @@
+@{
+    Layout = "_AppShellLayout";
+    ViewData["Title"] = "Quản lý báo cáo vi phạm & lỗi hệ thống";
+    ViewData["Breadcrumb"] = "Báo cáo & Vi phạm";
+}
+
+<div class="page-header">
+    <div>
+        <div class="type-eyebrow type-eyebrow--fuchsia">A-05 · UC52 · BR-18</div>
+        <h1 class="type-heading" style="font-size:28px;margin-top:4px">Báo cáo vi phạm &amp; lỗi hệ thống.</h1>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Phạm vi &amp; Nhóm lỗi</th><th>Đối tượng</th><th>Mô tả</th><th>Trạng thái</th><th style="text-align:right">Thao tác</th></tr></thead>
+            <tbody>
+                <tr>
+                    <td><span class="badge badge-rose">Vi phạm quy định</span></td>
+                    <td>Đề ôn tập mẫu #92</td>
+                    <td>Nội dung chứa liên kết quảng cáo ngoài luồng.</td>
+                    <td><span class="badge badge-amber">Chờ xử lý</span></td>
+                    <td style="text-align:right">
+                        <div class="flex gap-xxs" style="justify-content:flex-end">
+                            <a href="/admin/public-exams" class="btn btn-secondary btn-xs">Kiểm tra đề</a>
+                            <button type="button" class="btn btn-primary btn-xs" data-modal-open="modal-adm-resolve">Xử lý</button>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="modal-adm-resolve" hidden>
+    <div class="modal-panel">
+        <div class="modal-header"><h3 class="modal-title">Xử lý báo cáo hệ thống (UC52)</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close>@ExamFlowIcons.Close(16)</button></div>
+        <div class="modal-body flex-col gap-sm">
+            <div class="form-field"><label class="field-label">Trạng thái</label><select class="select-input"><option>RESOLVED</option><option>DISMISSED</option></select></div>
+            <div class="form-field"><label class="field-label">Ghi chú xử lý</label><textarea class="textarea-input">Đã kiểm tra và ẩn bài kiểm tra vi phạm.</textarea></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-modal-close>Hủy</button>
+            <button type="button" class="btn btn-primary" data-modal-close data-toast="Đã xử lý báo cáo & ghi Audit Log." data-toast-type="success">Lưu kết quả</button>
+        </div>
+    </div>
+</div>

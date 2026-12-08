@@ -1,0 +1,67 @@
+@{
+    Layout = "_AppShellLayout";
+    ViewData["Title"] = "Thống kê đề đang công khai";
+    ViewData["Breadcrumb"] = "Thống kê công khai";
+}
+
+<div class="page-header">
+    <div>
+        <div class="type-eyebrow type-eyebrow--sky">L-11 · UC30</div>
+        <h1 class="type-heading" style="font-size:28px;margin-top:4px">Thống kê đề đang công khai.</h1>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="stat-card"><div class="stat-card__label">Đề đang công khai</div><div class="stat-card__value">5</div></div>
+    <div class="stat-card"><div class="stat-card__label">Tổng lượt tải PDF</div><div class="stat-card__value">128</div></div>
+    <div class="stat-card"><div class="stat-card__label">Tổng lượt làm Online</div><div class="stat-card__value">214</div></div>
+    <div class="stat-card"><div class="stat-card__label">Điểm trung bình chung</div><div class="stat-card__value">78.4%</div></div>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Đề công khai</th>
+                    <th>Chế độ đáp án</th>
+                    <th class="text-center">Tải PDF</th>
+                    <th class="text-center">Làm Online</th>
+                    <th class="text-center">Điểm TB</th>
+                    <th style="text-align:right">Phân tích</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><a href="/lecturer/exams/1" style="font-weight:600;color:var(--color-ink)">Kiểm tra 15 phút — Hàm số bậc hai</a></td>
+                    <td><span class="badge badge-emerald">Kèm đáp án</span></td>
+                    <td class="text-center">32</td>
+                    <td class="text-center">48</td>
+                    <td class="text-center">81.2%</td>
+                    <td style="text-align:right">
+                        <button type="button" class="btn btn-secondary btn-xs" data-modal-open="modal-wrong-questions">Xem câu hay sai</button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="modal-wrong-questions" hidden>
+    <div class="modal-panel">
+        <div class="modal-header">
+            <h3 class="modal-title">Câu hỏi Sinh viên hay làm sai (UC30)</h3>
+            <button type="button" class="btn btn-ghost btn-icon" data-modal-close>@ExamFlowIcons.Close(16)</button>
+        </div>
+        <div class="modal-body flex-col gap-sm">
+            <div class="card" style="padding:12px">
+                <div class="flex justify-between items-center"><strong>Câu 3</strong><span class="badge badge-rose">Sai 64.5% (31/48 lượt)</span></div>
+                <p class="type-body-sm" style="margin-top:6px">Tìm tham số m để hàm số đồng biến trên khoảng (1; +∞)...</p>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-modal-close>Đóng</button>
+            <a href="/lecturer/exams/1/edit" class="btn btn-primary">Bổ sung giải thích →</a>
+        </div>
+    </div>
+</div>

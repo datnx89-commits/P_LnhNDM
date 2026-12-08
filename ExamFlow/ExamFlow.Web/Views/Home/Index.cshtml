@@ -1,8 +1,106 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "ExamFlow — Nền tảng Tạo Đề Thi & Ôn Luyện Trực Tuyến";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section style="padding:72px 24px 56px">
+    <div class="type-ghost">display: 96px · tracking: -0.05em · line-height: 1 · drafting-grid</div>
+    <h1 class="type-display" style="max-width:960px;margin-top:8px">Soạn đề chuẩn xác, xuất PDF tức thì.</h1>
+    <p class="type-lead" style="max-width:720px;margin-top:24px">
+        ExamFlow giúp Giảng viên biến văn bản thô thành bài kiểm tra định dạng chuẩn <span class="inline-code">A4</span>, <span class="inline-code">A5</span>, <span class="inline-code">B5</span> chỉ trong vài giây, đồng thời mở ra kho ôn tập trực tuyến có <span class="inline-code">tự chấm điểm</span> cho Sinh viên.
+    </p>
+    <div class="flex items-center gap-sm flex-wrap" style="margin-top:28px">
+        <a href="/register" class="btn btn-primary">Bắt đầu miễn phí →</a>
+        <a href="/login" class="btn btn-secondary">Đăng nhập hệ thống</a>
+        <a href="/lecturer/repository" class="search-pill">
+            <span class="flex items-center gap-xs">@ExamFlowIcons.FileText(15)<span>Vào thử vai trò Giảng viên</span></span>
+            <span class="kbd-pill">UI</span>
+        </a>
+    </div>
+</section>
+
+<section class="drafting-rule-x" style="padding:32px 24px 64px">
+    <div class="type-eyebrow type-eyebrow--sky" style="margin-bottom:10px">LIVE TEXT-TO-PDF ENGINE</div>
+    <div class="frame-sheet" style="border-radius:var(--rounded-xl)">
+        <div class="split-editor" style="background:var(--color-hairline)">
+            <div class="code-window">
+                <div class="code-window__bar">
+                    <div class="code-window__dots"><span></span><span></span><span></span></div>
+                    <span style="font-size:12px;color:var(--color-ink-faint)">de-kiem-tra-15p.txt (Gõ thử để xem Preview)</span>
+                </div>
+                <div class="code-window__body">
+                    <textarea id="ef-hero-input" style="width:100%;min-height:230px;background:transparent;border:none;outline:none;color:#fff;font-family:var(--font-mono);font-size:13px;line-height:1.75;resize:vertical">Câu 1: Đỉnh của parabol y = x^2 - 4x + 3 có tọa độ là?
+A. I(2; 1)
+*B. I(2; -1)
+C. I(-2; 15)
+D. I(4; 3)
+
+Câu 2: Hàm số y = -2x^2 + 4x + 1 đồng biến trên khoảng nào?
+*A. (-∞; 1)
+B. (1; +∞)
+C. (-∞; 2)
+D. (2; +∞)</textarea>
+                </div>
+            </div>
+            <div class="stage-dotted" style="padding:20px;border-radius:var(--rounded-lg);display:flex;flex-direction:column;gap:12px">
+                <div class="flex items-center justify-between flex-wrap gap-xs">
+                    <span class="mono-chip">PREVIEW · KHỔ A4</span>
+                    <div class="flex gap-xxs">
+                        <span class="badge badge-sky">Tự tách câu</span>
+                        <span class="badge badge-emerald">Sẵn sàng xuất PDF</span>
+                    </div>
+                </div>
+                <div class="preview-paper" id="ef-hero-preview">
+                    <div style="border-bottom:1px solid var(--color-hairline);padding-bottom:10px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
+                        <div>
+                            <div style="font-size:11px;font-weight:700;color:var(--color-ink-soft)">TRƯỜNG THPT CHUYÊN CHU VĂN AN</div>
+                            <div style="font-size:14px;font-weight:600">Kiểm tra 15 phút — Hàm số bậc hai</div>
+                        </div>
+                        <span class="badge badge-ink">Mã đề 101</span>
+                    </div>
+                    <div style="margin-bottom:14px">
+                        <div style="font-size:13px;font-weight:600;margin-bottom:4px">Câu 1: Đỉnh của parabol y = x^2 - 4x + 3 có tọa độ là?</div>
+                        <div style="font-size:13px;padding:2px 0">A. I(2; 1)</div>
+                        <div style="font-size:13px;padding:2px 0;color:var(--color-sky-deep);font-weight:600">B. I(2; -1)</div>
+                        <div style="font-size:13px;padding:2px 0">C. I(-2; 15)</div>
+                        <div style="font-size:13px;padding:2px 0">D. I(4; 3)</div>
+                    </div>
+                    <div style="margin-bottom:14px">
+                        <div style="font-size:13px;font-weight:600;margin-bottom:4px">Câu 2: Hàm số y = -2x^2 + 4x + 1 đồng biến trên khoảng nào?</div>
+                        <div style="font-size:13px;padding:2px 0;color:var(--color-sky-deep);font-weight:600">A. (-∞; 1)</div>
+                        <div style="font-size:13px;padding:2px 0">B. (1; +∞)</div>
+                        <div style="font-size:13px;padding:2px 0">C. (-∞; 2)</div>
+                        <div style="font-size:13px;padding:2px 0">D. (2; +∞)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="drafting-rule-x" style="padding:56px 24px">
+    <div class="type-eyebrow type-eyebrow--pink" style="margin-bottom:12px">DÀNH CHO TỪNG VAI TRÒ</div>
+    <h2 class="type-heading" style="margin-bottom:24px">Ba không gian làm việc tách biệt.</h2>
+    <div class="frame-sheet">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px">
+            <div class="card card--xl">
+                <div class="badge badge-sky" style="margin-bottom:12px">Giảng viên</div>
+                <div class="type-card-title">Soạn thảo &amp; Kho đề cá nhân</div>
+                <p class="type-body-sm" style="margin-top:8px">Nhập văn bản hoặc file .docx/.txt, xem trước theo khổ giấy, trộn nhiều mã đề, tạo phiếu tô OMR, đính kèm mã QR và lưu theo cây thư mục Môn → Lớp.</p>
+                <div style="margin-top:16px"><a href="/lecturer/repository" class="btn btn-secondary btn-sm">Mở giao diện Giảng viên →</a></div>
+            </div>
+            <div class="card card--xl">
+                <div class="badge badge-emerald" style="margin-bottom:12px">Sinh viên</div>
+                <div class="type-card-title">Thư viện &amp; Tự kiểm tra</div>
+                <p class="type-body-sm" style="margin-top:8px">Tra cứu đề theo Môn học, tải PDF sạch tự luyện trên giấy, dò đáp án Offline hoặc làm bài trực tuyến có tự động chấm điểm và thống kê tiến độ.</p>
+                <div style="margin-top:16px"><a href="/student/library" class="btn btn-secondary btn-sm">Mở giao diện Sinh viên →</a></div>
+            </div>
+            <div class="card card--xl">
+                <div class="badge badge-ink" style="margin-bottom:12px">Quản trị viên</div>
+                <div class="type-card-title">Vận hành &amp; Chuẩn hóa</div>
+                <p class="type-body-sm" style="margin-top:8px">Quản lý tài khoản, chuẩn hóa danh mục Môn học &amp; Lớp/Khối (bảo toàn dữ liệu), kiểm duyệt đề vi phạm và theo dõi nhật ký Audit Logs bất biến.</p>
+                <div style="margin-top:16px"><a href="/admin/dashboard" class="btn btn-secondary btn-sm">Mở giao diện Admin →</a></div>
+            </div>
+        </div>
+    </div>
+</section>

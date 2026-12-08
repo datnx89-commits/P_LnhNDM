@@ -1,0 +1,46 @@
+@{
+    Layout = "_AppShellLayout";
+    ViewData["Title"] = "Hướng dẫn cú pháp nhập đề";
+    ViewData["Breadcrumb"] = "Hướng dẫn cú pháp";
+}
+
+<div class="page-header">
+    <div>
+        <a href="/lecturer/exams/new" class="back-link">@ExamFlowIcons.ArrowLeft(14)<span>Quay lại trình soạn thảo</span></a>
+        <div class="type-eyebrow type-eyebrow--sky" style="margin-top:8px">L-05 · UC21</div>
+        <h1 class="type-heading" style="font-size:28px;margin-top:4px">Hướng dẫn cú pháp &amp; File mẫu.</h1>
+    </div>
+    <div class="flex gap-xs">
+        <button type="button" class="btn btn-secondary btn-sm" data-toast="Đang tải sample_exam.txt..." data-toast-type="info">Tải sample_exam.txt</button>
+        <a href="/lecturer/exams/new" class="btn btn-primary btn-sm">Thử ngay trong trình soạn thảo →</a>
+    </div>
+</div>
+
+<div class="grid-2col">
+    <div class="card">
+        <div class="card__header"><div class="card__title">Quy tắc gõ văn bản thô</div></div>
+        <ul class="flex-col gap-sm type-body-sm" style="padding-left:18px;list-style:disc">
+            <li>Mỗi câu hỏi cách nhau bởi <strong>1 dòng trống</strong>.</li>
+            <li>Bắt đầu câu hỏi bằng <span class="inline-code">Câu 1:</span> hoặc <span class="inline-code">Câu 1.</span></li>
+            <li>Đánh dấu đáp án đúng bằng dấu <span class="inline-code">*</span> đứng trước nhãn (ví dụ <span class="inline-code">*B.</span>).</li>
+            <li>Nếu đánh dấu từ 2 phương án <span class="inline-code">*</span> trở lên, hệ thống tự nhận diện <span class="inline-code">MULTIPLE_CHOICE</span>; nếu không có phương án sẽ là <span class="inline-code">TEXT_ONLY</span>.</li>
+            <li>Thêm dòng <span class="inline-code">Giải thích: ...</span> ở cuối câu để hiển thị lời giải sau khi sinh viên nộp bài.</li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <div class="card__header"><div class="card__title">Ví dụ chuẩn</div></div>
+        <pre class="type-mono" style="background:var(--color-canvas-soft);padding:14px;border-radius:var(--rounded-md);border:1px solid var(--color-hairline);font-size:12px;line-height:1.7;overflow-x:auto">Câu 1: Thủ đô của Việt Nam là gì?
+A. TP. Hồ Chí Minh
+*B. Hà Nội
+C. Đà Nẵng
+D. Hải Phòng
+Giải thích: Hà Nội là thủ đô của nước CHXHCN Việt Nam.
+
+Câu 2: Chọn các số nguyên tố:
+*A. 2
+*B. 3
+C. 4
+*D. 5</pre>
+    </div>
+</div>

@@ -1,0 +1,95 @@
+@{
+    var title = ViewData["Title"] as string ?? "ExamFlow — Nền tảng Tạo Đề Thi & Ôn Luyện Trực Tuyến";
+    var noFrame = ViewData["NoFrame"] as bool? ?? false;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@title</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet" />
+
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/base.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/layout.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="public-shell">
+        <header class="top-nav">
+            <div class="top-nav__inner">
+                <div class="flex items-center gap-sm">
+                    <a href="/" class="brand-mark">
+                        @ExamFlowIcons.Logo(22)
+                        <span>ExamFlow</span>
+                    </a>
+                    <span class="version-pill">SWP391</span>
+                    <span class="plus-badge">EDTECH</span>
+                </div>
+                <nav class="top-nav__links">
+                    <a href="/">Tính năng</a>
+                    <a href="/share/ham-so-bac-hai-10a">Thử quét QR</a>
+                    <a href="/login">Cổng Giảng viên &amp; Sinh viên</a>
+                </nav>
+                <div class="flex items-center gap-xs">
+                    <a href="/login" class="btn btn-secondary btn-sm">Đăng nhập</a>
+                    <a href="/register" class="btn btn-primary btn-sm">Đăng ký miễn phí</a>
+                </div>
+            </div>
+        </header>
+
+        @if (noFrame)
+        {
+            <main style="flex:1;display:flex;flex-direction:column;">
+                @RenderBody()
+            </main>
+        }
+        else
+        {
+            <div class="drafting-frame">
+                <div class="gutter-hatch"></div>
+                <main class="drafting-col">
+                    @RenderBody()
+                </main>
+                <div class="gutter-hatch"></div>
+            </div>
+        }
+
+        <footer class="public-footer">
+            <div class="public-footer__inner">
+                <div>
+                    <div class="brand-mark">@ExamFlowIcons.Logo(20)<span>ExamFlow</span></div>
+                    <p class="type-body-sm" style="margin-top:8px;max-width:340px;">Nền tảng tự động hóa định dạng đề thi, xuất PDF theo khổ giấy tùy chọn và kho ôn luyện trực tuyến có phân quyền rõ ràng.</p>
+                </div>
+                <div class="flex gap-xl flex-wrap">
+                    <div class="flex-col gap-xxs type-body-sm">
+                        <strong style="color:var(--color-ink)">Giảng viên</strong>
+                        <a href="/lecturer/exams/new">Soạn đề &amp; Live Preview</a>
+                        <a href="/lecturer/repository">Quản lý kho thư mục</a>
+                        <a href="/lecturer/answer-sheets">Phiếu tô OMR &amp; Mã QR</a>
+                    </div>
+                    <div class="flex-col gap-xxs type-body-sm">
+                        <strong style="color:var(--color-ink)">Sinh viên</strong>
+                        <a href="/student/library">Thư viện đề công khai</a>
+                        <a href="/student/library">Tải PDF sạch tự luyện</a>
+                        <a href="/student/history">Đối chiếu đáp án &amp; Chấm điểm</a>
+                    </div>
+                </div>
+            </div>
+            <div style="max-width:var(--container-max);margin:24px auto 0;padding-top:16px;border-top:1px solid var(--color-hairline);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px" class="type-body-sm">
+                <span>&copy; 2026 ExamFlow · SWP391</span>
+                <span class="type-mono" style="font-size:12px;color:var(--color-ink-faint)">21 Tables · 53 Use Cases · 18 Business Rules</span>
+            </div>
+        </footer>
+    </div>
+
+    <div id="toast-root" class="toast-container"></div>
+    <script src="~/js/examflow-ui.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

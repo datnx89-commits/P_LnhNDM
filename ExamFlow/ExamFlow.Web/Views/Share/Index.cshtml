@@ -1,0 +1,24 @@
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Liên kết & Mã QR chia sẻ — ExamFlow";
+    var slug = ViewData["ShareSlug"] as string ?? "ham-so-bac-hai-10a";
+}
+
+<div style="padding:24px">
+    <div class="card card--xl" style="max-width:640px;margin:48px auto">
+        <div class="type-eyebrow type-eyebrow--sky">C-03 · UC20 · LINK &amp; MÃ QR CHIA SẺ</div>
+        <div class="type-mono" style="font-size:12px;color:var(--color-ink-soft);margin-top:4px">/share/@slug</div>
+        <h1 style="font-size:24px;font-weight:600;color:var(--color-ink);margin-top:8px">Kiểm tra 15 phút — Hàm số bậc hai</h1>
+        <div class="flex gap-xs flex-wrap" style="margin-top:10px">
+            <span class="badge badge-sky">Toán học</span>
+            <span class="badge badge-grey">Lớp 10A</span>
+            <span class="badge badge-emerald">Kèm đáp án</span>
+        </div>
+        <p class="type-body-sm" style="margin-top:12px">Giảng viên: <strong>TS. Nguyễn Minh Tuấn</strong> · 15 câu hỏi</p>
+        <div class="flex gap-sm flex-wrap" style="margin-top:20px">
+            <a href="/student/exams/1" class="btn btn-primary">Mở trang ôn tập Sinh viên →</a>
+            <a href="/student/exams/1/offline-check" class="btn btn-secondary">Đối chiếu đáp án ngay (QR)</a>
+            <a href="/" class="btn btn-ghost">← Về trang chủ</a>
+        </div>
+    </div>
+</div>
