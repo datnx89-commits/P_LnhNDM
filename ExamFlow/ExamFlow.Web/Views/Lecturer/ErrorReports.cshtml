@@ -1,0 +1,68 @@
+@{
+    Layout = "_AppShellLayout";
+    ViewData["Title"] = "Quản lý báo cáo lỗi đề";
+    ViewData["Breadcrumb"] = "Báo cáo lỗi đề";
+}
+
+<div class="page-header">
+    <div>
+        <div class="type-eyebrow type-eyebrow--sky">L-12 · UC31 · UC32 · BR-16</div>
+        <h1 class="type-heading" style="font-size:28px;margin-top:4px">Báo cáo lỗi đề từ Sinh viên.</h1>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Đề &amp; Câu hỏi</th>
+                    <th>Nhóm lỗi</th>
+                    <th>Mô tả của Sinh viên</th>
+                    <th>Trạng thái</th>
+                    <th style="text-align:right">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        <strong>Kiểm tra 15 phút — Hàm số bậc hai</strong>
+                        <div class="type-body-sm" style="font-size:12px">Câu 3 · Người gửi: Trần Thảo Vy</div>
+                    </td>
+                    <td><span class="badge badge-amber">Thiếu dữ kiện</span></td>
+                    <td>Đề thiếu điều kiện m != 0 ở câu trắc nghiệm 3.</td>
+                    <td><span class="badge badge-amber">Chờ xử lý</span></td>
+                    <td style="text-align:right">
+                        <div class="flex gap-xxs" style="justify-content:flex-end">
+                            <a href="/lecturer/exams/1/edit" class="btn btn-secondary btn-xs">Sửa đề</a>
+                            <button type="button" class="btn btn-primary btn-xs" data-modal-open="modal-resolve-report">Xử lý &amp; Phản hồi</button>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="modal-resolve-report" hidden>
+    <div class="modal-panel">
+        <div class="modal-header">
+            <h3 class="modal-title">Xử lý &amp; Phản hồi báo cáo lỗi (UC32 · BR-16)</h3>
+            <button type="button" class="btn btn-ghost btn-icon" data-modal-close>@ExamFlowIcons.Close(16)</button>
+        </div>
+        <div class="modal-body flex-col gap-md">
+            <div class="form-field">
+                <label class="field-label">Trạng thái xử lý</label>
+                <select class="select-input"><option value="RESOLVED">Đã xử lý (RESOLVED)</option><option value="DISMISSED">Từ chối (DISMISSED)</option></select>
+            </div>
+            <div class="form-field">
+                <label class="field-label">Ghi chú phản hồi gửi Sinh viên</label>
+                <textarea class="textarea-input">Đã bổ sung điều kiện m != 0 và cập nhật lại đề. Cảm ơn em đã báo lỗi.</textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-modal-close>Hủy</button>
+            <button type="button" class="btn btn-primary" data-modal-close data-toast="Đã cập nhật báo cáo & gửi thông báo tới Sinh viên." data-toast-type="success">Xác nhận hoàn tất</button>
+        </div>
+    </div>
+</div>

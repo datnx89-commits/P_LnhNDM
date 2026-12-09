@@ -1,0 +1,32 @@
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Xác thực Email — ExamFlow";
+    ViewData["NoFrame"] = true;
+}
+
+<div class="auth-stage">
+    <div class="gutter-hatch"></div>
+    <div class="login-card">
+        <div class="type-eyebrow type-eyebrow--sky">G-04 · UC05 · XÁC THỰC EMAIL</div>
+        <h1 style="font-size:22px;font-weight:600;color:var(--color-ink)">Nhập mã xác thực OTP</h1>
+        <p class="type-body-sm">Nhập email đã đăng ký và mã OTP 6 chữ số để kích hoạt tài khoản.</p>
+
+        <form action="/student/library" method="get" class="flex-col gap-md">
+            <div class="form-field">
+                <label class="field-label" for="verify-email">Email</label>
+                <input id="verify-email" type="email" class="text-input" value="khang.pham@student.examflow.edu.vn" placeholder="email@examflow.edu.vn" required />
+            </div>
+            <div class="form-field">
+                <label class="field-label" for="verify-otp">Mã OTP (6 chữ số)</label>
+                <input id="verify-otp" type="text" class="text-input" maxlength="6" value="123456" placeholder="000000" required />
+            </div>
+            <button type="submit" class="btn btn-ink-full">Xác thực &amp; Kích hoạt</button>
+        </form>
+
+        <div class="flex justify-between items-center type-body-sm">
+            <button type="button" class="btn btn-ghost btn-xs" data-toast="Đã gửi lại mã xác thực OTP (Demo)." data-toast-type="success">Gửi lại mã OTP</button>
+            <a href="/login">← Quay lại đăng nhập</a>
+        </div>
+    </div>
+    <div class="gutter-hatch"></div>
+</div>

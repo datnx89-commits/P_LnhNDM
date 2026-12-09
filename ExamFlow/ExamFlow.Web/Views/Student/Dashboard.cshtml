@@ -1,0 +1,48 @@
+@{
+    Layout = "_AppShellLayout";
+    ViewData["Title"] = "Dashboard Sinh viên";
+    ViewData["Breadcrumb"] = "Tổng quan";
+}
+
+<div class="page-header">
+    <div>
+        <div class="type-eyebrow type-eyebrow--sky">S-01 · UC33</div>
+        <h1 class="type-heading" style="font-size:28px;margin-top:4px">Tiến độ ôn tập của bạn</h1>
+    </div>
+    <div class="flex gap-xs">
+        <a href="/student/history" class="btn btn-secondary btn-sm">@ExamFlowIcons.Clock(15)<span>Lịch sử làm bài</span></a>
+        <a href="/student/library" class="btn btn-primary btn-sm">@ExamFlowIcons.Book(15)<span>Khám phá Thư viện đề →</span></a>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <a href="/student/history" class="stat-card"><div class="stat-card__label">Tổng lượt ôn tập</div><div class="stat-card__value">14</div></a>
+    <a href="/student/statistics" class="stat-card"><div class="stat-card__label">Điểm TB Online</div><div class="stat-card__value">82.5%</div><div class="stat-card__sub">Chỉ tính đề có đáp án (BR-14)</div></a>
+    <a href="/student/bookmarks" class="stat-card"><div class="stat-card__label">Đề yêu thích</div><div class="stat-card__value">6</div></a>
+    <a href="/student/statistics" class="stat-card"><div class="stat-card__label">Môn đã luyện Online</div><div class="stat-card__value">4</div></a>
+</div>
+
+<div class="grid-2col">
+    <div class="card">
+        <div class="card__header"><div class="card__title">@ExamFlowIcons.Chart(15)<span>Tỷ lệ đúng theo môn (Online)</span></div></div>
+        <div class="bar-chart">
+            <div class="bar-row"><div class="bar-row__head"><span>Toán học</span><strong>86.5% (7 lượt)</strong></div><div class="bar-row__track"><div class="bar-row__fill" style="width:86.5%;background:var(--color-sky)"></div></div></div>
+            <div class="bar-row"><div class="bar-row__head"><span>Vật lý</span><strong>78.0% (5 lượt)</strong></div><div class="bar-row__track"><div class="bar-row__fill" style="width:78%;background:var(--color-sky)"></div></div></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card__header">
+            <div class="card__title">@ExamFlowIcons.Bookmark(15)<span>Đề yêu thích gần đây</span></div>
+            <a href="/student/bookmarks" class="btn btn-ghost btn-xs">Xem tất cả →</a>
+        </div>
+        <div style="padding:10px 0;border-bottom:1px solid var(--color-hairline-subtle);display:flex;justify-content:space-between;align-items:center">
+            <a href="/student/exams/1" style="font-size:13px;font-weight:600;color:var(--color-ink)">Kiểm tra 15 phút — Hàm số bậc hai</a>
+            <a href="/student/exams/1" class="btn btn-secondary btn-xs">Mở →</a>
+        </div>
+        <div style="padding:10px 0;display:flex;justify-content:space-between;align-items:center">
+            <a href="/student/exams/2" style="font-size:13px;font-weight:600;color:var(--color-ink)">Đề ôn tập Chương 1 — Động học chất điểm</a>
+            <a href="/student/exams/2" class="btn btn-secondary btn-xs">Mở →</a>
+        </div>
+    </div>
+</div>

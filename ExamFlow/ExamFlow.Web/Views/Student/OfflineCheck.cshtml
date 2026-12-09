@@ -1,0 +1,52 @@
+@{
+    Layout = "_AppShellLayout";
+    var examId = ViewData["ExamId"] ?? 1L;
+    ViewData["Title"] = "Đối chiếu đáp án Offline";
+    ViewData["Breadcrumb"] = "Đối chiếu đáp án Offline";
+}
+
+<div class="page-header">
+    <div>
+        <a href="/student/exams/@examId" class="back-link">@ExamFlowIcons.ArrowLeft(14)<span>Quay lại chi tiết đề</span></a>
+        <div class="type-eyebrow type-eyebrow--sky" style="margin-top:8px">S-05 · UC37 · BR-14</div>
+        <h1 class="type-heading" style="font-size:26px;margin-top:4px">Đối chiếu đáp án Offline.</h1>
+    </div>
+    <div class="tab-bar">
+        <button type="button" class="tab-btn is-active" data-tab-group="off-tab" data-tab-key="check">Nhập nhanh đáp án đã làm</button>
+        <button type="button" class="tab-btn" data-tab-group="off-tab" data-tab-key="key">Xem bảng đáp án chuẩn</button>
+    </div>
+</div>
+
+<div class="alert alert--sky">Chế độ dò đáp án Offline (<span class="inline-code">OFFLINE_CHECK</span>) không tính vào biểu đồ thống kê tiến độ Online (BR-14).</div>
+
+<div data-tab-panel="off-tab" data-tab-value="check">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px">
+        @for (var q = 1; q <= 6; q++)
+        {
+            <div class="card" style="padding:12px;display:flex;justify-content:space-between;align-items:center">
+                <strong>Câu @q</strong>
+                <div class="flex gap-xxs">
+                    <button type="button" class="btn-filter" data-off-q="@q">A</button>
+                    <button type="button" class="btn-filter" data-off-q="@q">B</button>
+                    <button type="button" class="btn-filter" data-off-q="@q">C</button>
+                    <button type="button" class="btn-filter" data-off-q="@q">D</button>
+                </div>
+            </div>
+        }
+    </div>
+    <div style="margin-top:16px">
+        <a href="/student/attempts/1/result" class="btn btn-primary">Dò đáp án &amp; Xem kết quả ngay →</a>
+    </div>
+</div>
+
+<div class="flex-col gap-sm" data-tab-panel="off-tab" data-tab-value="key" hidden>
+    <div class="card">
+        <div class="flex justify-between items-center"><strong>Câu 1</strong><span class="badge badge-emerald">Đáp án chuẩn: B</span></div>
+        <p class="type-body-sm" style="margin-top:6px">Đỉnh của parabol y = x^2 - 4x + 3 có tọa độ là?</p>
+        <div class="type-body-sm" style="color:var(--color-sky-deep);margin-top:4px">Giải thích: Hoành độ đỉnh x = 2, tung độ y = -1.</div>
+    </div>
+    <div class="card">
+        <div class="flex justify-between items-center"><strong>Câu 2</strong><span class="badge badge-emerald">Đáp án chuẩn: A</span></div>
+        <p class="type-body-sm" style="margin-top:6px">Hàm số y = -2x^2 + 4x + 1 đồng biến trên khoảng nào?</p>
+    </div>
+</div>

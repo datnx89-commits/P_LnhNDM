@@ -1,0 +1,45 @@
+@{
+    Layout = "_AppShellLayout";
+    ViewData["Title"] = "Thùng rác (Lưu 30 ngày)";
+    ViewData["Breadcrumb"] = "Thùng rác";
+}
+
+<div class="page-header">
+    <div>
+        <div class="type-eyebrow type-eyebrow--sky">L-10 · UC29 · BR-09</div>
+        <h1 class="type-heading" style="font-size:28px;margin-top:4px">Thùng rác (Soft Delete).</h1>
+    </div>
+    <button type="button" class="btn btn-danger btn-sm" data-toast="Đã dọn sạch thùng rác." data-toast-type="info">Dọn sạch thùng rác</button>
+</div>
+
+<div class="alert alert--amber">Các mục trong thùng rác được lưu trữ tối đa <strong>30 ngày</strong> trước khi xóa vĩnh viễn khỏi hệ thống (BR-09).</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Tên mục</th>
+                    <th>Loại</th>
+                    <th>Thư mục gốc</th>
+                    <th>Còn lại</th>
+                    <th style="text-align:right">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Đề khảo sát đầu năm — Toán 10</strong></td>
+                    <td><span class="badge badge-grey">Bài kiểm tra</span></td>
+                    <td>Toán học / Lớp 10A</td>
+                    <td><span class="badge badge-amber">27 ngày</span></td>
+                    <td style="text-align:right">
+                        <div class="flex gap-xxs" style="justify-content:flex-end">
+                            <button type="button" class="btn btn-secondary btn-xs" data-toast="Đã khôi phục bài kiểm tra về kho cá nhân." data-toast-type="success">Khôi phục</button>
+                            <button type="button" class="btn btn-danger btn-xs" data-toast="Đã xóa vĩnh viễn bài kiểm tra." data-toast-type="info">Xóa vĩnh viễn</button>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

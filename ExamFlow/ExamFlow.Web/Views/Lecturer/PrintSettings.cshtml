@@ -1,0 +1,129 @@
+@{
+    Layout = "_AppShellLayout";
+    ViewData["Title"] = "Mẫu đầu đề & Bố cục in ấn";
+    ViewData["Breadcrumb"] = "Mẫu đầu đề & Bố cục";
+}
+
+<div class="page-header">
+    <div>
+        <div class="type-eyebrow type-eyebrow--sky">L-06 · UC17 · UC18</div>
+        <h1 class="type-heading" style="font-size:28px;margin-top:4px">Mẫu đầu đề &amp; Bố cục in ấn.</h1>
+    </div>
+    <div class="tab-bar">
+        <button type="button" class="tab-btn is-active" data-tab-group="print" data-tab-key="headers">Mẫu đầu đề (Header Templates)</button>
+        <button type="button" class="tab-btn" data-tab-group="print" data-tab-key="presets">Bố cục in (Print Layout Presets)</button>
+    </div>
+</div>
+
+<div data-tab-panel="print" data-tab-value="headers">
+    <div class="card">
+        <div class="card__header">
+            <div class="card__title">Danh sách Mẫu đầu đề</div>
+            <button type="button" class="btn btn-primary btn-xs" data-modal-open="modal-new-header">+ Tạo mẫu đầu đề</button>
+        </div>
+        <div class="grid-2col">
+            <div class="card">
+                <div class="flex justify-between items-center">
+                    <strong>Mẫu chuẩn THPT Chu Văn An</strong>
+                    <span class="badge badge-sky">Mặc định</span>
+                </div>
+                <div class="type-body-sm" style="margin-top:8px">Trường: THPT Chuyên Chu Văn An · Tổ: Toán - Tin</div>
+                <div class="type-body-sm">Hiện dòng Họ tên / Lớp / Mã đề: Có</div>
+                <div class="flex gap-xxs" style="margin-top:12px">
+                    <button type="button" class="btn btn-secondary btn-xs" data-modal-open="modal-new-header">Sửa</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="flex justify-between items-center">
+                    <strong>Mẫu kiểm tra nhanh 15 phút</strong>
+                </div>
+                <div class="type-body-sm" style="margin-top:8px">Trường: Đại học FPT · Bộ môn: Kỹ thuật phần mềm</div>
+                <div class="type-body-sm">Hiện dòng Họ tên / Lớp / Mã đề: Có</div>
+                <div class="flex gap-xxs" style="margin-top:12px">
+                    <button type="button" class="btn btn-secondary btn-xs" data-modal-open="modal-new-header">Sửa</button>
+                    <button type="button" class="btn btn-ghost btn-xs" data-toast="Đã đặt làm mẫu mặc định." data-toast-type="success">Đặt mặc định</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div data-tab-panel="print" data-tab-value="presets" hidden>
+    <div class="card">
+        <div class="card__header">
+            <div class="card__title">Danh sách Mẫu bố cục in</div>
+            <button type="button" class="btn btn-primary btn-xs" data-modal-open="modal-new-preset">+ Tạo bố cục in</button>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Tên mẫu bố cục</th>
+                        <th>Khổ giấy</th>
+                        <th>Số cột</th>
+                        <th>Cỡ chữ</th>
+                        <th>Lề (T/D/T/P mm)</th>
+                        <th>Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>A4 - 1 cột tiêu chuẩn</strong></td>
+                        <td><span class="badge badge-grey">A4</span></td>
+                        <td>1 cột</td>
+                        <td>12.0 pt</td>
+                        <td>15 / 15 / 15 / 15</td>
+                        <td><span class="badge badge-sky">Mặc định</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>A4 - 2 cột tiết kiệm giấy</strong></td>
+                        <td><span class="badge badge-grey">A4</span></td>
+                        <td>2 cột</td>
+                        <td>11.0 pt</td>
+                        <td>12 / 12 / 12 / 12</td>
+                        <td>—</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="modal-new-header" hidden>
+    <div class="modal-panel">
+        <div class="modal-header">
+            <h3 class="modal-title">Mẫu đầu đề (UC17)</h3>
+            <button type="button" class="btn btn-ghost btn-icon" data-modal-close>@ExamFlowIcons.Close(16)</button>
+        </div>
+        <div class="modal-body flex-col gap-sm">
+            <div class="form-field"><label class="field-label">Tên mẫu</label><input type="text" class="text-input" placeholder="VD: Mẫu thi Học kỳ I" /></div>
+            <div class="form-field"><label class="field-label">Tên trường</label><input type="text" class="text-input" placeholder="Trường..." /></div>
+            <div class="form-field"><label class="field-label">Khoa / Tổ bộ môn</label><input type="text" class="text-input" placeholder="Tổ..." /></div>
+            <label class="type-body-sm"><input type="checkbox" checked /> Hiển thị dòng điền Họ tên, Lớp, Mã đề</label>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-modal-close>Hủy</button>
+            <button type="button" class="btn btn-primary" data-modal-close data-toast="Đã lưu mẫu đầu đề." data-toast-type="success">Lưu mẫu</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="modal-new-preset" hidden>
+    <div class="modal-panel">
+        <div class="modal-header">
+            <h3 class="modal-title">Mẫu bố cục in (UC18)</h3>
+            <button type="button" class="btn btn-ghost btn-icon" data-modal-close>@ExamFlowIcons.Close(16)</button>
+        </div>
+        <div class="modal-body flex-col gap-sm">
+            <div class="form-field"><label class="field-label">Tên preset</label><input type="text" class="text-input" placeholder="A4 - 2 cột" /></div>
+            <div class="field-row-2">
+                <div class="form-field"><label class="field-label">Khổ giấy</label><select class="select-input"><option>A4</option><option>A5</option><option>B5</option><option>LETTER</option></select></div>
+                <div class="form-field"><label class="field-label">Số cột</label><select class="select-input"><option value="1">1 cột</option><option value="2">2 cột</option></select></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-modal-close>Hủy</button>
+            <button type="button" class="btn btn-primary" data-modal-close data-toast="Đã lưu bố cục in." data-toast-type="success">Lưu preset</button>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,29 @@
+@{
+    Layout = "_AppShellLayout";
+    ViewData["Title"] = "Đề yêu thích đã lưu";
+    ViewData["Breadcrumb"] = "Đề đã lưu";
+}
+
+<div class="page-header">
+    <div>
+        <div class="type-eyebrow type-eyebrow--sky">S-09 · UC41</div>
+        <h1 class="type-heading" style="font-size:28px;margin-top:4px">Đề yêu thích (Bookmarks).</h1>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px">
+    <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+        <div>
+            <div class="flex justify-between items-center">
+                <span class="badge badge-sky">Toán học</span>
+                <button type="button" class="btn btn-ghost btn-xs" data-toast="Đã bỏ lưu khỏi danh sách yêu thích." data-toast-type="info">Bỏ lưu</button>
+            </div>
+            <h3 style="font-size:16px;font-weight:600;color:var(--color-ink);margin-top:8px"><a href="/student/exams/1">Kiểm tra 15 phút — Hàm số bậc hai</a></h3>
+            <div class="type-body-sm" style="margin-top:4px">Lớp 10A · GV: TS. Nguyễn Minh Tuấn</div>
+        </div>
+        <div class="flex justify-between items-center" style="padding-top:10px;border-top:1px solid var(--color-hairline)">
+            <span class="badge badge-emerald">Kèm đáp án</span>
+            <a href="/student/exams/1" class="btn btn-primary btn-xs">Ôn ngay →</a>
+        </div>
+    </div>
+</div>

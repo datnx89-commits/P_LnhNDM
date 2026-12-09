@@ -1,0 +1,64 @@
+@{
+    Layout = "_AppShellLayout";
+    ViewData["Title"] = "Tạo phiếu trả lời trắc nghiệm (Answer Sheet)";
+    ViewData["Breadcrumb"] = "Phiếu tô đáp án (OMR)";
+}
+
+<div class="page-header">
+    <div>
+        <div class="type-eyebrow type-eyebrow--sky">L-07 · UC19</div>
+        <h1 class="type-heading" style="font-size:28px;margin-top:4px">Phiếu trả lời trắc nghiệm (OMR).</h1>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-toast="Đang xuất PDF Phiếu trả lời trắc nghiệm..." data-toast-type="success">@ExamFlowIcons.Download(15)<span>Xuất PDF Phiếu tô</span></button>
+</div>
+
+<div class="grid-2col">
+    <div class="card">
+        <div class="card__header"><div class="card__title">Cấu hình phiếu tô</div></div>
+        <div class="flex-col gap-md">
+            <div class="form-field">
+                <label class="field-label" for="omr-count">Số lượng câu hỏi</label>
+                <select id="omr-count" class="select-input">
+                    <option value="20">20 câu</option>
+                    <option value="40" selected>40 câu</option>
+                    <option value="50">50 câu</option>
+                    <option value="60">60 câu</option>
+                    <option value="100">100 câu</option>
+                </select>
+            </div>
+            <div class="form-field">
+                <label class="field-label" for="omr-paper">Khổ giấy in</label>
+                <select id="omr-paper" class="select-input">
+                    <option value="A4" selected>Khổ A4</option>
+                    <option value="A5">Khổ A5</option>
+                    <option value="B5">Khổ B5</option>
+                    <option value="LETTER">Khổ Letter</option>
+                </select>
+            </div>
+            <div class="form-field">
+                <label class="field-label">Mẫu đầu đề đính kèm</label>
+                <select class="select-input">
+                    <option>Mẫu chuẩn THPT Chu Văn An</option>
+                    <option>Không gắn đầu đề</option>
+                </select>
+            </div>
+            <label class="type-body-sm"><input type="checkbox" checked /> Hiển thị ô tô Số báo danh &amp; Mã đề</label>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card__header">
+            <div class="card__title">Xem trước phiếu tô</div>
+            <span class="mono-chip" id="omr-preview-badge">LIVE PREVIEW · A4 · 40 CÂU</span>
+        </div>
+        <div class="preview-paper">
+            <div style="border-bottom:1px solid var(--color-hairline);padding-bottom:10px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
+                <div>
+                    <div style="font-size:11px;font-weight:700;color:var(--color-ink-soft)">PHIẾU TRẢ LỜI TRẮC NGHIỆM</div>
+                    <div style="font-size:13px">Họ và tên: ........................................ Lớp: ............ Mã đề: .........</div>
+                </div>
+            </div>
+            <div id="omr-preview-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;max-height:360px;overflow-y:auto"></div>
+        </div>
+    </div>
+</div>

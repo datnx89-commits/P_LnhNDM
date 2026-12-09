@@ -1,0 +1,106 @@
+@{
+    Layout = "_AppShellLayout";
+    var examId = ViewData["ExamId"] ?? 1L;
+    ViewData["Title"] = "Chi tiết bài kiểm tra";
+    ViewData["Breadcrumb"] = "Chi tiết bài kiểm tra";
+}
+
+<div class="page-header">
+    <div>
+        <a href="/lecturer/repository" class="back-link">@ExamFlowIcons.ArrowLeft(14)<span>Quay lại kho tài liệu</span></a>
+        <div class="type-eyebrow type-eyebrow--sky" style="margin-top:8px">L-04 · UC15 · UC16 · UC20 · UC26 · UC28</div>
+        <h1 class="type-heading" style="font-size:28px;margin-top:4px">Kiểm tra 15 phút — Hàm số bậc hai</h1>
+    </div>
+    <div class="flex gap-xs flex-wrap">
+        <a href="/lecturer/exams/@examId/edit" class="btn btn-secondary btn-sm">Chỉnh sửa đề</a>
+        <button type="button" class="btn btn-secondary btn-sm" data-modal-open="modal-export-pdf">@ExamFlowIcons.Download(15)<span>Xuất PDF / Mã đề</span></button>
+        <button type="button" class="btn btn-secondary btn-sm" data-modal-open="modal-share-qr">@ExamFlowIcons.Qr(15)<span>Link &amp; Mã QR</span></button>
+        <a href="/lecturer/error-reports" class="btn btn-ghost btn-sm">Báo cáo lỗi (1)</a>
+    </div>
+</div>
+
+<div class="flex gap-xs flex-wrap">
+    <span class="badge badge-sky">Công khai</span>
+    <span class="badge badge-emerald">Kèm đáp án</span>
+    <span class="badge badge-grey">15 câu hỏi</span>
+    <span class="badge badge-grey">Khổ A4</span>
+    <span class="badge badge-grey">32 lượt tải PDF</span>
+    <span class="badge badge-grey">48 lượt làm Online</span>
+</div>
+
+<div class="flex-col gap-sm">
+    <div class="card">
+        <div class="flex justify-between items-center">
+            <strong>Câu 1 (SINGLE_CHOICE)</strong>
+            <span class="badge badge-emerald">Có đáp án</span>
+        </div>
+        <p style="margin:8px 0;color:var(--color-ink)">Đỉnh của parabol y = x^2 - 4x + 3 có tọa độ là?</p>
+        <div class="flex-col gap-xxs type-body-sm">
+            <div>A. I(2; 1)</div>
+            <div style="color:var(--color-emerald);font-weight:600">B. I(2; -1) ✓</div>
+            <div>C. I(-2; 15)</div>
+            <div>D. I(4; 3)</div>
+        </div>
+        <div class="type-body-sm" style="margin-top:8px;color:var(--color-sky-deep)">Giải thích: Hoành độ đỉnh x = -b / (2a) = 2, thay vào hàm số được y = -1.</div>
+    </div>
+
+    <div class="card">
+        <div class="flex justify-between items-center">
+            <strong>Câu 2 (SINGLE_CHOICE)</strong>
+            <span class="badge badge-emerald">Có đáp án</span>
+        </div>
+        <p style="margin:8px 0;color:var(--color-ink)">Hàm số y = -2x^2 + 4x + 1 đồng biến trên khoảng nào?</p>
+        <div class="flex-col gap-xxs type-body-sm">
+            <div style="color:var(--color-emerald);font-weight:600">A. (-∞; 1) ✓</div>
+            <div>B. (1; +∞)</div>
+            <div>C. (-∞; 2)</div>
+            <div>D. (2; +∞)</div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="modal-export-pdf" hidden>
+    <div class="modal-panel">
+        <div class="modal-header">
+            <h3 class="modal-title">Cấu hình Xuất PDF &amp; Sinh mã đề (UC15–16)</h3>
+            <button type="button" class="btn btn-ghost btn-icon" data-modal-close>@ExamFlowIcons.Close(16)</button>
+        </div>
+        <div class="modal-body flex-col gap-md">
+            <div class="form-field">
+                <label class="field-label">Khổ giấy in</label>
+                <select class="select-input"><option>A4</option><option>A5</option><option>B5</option><option>LETTER</option></select>
+            </div>
+            <div class="form-field">
+                <label class="field-label">Số mã đề cần sinh</label>
+                <select class="select-input"><option>1 mã đề (Giữ nguyên thứ tự gốc)</option><option>2 mã đề (101, 102)</option><option>4 mã đề (101–104)</option></select>
+            </div>
+            <label class="type-body-sm"><input type="checkbox" checked /> Xuất kèm bảng đáp án riêng ở trang cuối</label>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-modal-close>Hủy</button>
+            <button type="button" class="btn btn-primary" data-modal-close data-toast="Đang tải file PDF..." data-toast-type="success">Tải file PDF</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="modal-share-qr" hidden>
+    <div class="modal-panel">
+        <div class="modal-header">
+            <h3 class="modal-title">Link &amp; Mã QR chia sẻ (UC20)</h3>
+            <button type="button" class="btn btn-ghost btn-icon" data-modal-close>@ExamFlowIcons.Close(16)</button>
+        </div>
+        <div class="modal-body flex-col gap-md" style="align-items:center;text-align:center">
+            <div style="padding:16px;border:1px solid var(--color-hairline);border-radius:var(--rounded-md);background:var(--color-canvas-soft)">
+                @ExamFlowIcons.Qr(96)
+            </div>
+            <div class="form-field w-full" style="text-align:left">
+                <label class="field-label">Đường dẫn chia sẻ</label>
+                <input type="text" class="text-input" value="https://examflow.vn/share/ham-so-bac-hai-10a" readonly />
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-modal-close>Đóng</button>
+            <a href="/share/ham-so-bac-hai-10a" class="btn btn-primary">Mở trang Share →</a>
+        </div>
+    </div>
+</div>
