@@ -3,19 +3,267 @@
     ViewData["Title"] = "ExamFlow — Nền tảng Tạo Đề Thi & Ôn Luyện Trực Tuyến";
 }
 
-<section style="padding:72px 24px 56px">
-    <div class="type-ghost">display: 96px · tracking: -0.05em · line-height: 1 · drafting-grid</div>
-    <h1 class="type-display" style="max-width:960px;margin-top:8px">Soạn đề chuẩn xác, xuất PDF tức thì.</h1>
-    <p class="type-lead" style="max-width:720px;margin-top:24px">
-        ExamFlow giúp Giảng viên biến văn bản thô thành bài kiểm tra định dạng chuẩn <span class="inline-code">A4</span>, <span class="inline-code">A5</span>, <span class="inline-code">B5</span> chỉ trong vài giây, đồng thời mở ra kho ôn tập trực tuyến có <span class="inline-code">tự chấm điểm</span> cho Sinh viên.
+<section style="padding:24px 24px 18px">
+    <div class="ef-catalog__eyebrow">NỀN TẢNG ĐỀ THI &amp; ÔN LUYỆN TRỰC TUYẾN</div>
+    <h1 class="type-display" style="max-width:860px;margin-top:4px;font-size:clamp(30px,3.8vw,46px);line-height:1.08;letter-spacing:-0.03em">Tạo đề thông minh, ôn luyện tức thì.</h1>
+    <p class="type-lead" style="max-width:760px;margin-top:10px;font-size:15px;line-height:1.5">
+        Giảng viên soạn đề, trộn mã đề, xuất PDF &amp; phiếu OMR chuẩn <span class="inline-code">A4</span>/<span class="inline-code">A5</span>/<span class="inline-code">B5</span>; Học sinh &amp; Sinh viên tra cứu kho đề, thi thử online và <span class="inline-code">tự chấm điểm</span>.
     </p>
-    <div class="flex items-center gap-sm flex-wrap" style="margin-top:28px">
-        <a href="/register" class="btn btn-primary">Bắt đầu miễn phí →</a>
-        <a href="/login" class="btn btn-secondary">Đăng nhập hệ thống</a>
+    <div class="flex items-center gap-xs flex-wrap" style="margin-top:14px">
+        <a href="/register" class="btn btn-primary btn-sm">Bắt đầu miễn phí →</a>
+        <a href="/login" class="btn btn-secondary btn-sm">Đăng nhập</a>
         <a href="/lecturer/repository" class="search-pill">
-            <span class="flex items-center gap-xs">@ExamFlowIcons.FileText(15)<span>Vào thử vai trò Giảng viên</span></span>
+            <span class="flex items-center gap-xs">@ExamFlowIcons.FileText(15)<span>Vào thử Giảng viên</span></span>
             <span class="kbd-pill">UI</span>
         </a>
+        <a href="/student/library" class="search-pill">
+            <span class="flex items-center gap-xs">@ExamFlowIcons.Book(15)<span>Vào thử Học sinh</span></span>
+            <span class="kbd-pill">UI</span>
+        </a>
+    </div>
+</section>
+
+<section class="drafting-rule-x ef-catalog" id="examflow-catalog">
+    <div class="ef-catalog__controls">
+        <div class="ef-catalog__search-wrap">
+            <span class="ef-catalog__search-icon">@ExamFlowIcons.Search(17)</span>
+            <input type="text"
+                   id="ef-tool-search"
+                   class="ef-catalog__search"
+                   placeholder="Tìm công cụ: soạn đề, trộn mã đề, phiếu OMR, thi thử, dò đáp án..."
+                   autocomplete="off" />
+        </div>
+
+        <div>
+            <div class="ef-catalog__role-label">TÔI LÀ</div>
+            <div class="ef-catalog__pills" role="tablist" aria-label="Lọc công cụ theo vai trò">
+                <button type="button" class="ef-catalog__pill is-active" data-role="all">Tất cả (8)</button>
+                <button type="button" class="ef-catalog__pill" data-role="lecturer">Giáo viên / Giảng viên (4)</button>
+                <button type="button" class="ef-catalog__pill" data-role="student">Học sinh / Sinh viên (4)</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="ef-catalog__section-head">
+        <h3 class="ef-catalog__section-title">Truy cập nhanh</h3>
+        <span class="ef-catalog__count">4 lối tắt phổ biến</span>
+    </div>
+    <div class="ef-catalog__quick-row">
+        <a href="/lecturer/exams/new" class="ef-quick-chip">
+            <span class="ef-quick-chip__thumb">@ExamFlowIcons.FileText(18)</span>
+            <div>
+                <div class="ef-quick-chip__title">Soạn đề &amp; Xuất PDF</div>
+                <div class="ef-quick-chip__meta">Giảng viên · Khổ A4 / A5 / B5</div>
+            </div>
+        </a>
+        <a href="/lecturer/collections" class="ef-quick-chip">
+            <span class="ef-quick-chip__thumb">@ExamFlowIcons.Layers(18)</span>
+            <div>
+                <div class="ef-quick-chip__title">Trộn mã đề &amp; Bộ đề</div>
+                <div class="ef-quick-chip__meta">Giảng viên · Đảo câu &amp; đáp án</div>
+            </div>
+        </a>
+        <a href="/student/library" class="ef-quick-chip">
+            <span class="ef-quick-chip__thumb">@ExamFlowIcons.Book(18)</span>
+            <div>
+                <div class="ef-quick-chip__title">Thư viện đề công khai</div>
+                <div class="ef-quick-chip__meta">Sinh viên · Tải PDF &amp; Làm bài</div>
+            </div>
+        </a>
+        <a href="/student/offline-check" class="ef-quick-chip">
+            <span class="ef-quick-chip__thumb">@ExamFlowIcons.Qr(18)</span>
+            <div>
+                <div class="ef-quick-chip__title">Quét QR / Dò đáp án</div>
+                <div class="ef-quick-chip__meta">Sinh viên · Đối chiếu đề giấy</div>
+            </div>
+        </a>
+    </div>
+
+    <div class="ef-catalog__section-head">
+        <h3 class="ef-catalog__section-title">Danh mục tính năng nổi bật</h3>
+        <span class="ef-catalog__count" id="ef-tool-count">Hiển thị 8 / 8 công cụ</span>
+    </div>
+
+    <div class="ef-catalog__grid" id="ef-tool-grid">
+        <a href="/lecturer/exams/new" class="ef-tool-card" data-role="lecturer" data-keywords="soan de text to pdf docx txt nhap de live preview a4 a5 b5">
+            <div class="ef-tool-card__preview ef-tool-card__preview--sky">
+                <div class="ef-tool-card__mini-sheet">
+                    <span style="font-size:10px;font-weight:700;color:#00598a">ĐỀ THI · A4</span>
+                    <div class="ef-tool-card__mini-lines">
+                        <span style="width:90%"></span>
+                        <span style="width:72%"></span>
+                        <span style="width:82%"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="ef-tool-card__body">
+                <div class="ef-tool-card__top">
+                    <span class="ef-tool-card__role ef-tool-card__role--lecturer">Giảng viên</span>
+                    <span class="ef-tool-card__tag">L-03</span>
+                </div>
+                <h4 class="ef-tool-card__title">Soạn đề &amp; Live PDF Preview</h4>
+                <p class="ef-tool-card__desc">Dán văn bản thô hoặc nhập .docx/.txt, tự tách câu hỏi và xem trước bản in chuẩn A4/A5/B5.</p>
+                <span class="ef-tool-card__cta">Mở trình soạn đề →</span>
+            </div>
+        </a>
+
+        <a href="/lecturer/repository" class="ef-tool-card" data-role="lecturer" data-keywords="kho de thu muc mon hoc khoi lop quan ly tai lieu tim kiem">
+            <div class="ef-tool-card__preview ef-tool-card__preview--amber">
+                <div class="ef-tool-card__mini-sheet">
+                    <span style="font-size:10px;font-weight:700;color:#b45309">MÔN → LỚP</span>
+                    <div class="ef-tool-card__mini-lines">
+                        <span style="width:85%;background:#fcd34d"></span>
+                        <span style="width:65%"></span>
+                        <span style="width:75%"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="ef-tool-card__body">
+                <div class="ef-tool-card__top">
+                    <span class="ef-tool-card__role ef-tool-card__role--lecturer">Giảng viên</span>
+                    <span class="ef-tool-card__tag">L-02</span>
+                </div>
+                <h4 class="ef-tool-card__title">Kho đề &amp; Cây thư mục</h4>
+                <p class="ef-tool-card__desc">Phân loại đề khoa học theo Môn học, Khối lớp và thư mục con; bật công khai hoặc lưu nháp.</p>
+                <span class="ef-tool-card__cta">Mở kho đề cá nhân →</span>
+            </div>
+        </a>
+
+        <a href="/lecturer/collections" class="ef-tool-card" data-role="lecturer" data-keywords="tron de ma de bo de kiem tra dao cau hoi dap an">
+            <div class="ef-tool-card__preview ef-tool-card__preview--emerald">
+                <div class="ef-tool-card__mini-sheet">
+                    <span style="font-size:10px;font-weight:700;color:#059669">MÃ ĐỀ 101–104</span>
+                    <div class="ef-tool-card__mini-lines">
+                        <span style="width:88%;background:#6ee7b7"></span>
+                        <span style="width:70%"></span>
+                        <span style="width:80%"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="ef-tool-card__body">
+                <div class="ef-tool-card__top">
+                    <span class="ef-tool-card__role ef-tool-card__role--lecturer">Giảng viên</span>
+                    <span class="ef-tool-card__tag">L-08</span>
+                </div>
+                <h4 class="ef-tool-card__title">Trộn mã đề &amp; Bộ đề</h4>
+                <p class="ef-tool-card__desc">Gom nhóm bài kiểm tra và sinh nhiều mã đề trộn thứ tự câu hỏi kèm bảng đáp án chuẩn.</p>
+                <span class="ef-tool-card__cta">Quản lý bộ đề →</span>
+            </div>
+        </a>
+
+        <a href="/lecturer/answer-sheets" class="ef-tool-card" data-role="lecturer" data-keywords="phieu to omr trac nghiem ma qr cham giay in an">
+            <div class="ef-tool-card__preview ef-tool-card__preview--pink">
+                <div class="ef-tool-card__mini-sheet">
+                    <span style="font-size:10px;font-weight:700;color:#be185d">PHIẾU OMR · QR</span>
+                    <div class="ef-tool-card__mini-lines">
+                        <span style="width:78%;background:#f9a8d4"></span>
+                        <span style="width:88%"></span>
+                        <span style="width:68%"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="ef-tool-card__body">
+                <div class="ef-tool-card__top">
+                    <span class="ef-tool-card__role ef-tool-card__role--lecturer">Giảng viên</span>
+                    <span class="ef-tool-card__tag">L-07</span>
+                </div>
+                <h4 class="ef-tool-card__title">Phiếu tô OMR &amp; Mã QR</h4>
+                <p class="ef-tool-card__desc">Tạo phiếu trả lời trắc nghiệm đồng bộ số câu và gắn mã QR tra cứu đáp án nhanh.</p>
+                <span class="ef-tool-card__cta">Tạo phiếu OMR →</span>
+            </div>
+        </a>
+
+        <a href="/student/library" class="ef-tool-card" data-role="student" data-keywords="thu vien de cong khai tim kiem mon hoc khoi lop tai pdf mien phi">
+            <div class="ef-tool-card__preview ef-tool-card__preview--emerald">
+                <div class="ef-tool-card__mini-sheet">
+                    <span style="font-size:10px;font-weight:700;color:#059669">THƯ VIỆN ĐỀ</span>
+                    <div class="ef-tool-card__mini-lines">
+                        <span style="width:86%;background:#6ee7b7"></span>
+                        <span style="width:76%"></span>
+                        <span style="width:64%"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="ef-tool-card__body">
+                <div class="ef-tool-card__top">
+                    <span class="ef-tool-card__role ef-tool-card__role--student">Sinh viên</span>
+                    <span class="ef-tool-card__tag">S-02</span>
+                </div>
+                <h4 class="ef-tool-card__title">Thư viện đề công khai</h4>
+                <p class="ef-tool-card__desc">Tìm đề ôn tập theo Môn học, Khối lớp và tải bản PDF sạch không đáp án để tự luyện.</p>
+                <span class="ef-tool-card__cta">Khám phá thư viện →</span>
+            </div>
+        </a>
+
+        <a href="/student/take-exam" class="ef-tool-card" data-role="student" data-keywords="thi thu truc tuyen lam bai online tu cham diem dong ho">
+            <div class="ef-tool-card__preview ef-tool-card__preview--sky">
+                <div class="ef-tool-card__mini-sheet">
+                    <span style="font-size:10px;font-weight:700;color:#00598a">THI ONLINE</span>
+                    <div class="ef-tool-card__mini-lines">
+                        <span style="width:75%;background:#7dd3fc"></span>
+                        <span style="width:90%"></span>
+                        <span style="width:50%"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="ef-tool-card__body">
+                <div class="ef-tool-card__top">
+                    <span class="ef-tool-card__role ef-tool-card__role--student">Sinh viên</span>
+                    <span class="ef-tool-card__tag">S-04</span>
+                </div>
+                <h4 class="ef-tool-card__title">Thi thử trực tuyến &amp; Tự chấm</h4>
+                <p class="ef-tool-card__desc">Làm bài trắc nghiệm trực tiếp với bộ đếm giờ, nộp bài là có điểm và giải thích đáp án ngay.</p>
+                <span class="ef-tool-card__cta">Vào phòng thi thử →</span>
+            </div>
+        </a>
+
+        <a href="/student/offline-check" class="ef-tool-card" data-role="student" data-keywords="do dap an offline quet qr de giay cham diem tu luyen">
+            <div class="ef-tool-card__preview ef-tool-card__preview--amber">
+                <div class="ef-tool-card__mini-sheet">
+                    <span style="font-size:10px;font-weight:700;color:#b45309">DÒ ĐÁP ÁN QR</span>
+                    <div class="ef-tool-card__mini-lines">
+                        <span style="width:65%;background:#fcd34d"></span>
+                        <span style="width:85%"></span>
+                        <span style="width:72%"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="ef-tool-card__body">
+                <div class="ef-tool-card__top">
+                    <span class="ef-tool-card__role ef-tool-card__role--student">Sinh viên</span>
+                    <span class="ef-tool-card__tag">S-06</span>
+                </div>
+                <h4 class="ef-tool-card__title">Dò đáp án đề in giấy</h4>
+                <p class="ef-tool-card__desc">Làm xong trên giấy, nhập đáp án hoặc quét mã QR trên tờ đề để hệ thống chấm tự động.</p>
+                <span class="ef-tool-card__cta">Dò đáp án ngay →</span>
+            </div>
+        </a>
+
+        <a href="/student/history" class="ef-tool-card" data-role="student" data-keywords="lich su lam bai thong ke tien do diem so bookmark luu de">
+            <div class="ef-tool-card__preview ef-tool-card__preview--emerald">
+                <div class="ef-tool-card__mini-sheet">
+                    <span style="font-size:10px;font-weight:700;color:#059669">TIẾN ĐỘ HỌC</span>
+                    <div class="ef-tool-card__mini-lines">
+                        <span style="width:60%;background:#34d399"></span>
+                        <span style="width:80%;background:#34d399"></span>
+                        <span style="width:92%;background:#34d399"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="ef-tool-card__body">
+                <div class="ef-tool-card__top">
+                    <span class="ef-tool-card__role ef-tool-card__role--student">Sinh viên</span>
+                    <span class="ef-tool-card__tag">S-07 · S-08</span>
+                </div>
+                <h4 class="ef-tool-card__title">Lịch sử &amp; Thống kê ôn tập</h4>
+                <p class="ef-tool-card__desc">Xem lại các lần làm bài, điểm số qua từng môn và danh sách đề thi đã đánh dấu lưu.</p>
+                <span class="ef-tool-card__cta">Xem lịch sử làm bài →</span>
+            </div>
+        </a>
+    </div>
+
+    <div id="ef-tool-empty" class="ef-catalog__empty" hidden>
+        Không tìm thấy công cụ phù hợp với từ khóa vừa nhập. Hãy thử từ khóa khác như <strong>PDF</strong>, <strong>OMR</strong>, <strong>trộn đề</strong> hoặc chọn <strong>Tất cả</strong>.
     </div>
 </section>
 
@@ -79,28 +327,71 @@ D. (2; +∞)</textarea>
 </section>
 
 <section class="drafting-rule-x" style="padding:56px 24px">
-    <div class="type-eyebrow type-eyebrow--pink" style="margin-bottom:12px">DÀNH CHO TỪNG VAI TRÒ</div>
-    <h2 class="type-heading" style="margin-bottom:24px">Ba không gian làm việc tách biệt.</h2>
+    <div class="type-eyebrow type-eyebrow--pink" style="margin-bottom:12px">DÀNH CHO HAI VAI TRÒ CHÍNH</div>
+    <h2 class="type-heading" style="margin-bottom:24px">Hai không gian làm việc tách biệt.</h2>
     <div class="frame-sheet">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px">
             <div class="card card--xl">
-                <div class="badge badge-sky" style="margin-bottom:12px">Giảng viên</div>
+                <div class="badge badge-sky" style="margin-bottom:12px">Giáo viên / Giảng viên</div>
                 <div class="type-card-title">Soạn thảo &amp; Kho đề cá nhân</div>
                 <p class="type-body-sm" style="margin-top:8px">Nhập văn bản hoặc file .docx/.txt, xem trước theo khổ giấy, trộn nhiều mã đề, tạo phiếu tô OMR, đính kèm mã QR và lưu theo cây thư mục Môn → Lớp.</p>
                 <div style="margin-top:16px"><a href="/lecturer/repository" class="btn btn-secondary btn-sm">Mở giao diện Giảng viên →</a></div>
             </div>
             <div class="card card--xl">
-                <div class="badge badge-emerald" style="margin-bottom:12px">Sinh viên</div>
+                <div class="badge badge-emerald" style="margin-bottom:12px">Học sinh / Sinh viên</div>
                 <div class="type-card-title">Thư viện &amp; Tự kiểm tra</div>
                 <p class="type-body-sm" style="margin-top:8px">Tra cứu đề theo Môn học, tải PDF sạch tự luyện trên giấy, dò đáp án Offline hoặc làm bài trực tuyến có tự động chấm điểm và thống kê tiến độ.</p>
-                <div style="margin-top:16px"><a href="/student/library" class="btn btn-secondary btn-sm">Mở giao diện Sinh viên →</a></div>
-            </div>
-            <div class="card card--xl">
-                <div class="badge badge-ink" style="margin-bottom:12px">Quản trị viên</div>
-                <div class="type-card-title">Vận hành &amp; Chuẩn hóa</div>
-                <p class="type-body-sm" style="margin-top:8px">Quản lý tài khoản, chuẩn hóa danh mục Môn học &amp; Lớp/Khối (bảo toàn dữ liệu), kiểm duyệt đề vi phạm và theo dõi nhật ký Audit Logs bất biến.</p>
-                <div style="margin-top:16px"><a href="/admin/dashboard" class="btn btn-secondary btn-sm">Mở giao diện Admin →</a></div>
+                <div style="margin-top:16px"><a href="/student/library" class="btn btn-secondary btn-sm">Mở giao diện Học sinh →</a></div>
             </div>
         </div>
     </div>
 </section>
+
+@section Scripts {
+<script>
+(() => {
+    const searchInput = document.getElementById('ef-tool-search');
+    const pills = Array.from(document.querySelectorAll('.ef-catalog__pill'));
+    const cards = Array.from(document.querySelectorAll('#ef-tool-grid .ef-tool-card'));
+    const countEl = document.getElementById('ef-tool-count');
+    const emptyEl = document.getElementById('ef-tool-empty');
+    if (!searchInput || cards.length === 0) return;
+
+    let activeRole = 'all';
+
+    function normalize(str) {
+        return (str || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd');
+    }
+
+    function applyFilter() {
+        const q = normalize(searchInput.value.trim());
+        let visible = 0;
+        cards.forEach(card => {
+            const roleOk = activeRole === 'all' || card.dataset.role === activeRole;
+            const hay = normalize(card.textContent + ' ' + (card.dataset.keywords || ''));
+            const queryOk = !q || hay.includes(q);
+            const show = roleOk && queryOk;
+            card.hidden = !show;
+            if (show) visible++;
+        });
+        if (countEl) countEl.textContent = `Hiển thị ${visible} / ${cards.length} công cụ`;
+        if (emptyEl) emptyEl.hidden = visible > 0;
+    }
+
+    pills.forEach(btn => {
+        btn.addEventListener('click', () => {
+            pills.forEach(p => p.classList.remove('is-active'));
+            btn.classList.add('is-active');
+            activeRole = btn.dataset.role || 'all';
+            applyFilter();
+        });
+    });
+
+    searchInput.addEventListener('input', applyFilter);
+})();
+</script>
+}

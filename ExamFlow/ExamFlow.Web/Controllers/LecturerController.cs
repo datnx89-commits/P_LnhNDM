@@ -1,9 +1,18 @@
+using ExamFlow.Web.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ExamFlow.Web.Controllers;
 
 public class LecturerController : Controller
 {
+    private readonly ILecturerApiService _lecturerApi;
+    private readonly IPublicCatalogApiService _catalogApi;
+
+    public LecturerController(ILecturerApiService lecturerApi, IPublicCatalogApiService catalogApi)
+    {
+        _lecturerApi = lecturerApi;
+        _catalogApi = catalogApi;
+    }
     [HttpGet("/lecturer/dashboard")]
     public IActionResult Dashboard() => View();
 

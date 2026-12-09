@@ -1,9 +1,16 @@
+using ExamFlow.Web.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ExamFlow.Web.Controllers;
 
 public class AdminController : Controller
 {
+    private readonly IAdminApiService _adminApi;
+
+    public AdminController(IAdminApiService adminApi)
+    {
+        _adminApi = adminApi;
+    }
     [HttpGet("/admin/dashboard")]
     public IActionResult Dashboard() => View();
 
