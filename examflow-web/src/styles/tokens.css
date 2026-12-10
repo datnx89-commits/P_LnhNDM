@@ -1,0 +1,90 @@
+/* ==========================================================================
+   ExamFlow Design Tokens
+   Source: DESIGN-tailwindcss.md (Original Monochrome + Sky/Pink/Fuchsia Palette)
+   ========================================================================== */
+
+:root {
+  /* Colors — Brand & Accent */
+  --color-primary: #000000;
+  --color-primary-hover: #1a1d24;
+  --color-primary-tint: #f2f2f3;
+  --color-on-primary: #ffffff;
+  --color-sky: #00a6f4;
+  --color-sky-deep: #00598a;
+  --color-sky-tint: #e6f8ff;
+  --color-sky-line: #74d4ff;
+  --color-pink: #f6339a;
+  --color-fuchsia: #e12afb;
+
+  /* Colors — Surface & Rules */
+  --color-canvas: #ffffff;
+  --color-canvas-soft: #fafafa;
+  --color-app-bg: #fafafa;
+  --color-hairline: #f2f2f3;
+  --color-hairline-subtle: #f2f2f3;
+  --color-hairline-strong: #d9dadc;
+  --color-surface-chip: #ededee;
+  --color-surface-stage: #f9f9f9;
+  --color-surface-code-raised: #1c202a;
+
+  /* Colors — Tags */
+  --color-tag-sky: #e1f4fb;
+  --color-tag-pink: #faeaf3;
+  --color-tag-grey: #f0f0f2;
+  --color-tag-template: #dff2fe;
+
+  /* Semantic Status Tints */
+  --color-emerald: #059669;
+  --color-emerald-tint: #ecfdf5;
+  --color-amber: #d97706;
+  --color-amber-tint: #fffbeb;
+  --color-rose: #e11d48;
+  --color-rose-tint: #fff1f2;
+
+  /* Colors — Ink / Text */
+  --color-ink: #030712;
+  --color-ink-body: #364153;
+  --color-ink-muted: #4a5565;
+  --color-ink-soft: #6a7282;
+  --color-ink-faint: #99a1af;
+  --color-ink-ghost: #cccccc;
+
+  /* Rings & Elevation */
+  --ring-ink: inset 0 0 0 1px rgba(3, 7, 18, 0.09);
+  --ring-ink-strong: inset 0 0 0 1px #d9dadc;
+  --ring-ink-focus: inset 0 0 0 1.5px #030712;
+  --ring-white: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --shadow-card: none;
+  --shadow-object: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Border Radius Scale */
+  --rounded-none: 0px;
+  --rounded-xs: 4px;
+  --rounded-sm: 6px;
+  --rounded-md: 8px;
+  --rounded-lg: 12px;
+  --rounded-xl: 16px;
+  --rounded-xxl: 24px;
+  --rounded-pill: 32px;
+  --rounded-full: 9999px;
+
+  /* Spacing System */
+  --space-xxs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 20px;
+  --space-xl: 32px;
+  --space-xxl: 40px;
+  --space-section: 96px;
+
+  /* Layout Dimensions */
+  --container-max: 1200px;
+  --gutter-width: 40px;
+  --topnav-height: 57px;
+  --sidebar-width: 260px;
+}

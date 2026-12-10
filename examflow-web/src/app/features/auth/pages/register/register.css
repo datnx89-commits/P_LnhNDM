@@ -1,0 +1,42 @@
+.h1-s1 {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--color-ink);
+  margin-top: 6px;
+}
+
+.div-s1 {
+  padding: 10px 12px;
+  border-radius: var(--rounded-md);
+  background: var(--color-rose-tint);
+  color: var(--color-rose);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.div-s2 {
+  margin-bottom: 6px;
+}
+
+.div-s3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.label-s1 {
+  padding: 12px;
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.strong-s1 {
+  font-size: 13px;
+}
+
+.div-s4 {
+  font-size: 11px;
+  color: var(--color-ink-soft);
+}

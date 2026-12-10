@@ -1,0 +1,32 @@
+<div class="auth-stage">
+  <div class="gutter-hatch"></div>
+  <div class="login-card">
+    <div class="type-eyebrow type-eyebrow--sky">G-04 · UC05 · XÁC THỰC EMAIL</div>
+    <h1 class="h1-s1">Nhập mã xác thực OTP</h1>
+    <p class="type-body-sm">Nhập email đã đăng ký và mã OTP 6 chữ số để kích hoạt tài khoản.</p>
+
+    @if (errorMessage()) {
+      <div class="div-s1">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    <form (ngSubmit)="submit()" class="flex-col gap-md">
+      <div class="form-field">
+        <label class="field-label" for="verify-email">Email</label>
+        <input id="verify-email" name="email" type="email" class="text-input" placeholder="email@examflow.edu.vn" required [ngModel]="email()" (ngModelChange)="email.set($event)" />
+      </div>
+      <div class="form-field">
+        <label class="field-label" for="verify-otp">Mã OTP (6 chữ số)</label>
+        <input id="verify-otp" name="otp" type="text" class="text-input" maxlength="6" placeholder="000000" required [ngModel]="otp()" (ngModelChange)="otp.set($event)" />
+      </div>
+      <button type="submit" class="btn btn-ink-full">Xác thực &amp; Kích hoạt</button>
+    </form>
+
+    <div class="flex justify-between items-center type-body-sm">
+      <button type="button" class="btn btn-ghost btn-xs" (click)="resendOtp()">Gửi lại mã OTP</button>
+      <a routerLink="/auth/login">← Quay lại đăng nhập</a>
+    </div>
+  </div>
+  <div class="gutter-hatch"></div>
+</div>

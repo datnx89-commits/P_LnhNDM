@@ -1,0 +1,62 @@
+<div class="flex-col gap-md">
+  <div class="page-header">
+    <div>
+      <div class="type-eyebrow type-eyebrow--sky">S-08 · UC40 · BR-14</div>
+      <h1 class="type-heading h1-s1">Lịch sử làm bài.</h1>
+    </div>
+    <div class="tab-bar">
+      <button type="button" class="tab-btn" [class.is-active]="modeFilter() === 'ALL'" (click)="modeFilter.set('ALL')">Tất cả ({{ allAttempts.length }})</button>
+      <button type="button" class="tab-btn" [class.is-active]="modeFilter() === 'ONLINE'" (click)="modeFilter.set('ONLINE')">Làm Online</button>
+      <button type="button" class="tab-btn" [class.is-active]="modeFilter() === 'OFFLINE_CHECK'" (click)="modeFilter.set('OFFLINE_CHECK')">Dò Offline</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Đề ôn tập</th>
+            <th>Hình thức</th>
+            <th>Kết quả</th>
+            <th>Điểm</th>
+            <th>Thời điểm</th>
+            <th class="th-s1">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (filteredAttempts().length === 0) {
+            <tr>
+              <td colspan="6" class="text-center type-body-sm td-s1">Chưa có lịch sử làm bài.</td>
+            </tr>
+          } @else {
+            @for (attempt of filteredAttempts(); track attempt.id) {
+              <tr>
+                <td>
+                  <a class="a-s1" [routerLink]="['/student/exams', attempt.examId]">
+                    {{ attempt.examTitle }}
+                  </a>
+                </td>
+                <td>
+                  <span class="badge" [class]="attempt.mode === 'ONLINE' ? 'badge-sky' : 'badge-amber'">
+                    {{ attempt.mode === 'ONLINE' ? 'Làm Online' : 'Dò Offline' }}
+                  </span>
+                </td>
+                <td>
+                  <strong>{{ attempt.correctCount }} / {{ attempt.totalQuestions }} câu</strong>
+                </td>
+                <td>
+                  <span class="badge badge-emerald">{{ attempt.scorePercent.toFixed(1) }}%</span>
+                </td>
+                <td>{{ attempt.submittedAt }}</td>
+                <td class="th-s1">
+                  <a [routerLink]="['/student/attempts', attempt.id]" class="btn btn-secondary btn-xs">Xem lại</a>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

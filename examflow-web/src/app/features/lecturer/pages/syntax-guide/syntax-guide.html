@@ -1,0 +1,59 @@
+<div class="page-header">
+  <div>
+    <a routerLink="/lecturer/exams/new" class="back-link">
+      <ef-icon name="arrow-left" [size]="14" />
+      <span>Quay lại trình soạn thảo</span>
+    </a>
+    <div class="type-eyebrow type-eyebrow--sky div-s1">L-05 · UC21</div>
+    <h1 class="type-heading h1-s1">Hướng dẫn cú pháp &amp; File mẫu.</h1>
+  </div>
+  <div class="flex gap-xs flex-wrap">
+    <button type="button" class="btn btn-secondary btn-sm" (click)="downloadSample()">Tải sample_exam.txt</button>
+    <a routerLink="/lecturer/exams/new" class="btn btn-primary btn-sm">Thử ngay trong trình soạn thảo →</a>
+  </div>
+</div>
+
+<div class="grid-2col">
+  <div class="card">
+    <div class="card__header"><div class="card__title">Quy tắc gõ văn bản thô</div></div>
+    <ul class="flex-col gap-sm type-body-sm ul-s1">
+      <li>
+        Mỗi câu hỏi cách nhau bởi
+        <strong>1 dòng trống</strong>
+        .
+      </li>
+      <li>
+        Bắt đầu câu hỏi bằng
+        <span class="inline-code">Câu 1:</span>
+        hoặc
+        <span class="inline-code">Câu 1.</span>
+      </li>
+      <li>
+        Đánh dấu đáp án đúng bằng dấu
+        <span class="inline-code">*</span>
+        đứng trước nhãn (ví dụ
+        <span class="inline-code">*B.</span>
+        ).
+      </li>
+      <li>
+        Nếu đánh dấu từ 2 phương án
+        <span class="inline-code">*</span>
+        trở lên, hệ thống tự nhận diện
+        <span class="inline-code">MULTIPLE_CHOICE</span>
+        ; nếu không có phương án sẽ là
+        <span class="inline-code">TEXT_ONLY</span>
+        .
+      </li>
+      <li>
+        Thêm dòng
+        <span class="inline-code">Giải thích: ...</span>
+        ở cuối câu để hiển thị lời giải sau khi sinh viên nộp bài.
+      </li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><div class="card__title">Ví dụ chuẩn</div></div>
+    <pre class="type-mono pre-s1">{{ sampleText }}</pre>
+  </div>
+</div>

@@ -1,0 +1,158 @@
+<div class="page-header">
+  <div>
+    <div class="type-eyebrow type-eyebrow--sky">L-06 · UC17 · UC18</div>
+    <h1 class="type-heading h1-s1">Mẫu đầu đề &amp; Bố cục in ấn.</h1>
+  </div>
+  <div class="tab-bar">
+    <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'headers'" (click)="activeTab.set('headers')">Mẫu đầu đề (Header Templates)</button>
+    <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'presets'" (click)="activeTab.set('presets')">Bố cục in (Print Layout Presets)</button>
+  </div>
+</div>
+
+@if (activeTab() === 'headers') {
+  <div class="card">
+    <div class="card__header">
+      <div class="card__title">Danh sách Mẫu đầu đề</div>
+      <button type="button" class="btn btn-primary btn-xs" (click)="openHeaderModal()">+ Tạo mẫu đầu đề</button>
+    </div>
+    <div class="grid-2col">
+      @for (tpl of headers(); track tpl.id) {
+        <div class="card">
+          <div class="flex justify-between items-center">
+            <strong>{{ tpl.name }}</strong>
+            @if (tpl.isDefault) {
+              <span class="badge badge-sky">Mặc định</span>
+            }
+          </div>
+          <div class="type-body-sm div-s1">Trường: {{ tpl.schoolName }} · Tổ: {{ tpl.departmentName }}</div>
+          <div class="type-body-sm">Hiện dòng Họ tên / Lớp / Mã đề: {{ tpl.showStudentInfo ? 'Có' : 'Không' }}</div>
+          <div class="flex gap-xxs div-s2">
+            <button type="button" class="btn btn-secondary btn-xs" (click)="openHeaderModal(tpl)">Sửa</button>
+            @if (!tpl.isDefault) {
+              <button type="button" class="btn btn-ghost btn-xs" (click)="setDefaultHeader(tpl.id)">Đặt mặc định</button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+} @else {
+  <div class="card">
+    <div class="card__header">
+      <div class="card__title">Danh sách Mẫu bố cục in</div>
+      <button type="button" class="btn btn-primary btn-xs" (click)="openPresetModal()">+ Tạo bố cục in</button>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Tên mẫu bố cục</th>
+            <th>Khổ giấy</th>
+            <th>Số cột</th>
+            <th>Cỡ chữ</th>
+            <th>Lề (T/D/T/P mm)</th>
+            <th>Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (preset of presets(); track preset.id) {
+            <tr>
+              <td>
+                <strong>{{ preset.name }}</strong>
+              </td>
+              <td>
+                <span class="badge badge-grey">{{ preset.paperSize }}</span>
+              </td>
+              <td>{{ preset.columns }} cột</td>
+              <td>{{ preset.fontSizePt.toFixed(1) }} pt</td>
+              <td>{{ preset.marginsMm }}</td>
+              <td>
+                @if (preset.isDefault) {
+                  <span class="badge badge-sky">Mặc định</span>
+                } @else {
+                  <button type="button" class="btn btn-ghost btn-xs" (click)="setDefaultPreset(preset.id)">Đặt mặc định</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (showHeaderModal()) {
+  <div class="modal-backdrop" (click)="showHeaderModal.set(false)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Mẫu đầu đề (UC17)</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="showHeaderModal.set(false)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        <div class="form-field">
+          <label class="field-label">Tên mẫu</label>
+          <input type="text" class="text-input" placeholder="VD: Mẫu thi Học kỳ I" [ngModel]="headerName()" (ngModelChange)="headerName.set($event)" />
+        </div>
+        <div class="form-field">
+          <label class="field-label">Tên trường</label>
+          <input type="text" class="text-input" placeholder="Trường..." [ngModel]="headerSchool()" (ngModelChange)="headerSchool.set($event)" />
+        </div>
+        <div class="form-field">
+          <label class="field-label">Khoa / Tổ bộ môn</label>
+          <input type="text" class="text-input" placeholder="Tổ..." [ngModel]="headerDept()" (ngModelChange)="headerDept.set($event)" />
+        </div>
+        <label class="type-body-sm">
+          <input type="checkbox" [ngModel]="headerShowInfo()" (ngModelChange)="headerShowInfo.set($event)" />
+          Hiển thị dòng điền Họ tên, Lớp, Mã đề
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="showHeaderModal.set(false)">Hủy</button>
+        <button type="button" class="btn btn-primary" (click)="saveHeader()">Lưu mẫu</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showPresetModal()) {
+  <div class="modal-backdrop" (click)="showPresetModal.set(false)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Mẫu bố cục in (UC18)</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="showPresetModal.set(false)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        <div class="form-field">
+          <label class="field-label">Tên preset</label>
+          <input type="text" class="text-input" placeholder="A4 - 2 cột" [ngModel]="presetName()" (ngModelChange)="presetName.set($event)" />
+        </div>
+        <div class="field-row-2">
+          <div class="form-field">
+            <label class="field-label">Khổ giấy</label>
+            <select class="select-input" [ngModel]="presetPaper()" (ngModelChange)="presetPaper.set($event)">
+              <option value="A4">A4</option>
+              <option value="A5">A5</option>
+              <option value="B5">B5</option>
+              <option value="LETTER">LETTER</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="field-label">Số cột</label>
+            <select class="select-input" [ngModel]="presetColumns()" (ngModelChange)="presetColumns.set(+$event === 2 ? 2 : 1)">
+              <option [value]="1">1 cột</option>
+              <option [value]="2">2 cột</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="showPresetModal.set(false)">Hủy</button>
+        <button type="button" class="btn btn-primary" (click)="savePreset()">Lưu preset</button>
+      </div>
+    </div>
+  </div>
+}
