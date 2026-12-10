@@ -1,57 +1,42 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.OpenApi.Models;
+using ExamFlow.Infrastructure.DbContext;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers()
-    .ConfigureApiBehaviorOptions(options =>
-    {
-        options.InvalidModelStateResponseFactory = context =>
-        {
-            var message = context.ModelState.Values
-                .SelectMany(value => value.Errors)
-                .Select(error => error.ErrorMessage)
-                .FirstOrDefault(error => !string.IsNullOrWhiteSpace(error))
-                ?? "Dữ liệu đầu vào không hợp lệ.";
+// Database
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+builder.Services.AddDbContext<ExamFlowDbContext>(options => options.UseSqlServer(connectionString));
 
-            return new ContentResult
-            {
-                StatusCode = StatusCodes.Status400BadRequest,
-                ContentType = "text/plain; charset=utf-8",
-                Content = message
-            };
-        };
-    });
+// Dependency Injection: Repositories
+
+// Dependency Injection: Services
 
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("ExamFlowWebPolicy", policy =>
+    options.AddPolicy("AngularClient", policy =>
     {
-        policy.WithOrigins("https://localhost:7228", "http://localhost:5129")
+        policy.WithOrigins("http://localhost:4200")
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
     });
 });
 
+builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(options =>
-{
-    options.SwaggerDoc("v1", new OpenApiInfo
-    {
-        Title = "ExamFlow Mock API",
-        Version = "v1",
-        Description = "API mẫu để kiểm tra HTTP contract và giao diện; không lưu dữ liệu."
-    });
-});
+builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-app.UseSwagger();
-app.UseSwaggerUI();
-app.UseCors("ExamFlowWebPolicy");
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
-app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
+app.UseHttpsRedirection();
+app.UseCors("AngularClient");
+app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
