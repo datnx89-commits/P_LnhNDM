@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.0.31903.59
+# Visual Studio Version 18
+VisualStudioVersion = 18.12.12412.261
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ExamFlow.API", "ExamFlow.API\ExamFlow.API.csproj", "{E4BD2622-C608-4310-A290-AAF7E8787C02}"
 EndProject
@@ -12,8 +12,6 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ExamFlow.Infrastructure", "ExamFlow.Infrastructure\ExamFlow.Infrastructure.csproj", "{B540A987-C0FA-496F-9D84-AB2661F7FEDD}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ExamFlow.Tests", "ExamFlow.Tests\ExamFlow.Tests.csproj", "{6B462AC9-0F8A-4477-9476-FBB9EE43BAA0}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ExamFlow.Web", "ExamFlow.Web\ExamFlow.Web.csproj", "{B107CA0A-13C5-4A20-8B0D-335679C2BB98}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -85,20 +83,11 @@ Global
 		{6B462AC9-0F8A-4477-9476-FBB9EE43BAA0}.Release|x64.Build.0 = Release|Any CPU
 		{6B462AC9-0F8A-4477-9476-FBB9EE43BAA0}.Release|x86.ActiveCfg = Release|Any CPU
 		{6B462AC9-0F8A-4477-9476-FBB9EE43BAA0}.Release|x86.Build.0 = Release|Any CPU
-		{B107CA0A-13C5-4A20-8B0D-335679C2BB98}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{B107CA0A-13C5-4A20-8B0D-335679C2BB98}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{B107CA0A-13C5-4A20-8B0D-335679C2BB98}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{B107CA0A-13C5-4A20-8B0D-335679C2BB98}.Debug|x64.Build.0 = Debug|Any CPU
-		{B107CA0A-13C5-4A20-8B0D-335679C2BB98}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{B107CA0A-13C5-4A20-8B0D-335679C2BB98}.Debug|x86.Build.0 = Debug|Any CPU
-		{B107CA0A-13C5-4A20-8B0D-335679C2BB98}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{B107CA0A-13C5-4A20-8B0D-335679C2BB98}.Release|Any CPU.Build.0 = Release|Any CPU
-		{B107CA0A-13C5-4A20-8B0D-335679C2BB98}.Release|x64.ActiveCfg = Release|Any CPU
-		{B107CA0A-13C5-4A20-8B0D-335679C2BB98}.Release|x64.Build.0 = Release|Any CPU
-		{B107CA0A-13C5-4A20-8B0D-335679C2BB98}.Release|x86.ActiveCfg = Release|Any CPU
-		{B107CA0A-13C5-4A20-8B0D-335679C2BB98}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {E09B5E59-2DB4-4C94-B6B1-64470F2DFEF6}
 	EndGlobalSection
 EndGlobal

@@ -12,6 +12,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ExamFlow.Application\ExamFlow.Application.csproj" />
+    <ProjectReference Include="..\ExamFlow.Infrastructure\ExamFlow.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Controllers\" />
   </ItemGroup>
 
 </Project>
