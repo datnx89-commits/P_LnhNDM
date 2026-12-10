@@ -1,0 +1,54 @@
+<div class="flex-col gap-md">
+  <div class="page-header">
+    <div>
+      <div class="type-eyebrow type-eyebrow--sky">S-10 · UC42 · BR-14</div>
+      <h1 class="type-heading h1-s1">Thống kê ôn tập theo môn học.</h1>
+    </div>
+    <select class="select-input select-s1" [ngModel]="selectedRange()" (ngModelChange)="selectedRange.set($event)">
+      <option value="all">Tất cả thời gian</option>
+      <option value="7d">7 ngày qua</option>
+      <option value="30d">30 ngày qua</option>
+    </select>
+  </div>
+
+  <div class="alert alert--sky">
+    <strong>BR-14:</strong>
+    Chỉ ghi nhận điểm số từ các lượt làm bài Online (đề có đáp án) đã nộp thành công.
+  </div>
+
+  <div class="card">
+    <div class="card__header">
+      <div class="card__title">Bảng chi tiết theo môn học</div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Môn học</th>
+            <th class="text-center">Số lượt làm</th>
+            <th class="text-center">Điểm TB</th>
+            <th class="text-center">Điểm cao nhất</th>
+            <th class="th-s1">Ôn thêm</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (stat of stats(); track stat.subjectId) {
+            <tr>
+              <td>
+                <strong>{{ stat.subjectName }}</strong>
+              </td>
+              <td class="text-center">{{ stat.attempts }}</td>
+              <td class="text-center">
+                <strong>{{ stat.averagePercent.toFixed(1) }}%</strong>
+              </td>
+              <td class="text-center">{{ stat.highestPercent.toFixed(1) }}%</td>
+              <td class="th-s1">
+                <a routerLink="/student/library" class="btn btn-secondary btn-xs">Tìm đề {{ stat.subjectName }} →</a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

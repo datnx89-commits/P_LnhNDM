@@ -1,11 +1,14 @@
 {
-  "printWidth": 100,
+  "printWidth": 120,
   "singleQuote": true,
   "overrides": [
     {
       "files": "*.html",
       "options": {
-        "parser": "angular"
+        "parser": "angular",
+        "printWidth": 220,
+        "singleAttributePerLine": false,
+        "htmlWhitespaceSensitivity": "ignore"
       }
     }
   ]

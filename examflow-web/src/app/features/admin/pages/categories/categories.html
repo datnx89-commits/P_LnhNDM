@@ -1,0 +1,151 @@
+<div class="page-header">
+  <div>
+    <div class="type-eyebrow type-eyebrow--fuchsia">A-03 · UC49 · UC50 · BR-17</div>
+    <h1 class="type-heading h1-s1">Chuẩn hóa danh mục Môn &amp; Lớp.</h1>
+  </div>
+  <button type="button" class="btn btn-primary btn-sm" (click)="openAddModal()">+ Thêm danh mục</button>
+</div>
+
+<div class="alert alert--sky">
+  <strong>BR-17:</strong>
+  Không xóa cứng danh mục đã có thư mục hoặc bài kiểm tra gắn vào; chỉ chuyển sang trạng thái Ẩn.
+</div>
+
+<div class="flex justify-between items-center flex-wrap gap-sm">
+  <div class="tab-bar" role="tablist">
+    <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'subjects'" (click)="activeTab.set('subjects')">Môn học ({{ subjects().length }})</button>
+    <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'grades'" (click)="activeTab.set('grades')">Lớp / Khối lớp ({{ grades().length }})</button>
+  </div>
+  <input type="text" class="text-input input-s1" placeholder="Tìm danh mục..." [ngModel]="query()" (ngModelChange)="query.set($event)" />
+</div>
+
+@if (activeTab() === 'subjects') {
+  <div class="card">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Mã môn</th>
+            <th>Tên Môn học</th>
+            <th class="th-s1">Thư mục gắn</th>
+            <th>Trạng thái</th>
+            <th class="th-s1">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of filteredSubjects(); track s.id) {
+            <tr>
+              <td class="type-mono">{{ s.code }}</td>
+              <td>
+                <strong>{{ s.name }}</strong>
+              </td>
+              <td class="type-mono th-s1">{{ s.folderCount }}</td>
+              <td>
+                <span class="badge" [class]="s.isHidden ? 'badge-grey' : 'badge-emerald'">
+                  {{ s.isHidden ? 'Đang ẩn' : 'Hiển thị' }}
+                </span>
+              </td>
+              <td class="th-s1">
+                <div class="flex gap-xxs div-s1">
+                  <button type="button" class="btn btn-secondary btn-xs" (click)="openEditSubject(s)">Sửa</button>
+                  <button type="button" class="btn btn-secondary btn-xs" (click)="toggleSubjectVisibility(s)">
+                    {{ s.isHidden ? 'Hiện danh mục' : 'Ẩn danh mục' }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="text-center type-body-sm td-s1">Không tìm thấy môn học phù hợp.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+} @else {
+  <div class="card">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="th-s1">Thứ tự</th>
+            <th>Tên Lớp / Khối</th>
+            <th>Mã</th>
+            <th>Trạng thái</th>
+            <th class="th-s1">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (g of filteredGrades(); track g.id) {
+            <tr>
+              <td class="type-mono th-s1">{{ g.sortOrder }}</td>
+              <td>
+                <strong>{{ g.name }}</strong>
+              </td>
+              <td class="type-mono">{{ g.code }}</td>
+              <td>
+                <span class="badge" [class]="g.isHidden ? 'badge-grey' : 'badge-emerald'">
+                  {{ g.isHidden ? 'Đang ẩn' : 'Hiển thị' }}
+                </span>
+              </td>
+              <td class="th-s1">
+                <div class="flex gap-xxs div-s1">
+                  <button type="button" class="btn btn-secondary btn-xs" (click)="openEditGrade(g)">Sửa</button>
+                  <button type="button" class="btn btn-secondary btn-xs" (click)="toggleGradeVisibility(g)">
+                    {{ g.isHidden ? 'Hiện danh mục' : 'Ẩn danh mục' }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="text-center type-body-sm td-s1">Không tìm thấy lớp / khối phù hợp.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (modalOpen()) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          {{ editingId() ? 'Cập nhật danh mục chuẩn (UC49–50)' : 'Thêm danh mục chuẩn (UC49–50)' }}
+        </h3>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModal()">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <form (ngSubmit)="submitCategory()">
+        <div class="modal-body flex-col gap-sm">
+          @if (formError()) {
+            <div class="alert alert--rose">{{ formError() }}</div>
+          }
+          <div class="form-field">
+            <label class="field-label" for="adm-cat-type">Loại danh mục</label>
+            <select id="adm-cat-type" name="categoryType" class="select-input" [(ngModel)]="form.categoryType" [disabled]="editingId() !== null">
+              <option value="SUBJECT">Môn học chuẩn</option>
+              <option value="GRADE">Lớp / Khối lớp chuẩn</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="field-label" for="adm-cat-code">Mã (tùy chọn)</label>
+            <input id="adm-cat-code" type="text" name="code" class="text-input" placeholder="VD: BIO10" [(ngModel)]="form.code" />
+          </div>
+          <div class="form-field">
+            <label class="field-label" for="adm-cat-name">Tên danh mục</label>
+            <input id="adm-cat-name" type="text" name="name" class="text-input" placeholder="VD: Sinh học" [(ngModel)]="form.name" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeModal()">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu danh mục</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

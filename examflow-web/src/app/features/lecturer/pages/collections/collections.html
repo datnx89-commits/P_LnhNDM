@@ -1,0 +1,98 @@
+<div class="page-header">
+  <div>
+    <div class="type-eyebrow type-eyebrow--sky">L-08 · UC27 · UC28 · BR-15</div>
+    <h1 class="type-heading h1-s1">Danh sách Bộ đề ôn tập.</h1>
+  </div>
+  <button type="button" class="btn btn-primary btn-sm" (click)="openCreateModal()">
+    <ef-icon name="plus" [size]="15" />
+    <span>Tạo bộ đề mới</span>
+  </button>
+</div>
+
+<div class="card div-s1">
+  <div class="flex gap-xs flex-wrap">
+    <input type="text" class="text-input input-s1" placeholder="Tìm tên bộ đề..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    <select class="select-input select-s1" [ngModel]="subjectFilter()" (ngModelChange)="subjectFilter.set($event)">
+      <option value="">Tất cả Môn học</option>
+      <option value="Toán học">Toán học</option>
+      <option value="Vật lý">Vật lý</option>
+    </select>
+    <select class="select-input select-s2" [ngModel]="visibilityFilter()" (ngModelChange)="visibilityFilter.set($event)">
+      <option value="">Mọi trạng thái</option>
+      <option value="PUBLIC">Công khai</option>
+      <option value="PRIVATE">Riêng tư</option>
+    </select>
+  </div>
+</div>
+
+<div class="div-s2">
+  @for (col of filteredCollections(); track col.id) {
+    <div class="card div-s3">
+      <div>
+        <div class="flex justify-between items-center gap-xs">
+          <div class="flex gap-xxs">
+            <span class="badge badge-sky">{{ col.subjectName }}</span>
+            <span class="badge badge-grey">{{ col.gradeLevelName }}</span>
+          </div>
+          <span class="badge" [class]="col.visibility === 'PUBLIC' ? 'badge-sky' : 'badge-grey'">
+            {{ col.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư' }}
+          </span>
+        </div>
+        <h3 class="h3-s1">
+          <a [routerLink]="['/lecturer/collections', col.id]">{{ col.title }}</a>
+        </h3>
+        <p class="type-body-sm p-s1">{{ col.description }}</p>
+      </div>
+      <div class="flex justify-between items-center div-s4">
+        <span class="type-mono span-s1">{{ col.examIds.length }} đề trong bộ</span>
+        <div class="flex gap-xxs">
+          <a [routerLink]="['/lecturer/collections', col.id]" class="btn btn-secondary btn-xs">Quản lý</a>
+          <button type="button" class="btn btn-danger btn-xs" (click)="deleteCollection(col)">Xóa</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+@if (showCreateModal()) {
+  <div class="modal-backdrop" (click)="showCreateModal.set(false)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Tạo Bộ đề ôn tập mới (UC27)</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="showCreateModal.set(false)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        <div class="form-field">
+          <label class="field-label">Tên bộ đề</label>
+          <input type="text" class="text-input" placeholder="VD: Bộ đề ôn thi Cuối kỳ" [ngModel]="newTitle()" (ngModelChange)="newTitle.set($event)" />
+        </div>
+        <div class="form-field">
+          <label class="field-label">Mô tả</label>
+          <textarea class="textarea-input" placeholder="Mô tả tổng quan..." [ngModel]="newDescription()" (ngModelChange)="newDescription.set($event)"></textarea>
+        </div>
+        <div class="field-row-2">
+          <div class="form-field">
+            <label class="field-label">Môn học</label>
+            <select class="select-input" [ngModel]="newSubject()" (ngModelChange)="newSubject.set($event)">
+              <option value="Toán học">Toán học</option>
+              <option value="Vật lý">Vật lý</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="field-label">Lớp / Khối</label>
+            <select class="select-input" [ngModel]="newGrade()" (ngModelChange)="newGrade.set($event)">
+              <option value="Lớp 10A">Lớp 10A</option>
+              <option value="Khối 12">Khối 12</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="showCreateModal.set(false)">Hủy</button>
+        <button type="button" class="btn btn-primary" (click)="createCollection()">Tạo bộ đề</button>
+      </div>
+    </div>
+  </div>
+}

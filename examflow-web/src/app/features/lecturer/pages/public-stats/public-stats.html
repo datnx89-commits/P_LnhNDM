@@ -1,0 +1,100 @@
+<div class="page-header">
+  <div>
+    <div class="type-eyebrow type-eyebrow--sky">L-11 · UC30</div>
+    <h1 class="type-heading h1-s1">Thống kê đề đang công khai.</h1>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-card__label">Đề đang công khai</div>
+    <div class="stat-card__value">{{ publicExams().length }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__label">Tổng lượt tải PDF</div>
+    <div class="stat-card__value">{{ totalDownloads() }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__label">Tổng lượt làm Online</div>
+    <div class="stat-card__value">{{ totalAttempts() }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__label">Điểm trung bình chung</div>
+    <div class="stat-card__value">{{ overallAvgScore() }}%</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Đề công khai</th>
+          <th>Chế độ đáp án</th>
+          <th class="text-center">Tải PDF</th>
+          <th class="text-center">Làm Online</th>
+          <th class="text-center">Điểm TB</th>
+          <th class="th-s1">Phân tích</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (exam of publicExams(); track exam.id) {
+          <tr>
+            <td>
+              <a class="a-s1" [routerLink]="['/lecturer/exams', exam.id]">
+                {{ exam.title }}
+              </a>
+            </td>
+            <td>
+              <span class="badge" [class]="exam.answerMode === 'WITH_ANSWERS' ? 'badge-emerald' : 'badge-grey'">
+                {{ exam.answerMode === 'WITH_ANSWERS' ? 'Kèm đáp án' : 'Không đáp án' }}
+              </span>
+            </td>
+            <td class="text-center">{{ exam.pdfDownloads }}</td>
+            <td class="text-center">{{ exam.onlineAttempts }}</td>
+            <td class="text-center">{{ exam.avgScore.toFixed(1) }}%</td>
+            <td class="th-s1">
+              <button type="button" class="btn btn-secondary btn-xs" (click)="selectedExam.set(exam)">Xem câu hay sai</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (selectedExam(); as exam) {
+  <div class="modal-backdrop" (click)="selectedExam.set(null)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Câu hỏi Sinh viên hay làm sai (UC30)</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="selectedExam.set(null)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        <div class="type-body-sm">
+          <strong>{{ exam.title }}</strong>
+        </div>
+        <div class="card div-s1">
+          <div class="flex justify-between items-center">
+            <strong>Câu 3</strong>
+            <span class="badge badge-rose">Sai 64.5% (31/48 lượt)</span>
+          </div>
+          <p class="type-body-sm p-s1">Tìm tham số m để hàm số đồng biến trên khoảng (1; +∞)...</p>
+        </div>
+        <div class="card div-s1">
+          <div class="flex justify-between items-center">
+            <strong>Câu 9</strong>
+            <span class="badge badge-amber">Sai 41.7% (20/48 lượt)</span>
+          </div>
+          <p class="type-body-sm p-s1">Xác định tọa độ giao điểm của parabol với đường thẳng d...</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="selectedExam.set(null)">Đóng</button>
+        <a [routerLink]="['/lecturer/exams', exam.id, 'edit']" class="btn btn-primary">Bổ sung giải thích →</a>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,31 @@
+.h1-s1 {
+  font-size: 28px;
+  margin-top: 4px;
+}
+
+.div-s1 {
+  padding: 24px;
+}
+
+.div-s2 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.div-s3 {
+  flex: 1;
+  min-width: 240px;
+}
+
+.span-s1 {
+  font-size: 12px;
+}
+
+.div-s4 {
+  font-weight: 600;
+  color: var(--color-ink);
+  margin-top: 6px;
+}

@@ -1,0 +1,107 @@
+<div class="flex-col gap-md">
+  <div class="page-header">
+    <div>
+      <a [routerLink]="['/student/exams', selectedExam().id]" class="back-link">
+        <ef-icon name="arrow-left" [size]="14" />
+        <span>Quay lại chi tiết đề</span>
+      </a>
+      <div class="type-eyebrow type-eyebrow--sky div-s1">S-05 · UC37 · BR-14</div>
+      <h1 class="type-heading h1-s1">Đối chiếu đáp án Offline.</h1>
+    </div>
+    <div class="tab-bar">
+      <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'check'" (click)="activeTab.set('check')">Nhập nhanh đáp án đã làm</button>
+      <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'key'" (click)="activeTab.set('key')">Xem bảng đáp án chuẩn</button>
+    </div>
+  </div>
+
+  <div class="alert alert--sky">
+    Chế độ dò đáp án Offline (
+    <span class="inline-code">OFFLINE_CHECK</span>
+    ) không tính vào biểu đồ thống kê tiến độ Online (BR-14).
+  </div>
+
+  <div class="card div-s2">
+    <div class="flex items-center justify-between gap-sm flex-wrap">
+      <div class="form-field div-s3">
+        <label class="field-label">Chọn đề cần đối chiếu đáp án</label>
+        <select class="select-input" [ngModel]="selectedExamId()" (ngModelChange)="onExamChange(+$event)">
+          @for (ex of exams; track ex.id) {
+            <option [value]="ex.id">{{ ex.title }} ({{ ex.questions.length }} câu)</option>
+          }
+        </select>
+      </div>
+      <div class="type-body-sm div-s4">
+        Đã nhập:
+        <strong>{{ answeredCount() }} / {{ selectedExam().questions.length }}</strong>
+        câu
+      </div>
+    </div>
+  </div>
+
+  @if (activeTab() === 'check') {
+    @if (checked()) {
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-card__label">Tỷ lệ chính xác</div>
+          <div class="stat-card__value">{{ scorePercent() }}%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__label">Số câu đúng</div>
+          <div class="stat-card__value">{{ correctCount() }} / {{ selectedExam().questions.length }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__label">Số câu sai / bỏ trống</div>
+          <div class="stat-card__value">
+            {{ selectedExam().questions.length - correctCount() }}
+          </div>
+        </div>
+      </div>
+    }
+
+    <div class="div-s5">
+      @for (q of selectedExam().questions; track q.id) {
+        <div class="card div-s6">
+          <div class="flex justify-between items-center">
+            <strong>Câu {{ q.number }}</strong>
+            <div class="flex gap-xxs">
+              @for (opt of optionLabels; track opt) {
+                <button type="button" class="btn-filter" [class.is-active]="selectedAnswers()[q.id] === opt" (click)="pickAnswer(q.id, opt)">
+                  {{ opt }}
+                </button>
+              }
+            </div>
+          </div>
+          @if (checked()) {
+            <div class="flex justify-between items-center type-body-sm div-s7">
+              @if (selectedAnswers()[q.id] === q.correctAnswer) {
+                <span class="badge badge-emerald">Đúng ✓</span>
+              } @else {
+                <span class="badge badge-rose">Sai · Đáp án đúng: {{ q.correctAnswer }}</span>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="flex gap-xs flex-wrap">
+      <button type="button" class="btn btn-primary" (click)="gradeNow()">Dò đáp án &amp; Chấm điểm ngay →</button>
+      <button type="button" class="btn btn-secondary" (click)="resetAnswers()">Nhập lại từ đầu</button>
+    </div>
+  } @else {
+    <div class="flex-col gap-sm">
+      @for (q of selectedExam().questions; track q.id) {
+        <div class="card">
+          <div class="flex justify-between items-center">
+            <strong>Câu {{ q.number }}</strong>
+            <span class="badge badge-emerald">Đáp án chuẩn: {{ q.correctAnswer }}</span>
+          </div>
+          <p class="type-body-sm p-s1">{{ q.content }}</p>
+          @if (q.explanation) {
+            <div class="type-body-sm div-s8">Giải thích: {{ q.explanation }}</div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

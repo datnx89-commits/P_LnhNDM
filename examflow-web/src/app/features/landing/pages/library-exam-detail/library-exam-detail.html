@@ -1,0 +1,56 @@
+<div class="div-s1">
+  <div class="page-header">
+    <div>
+      <a routerLink="/library" class="back-link">
+        <ef-icon name="arrow-left" [size]="14" />
+        <span>Quay lại thư viện công khai</span>
+      </a>
+      <div class="type-eyebrow type-eyebrow--sky div-s2">ĐỀ CÔNG KHAI · MÃ #{{ exam().id }} · KHỔ {{ exam().paperSize }}</div>
+      <h1 class="type-heading h1-s1">{{ exam().title }}</h1>
+    </div>
+
+    @if (session.role() === 'STUDENT') {
+      <a [routerLink]="['/student/exams', exam().id]" class="btn btn-primary btn-sm">Mở không gian ôn luyện →</a>
+    } @else if (!session.isLoggedIn()) {
+      <a routerLink="/auth/login" [queryParams]="{ returnUrl: '/student/exams/' + exam().id }" class="btn btn-primary btn-sm">Đăng nhập để làm bài →</a>
+    }
+  </div>
+
+  <div class="flex gap-xs flex-wrap">
+    <span class="badge badge-emerald">Khổ {{ exam().paperSize }}</span>
+    <span class="badge badge-grey">{{ exam().questions.length }} câu hỏi hiển thị</span>
+    <span class="badge badge-grey">Thời lượng: {{ exam().durationMinutes }} phút</span>
+  </div>
+
+  <div class="card">
+    <div class="card__header">
+      <div>
+        <div class="card__title">Nội dung đề thi (Xem trước)</div>
+        <div class="card__subtitle">Ẩn đáp án đúng mặc định để tự luyện (BR-13)</div>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="downloadCleanPdf()">Tải PDF sạch</button>
+    </div>
+
+    @if (exam().questions.length === 0) {
+      <div class="type-body-sm div-s3">Chưa có câu hỏi nào trong đề thi này.</div>
+    } @else {
+      <div class="flex-col gap-md">
+        @for (q of exam().questions; track q.id) {
+          <div class="div-s4">
+            <div class="div-s5">{{ q.content }}</div>
+            @if (q.options.length > 0) {
+              <div class="flex-col gap-xxs div-s6">
+                @for (opt of q.options; track opt.optionLabel) {
+                  <div class="type-body-sm">
+                    <strong>{{ opt.optionLabel }}.</strong>
+                    {{ opt.content }}
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

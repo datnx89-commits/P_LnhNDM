@@ -1,0 +1,8 @@
+<div class="toast-container" aria-live="polite" aria-atomic="true">
+  @for (toast of toasts(); track toast.id) {
+    <div class="toast" [class]="'toast toast--' + toast.tone" role="status">
+      <span>{{ toast.message }}</span>
+      <button type="button" class="btn btn-ghost btn-xs button-s1" aria-label="Đóng thông báo" (click)="dismiss.emit(toast.id)">✕</button>
+    </div>
+  }
+</div>

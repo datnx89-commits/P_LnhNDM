@@ -1,0 +1,154 @@
+<div class="flex-col gap-md">
+  <div class="page-header">
+    <div>
+      <div class="type-eyebrow type-eyebrow--sky">S-06 · UC38 · BR-08 · BR-12</div>
+      <h1 class="type-heading h1-s1">{{ exam().title }}</h1>
+    </div>
+    <div class="flex gap-xs items-center flex-wrap">
+      <span class="badge badge-sky">Làm Online</span>
+      <span class="badge badge-grey">Đã làm {{ answeredCount() }}/{{ exam().questions.length }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="saveDraft()">Lưu nháp</button>
+      <button type="button" class="btn btn-primary btn-sm" (click)="submitModalOpen.set(true)">Nộp bài →</button>
+    </div>
+  </div>
+
+  <div class="split-2col div-s1">
+    <div class="flex-col gap-md">
+      @for (q of exam().questions; track q.id) {
+        <div class="card" [id]="'take-q-' + q.number">
+          <div class="card__header">
+            <div class="card__title">
+              <span>Câu {{ q.number }}</span>
+              @if (isFlagged(q.id)) {
+                <span class="badge badge-amber">Đánh dấu xem lại</span>
+              }
+            </div>
+            <div class="flex gap-xxs items-center">
+              <button type="button" class="btn-filter" [class.is-active]="isFlagged(q.id)" (click)="toggleFlag(q.id)">
+                {{ isFlagged(q.id) ? 'Bỏ xem lại' : 'Xem lại' }}
+              </button>
+              <button type="button" class="btn btn-ghost btn-xs" (click)="openFlagReport(q.number)">Báo lỗi câu này</button>
+            </div>
+          </div>
+
+          <p class="p-s1">{{ q.content }}</p>
+
+          <div class="flex-col gap-xs">
+            @for (opt of q.options; track opt.label) {
+              <label
+                class="label-s1"
+                [style.border-color]="selectedAnswer(q.id) === opt.label ? 'var(--color-sky)' : 'var(--color-hairline)'"
+                [style.background]="selectedAnswer(q.id) === opt.label ? 'var(--color-sky-tint)' : 'transparent'"
+              >
+                <input type="radio" [name]="'q_' + q.id" [checked]="selectedAnswer(q.id) === opt.label" (change)="selectAnswer(q.id, opt.label)" />
+                <span>
+                  <strong>{{ opt.label }}.</strong>
+                  {{ opt.content }}
+                </span>
+              </label>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="card div-s2">
+      <div class="card__header">
+        <div class="card__title">Bảng điều hướng câu hỏi</div>
+      </div>
+
+      <div class="flex gap-xs flex-wrap div-s3">
+        @for (q of exam().questions; track q.id) {
+          <button
+            type="button"
+            class="btn btn-secondary btn-xs button-s1"
+            [style.background]="selectedAnswer(q.id) ? 'var(--color-ink)' : isFlagged(q.id) ? 'var(--color-amber-tint)' : ''"
+            [style.color]="selectedAnswer(q.id) ? '#fff' : ''"
+            [style.border-color]="isFlagged(q.id) ? 'var(--color-amber)' : ''"
+            (click)="jumpToQuestion(q.number)"
+          >
+            {{ q.number }}
+          </button>
+        }
+      </div>
+
+      <div class="flex-col gap-xxs type-body-sm div-s4">
+        <div>
+          Đã trả lời:
+          <strong>{{ answeredCount() }} / {{ exam().questions.length }}</strong>
+        </div>
+        <div>
+          Đánh dấu xem lại:
+          <strong>{{ flaggedIds().length }}</strong>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary w-full" (click)="submitModalOpen.set(true)">Nộp bài ngay</button>
+    </div>
+  </div>
+
+  @if (submitModalOpen()) {
+    <div class="modal-backdrop" (click)="submitModalOpen.set(false)">
+      <div class="modal-panel" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3 class="modal-title">Xác nhận nộp bài</h3>
+          <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="submitModalOpen.set(false)">
+            <ef-icon name="close" [size]="16" />
+          </button>
+        </div>
+        <div class="modal-body flex-col gap-sm">
+          <p class="type-body-sm">
+            Bạn đã trả lời
+            <strong>{{ answeredCount() }}/{{ exam().questions.length }}</strong>
+            câu hỏi.
+          </p>
+          @if (unansweredCount() > 0) {
+            <div class="alert alert--amber">
+              Còn
+              <strong>{{ unansweredCount() }}</strong>
+              câu chưa chọn đáp án. Bạn vẫn muốn nộp bài?
+            </div>
+          }
+          @if (flaggedIds().length > 0) {
+            <div class="type-body-sm div-s5">Có {{ flaggedIds().length }} câu đang được đánh dấu xem lại.</div>
+          }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="submitModalOpen.set(false)">Tiếp tục làm bài</button>
+          <button type="button" class="btn btn-primary" (click)="confirmSubmit()">Xác nhận nộp bài →</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (reportModalOpen()) {
+    <div class="modal-backdrop" (click)="reportModalOpen.set(false)">
+      <div class="modal-panel" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3 class="modal-title">Báo lỗi Câu {{ reportQuestionNumber() }} (BR-16)</h3>
+          <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="reportModalOpen.set(false)">
+            <ef-icon name="close" [size]="16" />
+          </button>
+        </div>
+        <div class="modal-body flex-col gap-sm">
+          <div class="form-field">
+            <label class="field-label">Nhóm lỗi</label>
+            <select class="select-input" [(ngModel)]="reportCategory">
+              @for (cat of reportCategories; track cat) {
+                <option [value]="cat">{{ cat }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="field-label">Mô tả chi tiết</label>
+            <textarea class="textarea-input" rows="3" placeholder="Nhập lỗi của câu hỏi..." [(ngModel)]="reportDescription"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="reportModalOpen.set(false)">Hủy</button>
+          <button type="button" class="btn btn-primary" (click)="submitQuestionReport()">Gửi báo cáo</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

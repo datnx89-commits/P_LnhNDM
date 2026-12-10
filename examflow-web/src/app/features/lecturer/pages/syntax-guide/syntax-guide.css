@@ -1,0 +1,23 @@
+.div-s1 {
+  margin-top: 8px;
+}
+
+.h1-s1 {
+  font-size: 28px;
+  margin-top: 4px;
+}
+
+.ul-s1 {
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.pre-s1 {
+  background: var(--color-canvas-soft);
+  padding: 14px;
+  border-radius: var(--rounded-md);
+  border: 1px solid var(--color-hairline);
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-x: auto;
+}

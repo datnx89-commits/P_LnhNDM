@@ -1,0 +1,55 @@
+<div class="flex-col gap-md">
+  <div class="page-header">
+    <div>
+      <a routerLink="/student/library" class="back-link">
+        <ef-icon name="arrow-left" [size]="14" />
+        <span>Quay lại Thư viện đề</span>
+      </a>
+      <div class="type-eyebrow type-eyebrow--sky div-s1">S-03 · UC34 · UC35 · BR-15</div>
+      <h1 class="type-heading h1-s1">{{ collection().title }}</h1>
+      <p class="type-body-sm p-s1">
+        Giảng viên:
+        <strong>{{ collection().lecturerName }}</strong>
+        · {{ collection().subjectName }} ·
+        {{ collection().gradeLevelName }}
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="text-center">STT</th>
+            <th>Bài kiểm tra</th>
+            <th>Đáp án</th>
+            <th class="text-center">Số câu</th>
+            <th class="th-s1">Hành động</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (exam of exams(); track exam.id; let idx = $index) {
+            <tr>
+              <td class="text-center">{{ idx + 1 }}</td>
+              <td>
+                <a class="a-s1" [routerLink]="['/student/exams', exam.id]">
+                  {{ exam.title }}
+                </a>
+              </td>
+              <td>
+                <span class="badge" [class]="exam.hasAnswerKey ? 'badge-emerald' : 'badge-grey'">
+                  {{ exam.hasAnswerKey ? 'Kèm đáp án' : 'Chưa có đáp án' }}
+                </span>
+              </td>
+              <td class="text-center">{{ exam.questionCount }}</td>
+              <td class="th-s1">
+                <a [routerLink]="['/student/exams', exam.id]" class="btn btn-primary btn-xs">Vào ôn tập →</a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

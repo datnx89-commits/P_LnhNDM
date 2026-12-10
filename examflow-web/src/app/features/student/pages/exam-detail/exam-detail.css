@@ -1,0 +1,41 @@
+.div-s1 {
+  margin-top: 8px;
+}
+
+.h1-s1 {
+  font-size: 28px;
+  margin-top: 4px;
+}
+
+.div-s2 {
+  color: var(--color-ink-soft);
+}
+
+.div-s3 {
+  padding: 14px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--rounded-md);
+  background: var(--color-surface);
+}
+
+.div-s4 {
+  font-weight: 600;
+  color: var(--color-ink);
+  margin-bottom: 8px;
+}
+
+.div-s5 {
+  padding-left: 8px;
+}
+
+.label-s1 {
+  cursor: pointer;
+}
+
+.th-s1 {
+  text-align: right;
+}
+
+.td-s1 {
+  padding: 18px;
+}

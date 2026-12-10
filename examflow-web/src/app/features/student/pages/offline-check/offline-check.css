@@ -1,0 +1,48 @@
+.div-s1 {
+  margin-top: 8px;
+}
+
+.h1-s1 {
+  font-size: 26px;
+  margin-top: 4px;
+}
+
+.div-s2 {
+  padding: 14px;
+}
+
+.div-s3 {
+  min-width: 280px;
+  flex: 1;
+}
+
+.div-s4 {
+  color: var(--color-ink-soft);
+}
+
+.div-s5 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.div-s6 {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.div-s7 {
+  font-size: 12px;
+}
+
+.p-s1 {
+  margin-top: 6px;
+  color: var(--color-ink);
+}
+
+.div-s8 {
+  color: var(--color-sky-deep);
+  margin-top: 4px;
+}

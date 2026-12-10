@@ -1,0 +1,108 @@
+<div class="page-header">
+  <div>
+    <div class="type-eyebrow type-eyebrow--fuchsia">A-05 · UC52 · BR-18</div>
+    <h1 class="type-heading h1-s1">Báo cáo vi phạm &amp; lỗi hệ thống.</h1>
+  </div>
+</div>
+
+<div class="card">
+  <div class="flex gap-xs flex-wrap items-center div-s1">
+    <input type="text" class="text-input input-s1" placeholder="Tìm đối tượng hoặc mô tả..." [ngModel]="query()" (ngModelChange)="query.set($event)" />
+    <select class="select-input select-s1" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)" aria-label="Lọc theo trạng thái báo cáo">
+      <option value="">Mọi trạng thái</option>
+      <option value="PENDING">Chờ xử lý</option>
+      <option value="RESOLVED">Đã xử lý</option>
+      <option value="DISMISSED">Từ chối</option>
+    </select>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Phạm vi &amp; Nhóm lỗi</th>
+          <th>Đối tượng</th>
+          <th>Mô tả</th>
+          <th>Trạng thái</th>
+          <th class="th-s1">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (report of filteredReports(); track report.id) {
+          <tr>
+            <td>
+              <span class="badge" [class]="report.categoryBadge">{{ report.categoryLabel }}</span>
+              <div class="type-body-sm div-s2">{{ report.createdAt }}</div>
+            </td>
+            <td>
+              <strong>{{ report.targetLabel }}</strong>
+              <div class="type-body-sm div-s3">Báo cáo bởi: {{ report.reporterName }}</div>
+            </td>
+            <td>
+              <div>{{ report.description }}</div>
+              @if (report.resolutionNote) {
+                <div class="type-body-sm div-s4">Ghi chú xử lý: {{ report.resolutionNote }}</div>
+              }
+            </td>
+            <td>
+              <span class="badge" [class]="statusBadgeClass(report.status)">
+                {{ statusLabel(report.status) }}
+              </span>
+            </td>
+            <td class="th-s1">
+              <div class="flex gap-xxs div-s5">
+                <a routerLink="/admin/public-exams" class="btn btn-secondary btn-xs">Kiểm tra đề</a>
+                <button type="button" class="btn btn-xs" [class]="report.status === 'PENDING' ? 'btn-primary' : 'btn-secondary'" (click)="openResolveModal(report)">
+                  {{ report.status === 'PENDING' ? 'Xử lý' : 'Cập nhật' }}
+                </button>
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="text-center type-body-sm td-s1">Không có báo cáo nào phù hợp bộ lọc hiện tại.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (activeReport(); as report) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Xử lý báo cáo hệ thống (UC52)</h3>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModal()">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <form (ngSubmit)="submitResolution()">
+        <div class="modal-body flex-col gap-sm">
+          <div class="type-body-sm">
+            <strong>{{ report.targetLabel }}</strong>
+            — {{ report.description }}
+          </div>
+          @if (formError()) {
+            <div class="alert alert--rose">{{ formError() }}</div>
+          }
+          <div class="form-field">
+            <label class="field-label" for="adm-rep-status">Trạng thái</label>
+            <select id="adm-rep-status" name="status" class="select-input" [(ngModel)]="resolveForm.status">
+              <option value="RESOLVED">RESOLVED (Đã xử lý)</option>
+              <option value="DISMISSED">DISMISSED (Từ chối / Không vi phạm)</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="field-label" for="adm-rep-note">Ghi chú xử lý</label>
+            <textarea id="adm-rep-note" name="resolutionNote" class="textarea-input" rows="3" placeholder="Nhập ghi chú xử lý lưu Audit Log..." [(ngModel)]="resolveForm.note" required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeModal()">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu kết quả</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
