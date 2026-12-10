@@ -1,6 +1,6 @@
 # ExamFlow (.NET 8)
 
-Hệ thống quản lý đề thi **ExamFlow** xây dựng trên **.NET 8** theo kiến trúc phân tầng (**Clean Architecture + Repository → Service → Controller**) kết hợp **ASP.NET Core MVC** (`ExamFlow.Web`) làm Frontend gọi sang Backend REST API (`ExamFlow.API`).
+ExamFlow xây dựng trên **.NET 8**. Hiện tại `ExamFlow.API` chỉ có các controller trả dữ liệu mẫu để thử HTTP và Swagger; `ExamFlow.Web` là Frontend ASP.NET Core MVC. Các project Domain, Application, Infrastructure vẫn nằm trong solution nhưng API mẫu không gọi service hoặc database.
 
 ---
 
@@ -14,7 +14,7 @@ Toàn bộ source code của solution `ExamFlow.sln` được đặt gọn trong
 │   ├── ExamFlow.Domain           # Tầng lõi: Entities ánh xạ từ SQL Server (không phụ thuộc tầng nào)
 │   ├── ExamFlow.Application      # Tầng ứng dụng: DTOs, IRepositories, IServices (chỉ phụ thuộc Domain)
 │   ├── ExamFlow.Infrastructure   # Tầng hạ tầng: ExamFlowDbContext, Implement Repositories & Services
-│   ├── ExamFlow.API              # Backend REST API (Startup Project): Controllers, Swagger, JWT, DI (Program.cs)
+│   ├── ExamFlow.API              # Mock REST API: Controllers, Swagger
 │   ├── ExamFlow.Web              # Frontend ASP.NET Core MVC: gọi API từ ExamFlow.API qua HttpClient
 │   └── ExamFlow.Tests            # Unit Test / Integration Test (xUnit)
 ├── .gitignore
@@ -24,9 +24,7 @@ Toàn bộ source code của solution `ExamFlow.sln` được đặt gọn trong
 ### Luồng phụ thuộc (Dependency Flow)
 
 ```text
-ExamFlow.API  ──────────► ExamFlow.Infrastructure ──► ExamFlow.Application ──► ExamFlow.Domain
-      │                                                       ▲
-      └───────────────────────────────────────────────────────┘
+ExamFlow.API  ──────────► ExamFlow.Application (DTO xác thực)
 
 ExamFlow.Web  ──────────► ExamFlow.Application ──────────────► ExamFlow.Domain
 (FE chỉ dùng chung DTO, TUYỆT ĐỐI không tham chiếu Infrastructure/DbContext)
@@ -35,19 +33,8 @@ ExamFlow.Web  ──────────► ExamFlow.Application ───�
 ### Luồng xử lý 1 Request (Runtime Flow)
 
 ```text
-[ExamFlow.Web (FE)]
-        │  HTTP Request (JSON / JWT Bearer)
-        ▼
-[ExamFlow.API - Controller]       (Nhận request, validate input, trả HTTP status code)
-        │  gọi IService
-        ▼
-[ExamFlow.Infrastructure - Service] (Xử lý nghiệp vụ, map Entity <-> DTO)
-        │  gọi IRepository
-        ▼
-[ExamFlow.Infrastructure - Repository] (Truy vấn / lưu dữ liệu qua EF Core)
-        │
-        ▼
-[ExamFlowDbContext] ──► [SQL Server]
+[ExamFlow.Web (FE)] ──HTTP Request──► [ExamFlow.API - Mock Controller]
+                    ◄──JSON mẫu───── (không gọi service hoặc database)
 ```
 
 ---
@@ -59,19 +46,19 @@ ExamFlow.Web  ──────────► ExamFlow.Application ───�
 | **ExamFlow.Domain** | `Entities/` | Chứa các class Entity (scaffold từ SQL Server). Không chứa logic DB, không tham chiếu project khác. |
 | **ExamFlow.Application** | `DTOs/`<br>`Interfaces/IRepositories/`<br>`Interfaces/IServices/` | Định nghĩa hợp đồng (contract): DTO nhận/trả dữ liệu và Interface cho Repository, Service. Không chứa code EF Core hay SQL. |
 | **ExamFlow.Infrastructure** | `DbContext/`<br>`Implement/Repositories/`<br>`Implement/Services/` | Chứa `ExamFlowDbContext` và phần cài đặt chi tiết cho `IRepository`, `IService`. Sử dụng EF Core SQL Server & JWT. |
-| **ExamFlow.API** | `Controllers/`<br>`Program.cs`<br>`appsettings.json` | Cổng REST API. Cấu hình SQL Server, JWT Authentication, Swagger và **đăng ký Dependency Injection (DI)** trong `Program.cs`. |
+| **ExamFlow.API** | `Controllers/`<br>`Program.cs` | API mẫu cho FE và Swagger. Mỗi controller tự trả dữ liệu mẫu, không gọi Service hoặc SQL Server. |
 | **ExamFlow.Web** | `Controllers/`, `Models/`, `Views/`, `wwwroot/` | Giao diện web MVC (FE). Gọi dữ liệu từ `ExamFlow.API` thông qua `HttpClient` / `IHttpClientFactory`, không gọi trực tiếp xuống Database. |
 | **ExamFlow.Tests** | `*Tests.cs` | Viết unit test cho Service/Controller bằng xUnit (dễ mock nhờ các interface ở `Application`). |
 
 ---
 
-## 3. Hướng dẫn code: Khi làm 1 tính năng mới, code đi từ đâu?
+## 3. Định hướng khi triển khai backend thật sau này
 
 Luôn code theo thứ tự từ **trong ra ngoài** (từ dữ liệu → logic → API → giao diện):
 
 > **Quy trình chuẩn:** `Entity` → `DTO` → `IRepository` → `Repository` → `IService` → `Service` → `Controller` → `DI (Program.cs)` → `Web (FE)`
 
-Dưới đây là luồng mẫu đã có sẵn trong project với **`Subject`** để đồng đội tham khảo:
+Dưới đây là các tầng đang có trong solution để đồng đội tham khảo khi triển khai backend thật. Hiện API chỉ chứa controller mẫu.
 
 ### Bước 1: Kiểm tra Entity ở `ExamFlow.Domain/Entities`
 - Kiểm tra entity tương ứng trong `ExamFlow.Domain/Entities/` (ví dụ `Subject.cs`).
@@ -120,10 +107,10 @@ Inject `IRepository` (không inject `ExamFlowDbContext` trực tiếp vào Servi
 
 ### Bước 7: Tạo Controller ở `ExamFlow.API/Controllers`
 Inject `IService`. Controller chỉ nhận HTTP request, kiểm tra `ModelState` (nếu có), gọi Service và trả `Ok(...)`, `CreatedAtAction(...)`, `NotFound()`, `BadRequest(...)`, v.v.
-- Ví dụ: `SubjectsController.cs` (`GET /api/subjects`)
+- Khi triển khai thật, thay action mẫu của `MockSubjectsController.cs` bằng controller gọi service.
 
 ### Bước 8: Đăng ký DI trong `ExamFlow.API/Program.cs`
-Mỗi cặp `Interface -> Implementation` mới tạo **bắt buộc** phải đăng ký vào DI container trong `ExamFlow.API/Program.cs`:
+Khi triển khai backend thật, đăng ký các cặp `Interface -> Implementation` trong DI container của `ExamFlow.API/Program.cs`:
 ```csharp
 // Dependency Injection: Repositories & Services
 builder.Services.AddScoped<ISubjectRepository, SubjectRepository>();
@@ -139,7 +126,7 @@ Trong `ExamFlow.Web`:
 
 ---
 
-## 4. Nguyên tắc SOLID áp dụng trong dự án
+## 4. Nguyên tắc SOLID khi triển khai backend thật
 
 Khi đóng góp code vào ExamFlow, cả team cần tuân thủ **5 nguyên tắc SOLID**:
 
@@ -176,10 +163,31 @@ Khi đóng góp code vào ExamFlow, cả team cần tuân thủ **5 nguyên tắ
 2. Chuột phải vào **`ExamFlow.API`** → chọn **Set as Startup Project**.
 3. Nhấn **F5** (hoặc **Ctrl + F5**): trình duyệt sẽ tự động mở thẳng **Swagger UI** (`/swagger`).
    - Có thể test ngay API mẫu `GET /api/subjects`.
-   - Nếu endpoint có `[Authorize]`, nhấn nút **Authorize** trên Swagger và dán JWT token vào.
 
 ### Chạy song song cả Backend và Frontend (khi làm FE)
 - Trong Visual Studio: chuột phải vào Solution `ExamFlow` → **Configure Startup Projects...** → chọn **Multiple startup projects** → đặt **Start** cho cả `ExamFlow.API` và `ExamFlow.Web`.
+
+### Thử endpoint mẫu trên Swagger khi chưa có backend logic
+
+Các controller `Mock...Controller` trong `ExamFlow.API/Controllers` trả JSON mẫu trực tiếp, đúng cấu trúc FE đang đọc. Không cần bật công tắc, đăng ký service nghiệp vụ, DbContext hoặc kết nối SQL Server.
+
+Mở hai terminal tại thư mục gốc repository:
+
+```powershell
+dotnet run --project ExamFlow/ExamFlow.API --launch-profile http
+```
+
+Mở `http://localhost:5238/swagger`, chọn một endpoint, bấm **Try it out**. Ví dụ `GET /api/student/dashboard` trả các số liệu mẫu. Login mẫu chấp nhận mật khẩu bất kỳ; email bắt đầu bằng `admin` hoặc `lecturer` cho vai trò tương ứng, còn lại là `STUDENT`.
+
+Terminal thứ hai để FE dùng cùng API (BaseUrl đã được đặt trong `ExamFlow.Web/appsettings.Development.json`):
+
+```powershell
+dotnet run --project ExamFlow/ExamFlow.Web --launch-profile http
+```
+
+Ba trang `/student/dashboard`, `/lecturer/dashboard` và `/admin/dashboard` đã lấy các thẻ số liệu từ mock API qua service của FE. Những trang và vùng giao diện khác còn dùng nội dung tĩnh trong Razor; có client service và endpoint mẫu chưa đồng nghĩa mọi View đã kết nối dữ liệu.
+
+Các request ghi (`POST`, `PUT`, `PATCH`, `DELETE`) chỉ trả phản hồi mẫu; thay đổi **không được lưu** và lần gọi `GET` tiếp theo vẫn trả dữ liệu ban đầu. API hiện chỉ có controller mẫu; khi triển khai backend thật, thay các action mẫu bằng logic thật.
 
 ---
 

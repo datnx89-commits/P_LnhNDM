@@ -14,7 +14,11 @@ public class StudentController : Controller
         _catalogApi = catalogApi;
     }
     [HttpGet("/student/dashboard")]
-    public IActionResult Dashboard() => View();
+    public async Task<IActionResult> Dashboard()
+    {
+        var dashboard = await _studentApi.GetDashboardAsync();
+        return View(dashboard);
+    }
 
     [HttpGet("/student/library")]
     public IActionResult Library() => View();

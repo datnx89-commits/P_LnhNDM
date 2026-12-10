@@ -1,3 +1,5 @@
+@model ExamFlow.Web.Models.Responses.Admin.AdminDashboardDto
+
 @{
     Layout = "_AppShellLayout";
     ViewData["Title"] = "Dashboard Quản trị";
@@ -16,10 +18,10 @@
 </div>
 
 <div class="stat-grid">
-    <a href="/admin/users" class="stat-card"><div class="stat-card__label">Giảng viên</div><div class="stat-card__value">35</div></a>
-    <a href="/admin/users" class="stat-card"><div class="stat-card__label">Sinh viên</div><div class="stat-card__value">420</div></a>
-    <a href="/admin/public-exams" class="stat-card"><div class="stat-card__label">Tổng đề / Công khai</div><div class="stat-card__value">310 / 185</div></a>
-    <a href="/admin/reports" class="stat-card"><div class="stat-card__label">Báo cáo hệ thống PENDING</div><div class="stat-card__value">1</div></a>
+    <a href="/admin/users" class="stat-card"><div class="stat-card__label">Tổng tài khoản</div><div class="stat-card__value">@Model.TotalUsers</div></a>
+    <a href="/admin/public-exams" class="stat-card"><div class="stat-card__label">Tổng đề</div><div class="stat-card__value">@Model.TotalExams</div></a>
+    <a href="/admin/public-exams" class="stat-card"><div class="stat-card__label">Đề công khai</div><div class="stat-card__value">@Model.PublicExams</div></a>
+    <a href="/admin/reports" class="stat-card"><div class="stat-card__label">Báo cáo chờ xử lý</div><div class="stat-card__value">@Model.OpenReports</div></a>
 </div>
 
 <div class="grid-2col">
