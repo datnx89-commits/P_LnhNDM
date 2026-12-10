@@ -1,0 +1,17 @@
+.h1-s1 {
+  font-size: 28px;
+  margin-top: 4px;
+}
+
+.td-s1 {
+  padding: 24px;
+}
+
+.a-s1 {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.div-s1 {
+  font-size: 12px;
+}

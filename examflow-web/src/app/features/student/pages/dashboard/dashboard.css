@@ -1,0 +1,27 @@
+.h1-s1 {
+  font-size: 28px;
+  margin-top: 4px;
+}
+
+.div-s1 {
+  background: var(--color-sky);
+}
+
+.div-s2 {
+  padding: 12px 0;
+  color: var(--color-ink-soft);
+}
+
+.div-s3 {
+  padding: 10px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.a-s1 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+}

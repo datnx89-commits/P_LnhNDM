@@ -1,0 +1,54 @@
+<div class="flex-col gap-md">
+  <div class="page-header">
+    <div>
+      <div class="type-eyebrow type-eyebrow--sky">S-11 · UC43 · BR-16</div>
+      <h1 class="type-heading h1-s1">Báo cáo lỗi đề đã gửi.</h1>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Bài kiểm tra &amp; Câu hỏi</th>
+            <th>Nhóm lỗi</th>
+            <th>Nội dung báo cáo</th>
+            <th>Trạng thái</th>
+            <th>Phản hồi từ Giảng viên / Admin</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (reports().length === 0) {
+            <tr>
+              <td colspan="5" class="text-center type-body-sm td-s1">Bạn chưa gửi báo cáo lỗi nào.</td>
+            </tr>
+          } @else {
+            @for (rep of reports(); track rep.id) {
+              <tr>
+                <td>
+                  <a class="a-s1" [routerLink]="['/student/exams', rep.examId]">
+                    {{ rep.examTitle }}
+                  </a>
+                  <div class="type-body-sm div-s1">{{ rep.questionLabel }}</div>
+                </td>
+                <td>
+                  <span class="badge" [class]="rep.category === 'Sai đáp án' ? 'badge-rose' : 'badge-amber'">
+                    {{ rep.category }}
+                  </span>
+                </td>
+                <td>{{ rep.description }}</td>
+                <td>
+                  <span class="badge" [class]="rep.status === 'RESOLVED' ? 'badge-emerald' : 'badge-amber'">
+                    {{ rep.status === 'RESOLVED' ? 'Đã xử lý' : 'Chờ xử lý' }}
+                  </span>
+                </td>
+                <td>{{ rep.response ?? '—' }}</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

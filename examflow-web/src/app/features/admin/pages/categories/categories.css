@@ -1,0 +1,21 @@
+.h1-s1 {
+  font-size: 28px;
+  margin-top: 4px;
+}
+
+.input-s1 {
+  max-width: 250px;
+  height: 34px;
+}
+
+.th-s1 {
+  text-align: right;
+}
+
+.div-s1 {
+  justify-content: flex-end;
+}
+
+.td-s1 {
+  padding: 28px;
+}

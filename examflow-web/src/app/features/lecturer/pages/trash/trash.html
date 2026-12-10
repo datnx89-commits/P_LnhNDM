@@ -1,0 +1,82 @@
+<div class="page-header">
+  <div>
+    <div class="type-eyebrow type-eyebrow--sky">L-10 · UC29 · BR-09</div>
+    <h1 class="type-heading h1-s1">Thùng rác (Soft Delete).</h1>
+  </div>
+  <a routerLink="/lecturer/repository" class="btn btn-secondary btn-sm">Quay lại Kho đề</a>
+</div>
+
+<div class="alert alert--amber">
+  Các mục trong thùng rác được lưu trữ tối đa
+  <strong>30 ngày</strong>
+  trước khi xóa vĩnh viễn khỏi hệ thống (BR-09).
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Tên mục</th>
+          <th>Loại</th>
+          <th>Trạng thái</th>
+          <th class="th-s1">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (items().length === 0) {
+          <tr>
+            <td colspan="4" class="text-center type-body-sm td-s1">Thùng rác hiện đang trống.</td>
+          </tr>
+        } @else {
+          @for (item of items(); track item.id) {
+            <tr>
+              <td>
+                <strong>{{ item.name }}</strong>
+              </td>
+              <td>
+                <span class="badge" [class]="item.itemType === 'FOLDER' ? 'badge-sky' : 'badge-grey'">
+                  {{ item.itemType === 'FOLDER' ? 'Thư mục' : 'Bài kiểm tra' }}
+                </span>
+              </td>
+              <td>
+                <span class="badge badge-amber">Còn {{ item.daysLeft }} ngày</span>
+              </td>
+              <td class="th-s1">
+                <div class="flex gap-xxs div-s1">
+                  <button type="button" class="btn btn-secondary btn-xs" (click)="restoreItem(item)">Khôi phục</button>
+                  <button type="button" class="btn btn-danger btn-xs" (click)="pendingDelete.set(item)">Xóa vĩnh viễn</button>
+                </div>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (pendingDelete(); as target) {
+  <div class="modal-backdrop" (click)="pendingDelete.set(null)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Xác nhận xóa vĩnh viễn</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="pendingDelete.set(null)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        <div class="alert alert--rose">Hành động này không thể hoàn tác. Mục đã xóa vĩnh viễn sẽ không thể khôi phục.</div>
+        <p class="type-body-sm">
+          Bạn có chắc chắn muốn xóa vĩnh viễn
+          <strong>"{{ target.name }}"</strong>
+          khỏi hệ thống?
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="pendingDelete.set(null)">Hủy</button>
+        <button type="button" class="btn btn-danger" (click)="confirmPermanentDelete()">Xác nhận xóa vĩnh viễn</button>
+      </div>
+    </div>
+  </div>
+}

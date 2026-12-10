@@ -1,0 +1,98 @@
+<div class="flex-col gap-md">
+  <div class="page-header">
+    <div>
+      <div class="type-eyebrow type-eyebrow--sky">S-02 · UC34 · BR-11</div>
+      <h1 class="type-heading h1-s1">Thư viện đề ôn tập.</h1>
+    </div>
+    <div class="tab-bar">
+      <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'exams'" (click)="activeTab.set('exams')">Đề ôn tập lẻ ({{ filteredExams().length }})</button>
+      <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'collections'" (click)="activeTab.set('collections')">Bộ đề ôn tập ({{ filteredCollections().length }})</button>
+    </div>
+  </div>
+
+  <div class="card div-s1">
+    <div class="div-s2">
+      <input type="text" class="text-input" placeholder="Tìm tên đề hoặc môn học..." [ngModel]="query()" (ngModelChange)="query.set($event)" />
+      <select class="select-input" [ngModel]="selectedSubjectId()" (ngModelChange)="selectedSubjectId.set($event ? +$event : null)">
+        <option [ngValue]="null">Tất cả Môn học</option>
+        @for (s of subjects(); track s.id) {
+          <option [value]="s.id">{{ s.name }}</option>
+        }
+      </select>
+      <select class="select-input" [ngModel]="selectedGradeId()" (ngModelChange)="selectedGradeId.set($event ? +$event : null)">
+        <option [ngValue]="null">Tất cả Lớp / Khối</option>
+        @for (g of grades(); track g.id) {
+          <option [value]="g.id">{{ g.name }}</option>
+        }
+      </select>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="resetFilters()">Xóa bộ lọc</button>
+    </div>
+  </div>
+
+  @if (activeTab() === 'exams') {
+    @if (filteredExams().length === 0) {
+      <div class="card type-body-sm div-s3">Không tìm thấy đề ôn tập phù hợp với bộ lọc hiện tại.</div>
+    } @else {
+      <div class="div-s4">
+        @for (exam of filteredExams(); track exam.id) {
+          <div class="card div-s5">
+            <div>
+              <div class="flex justify-between items-center gap-xs">
+                <div class="flex gap-xxs flex-wrap">
+                  <span class="badge badge-sky">{{ exam.subjectName }}</span>
+                  <span class="badge badge-emerald">{{ exam.paperSize }}</span>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-icon"
+                  [style.color]="isBookmarked(exam.id) ? 'var(--color-pink)' : 'var(--color-ink-soft)'"
+                  [attr.aria-label]="isBookmarked(exam.id) ? 'Bỏ lưu yêu thích' : 'Lưu yêu thích'"
+                  (click)="onToggleBookmark(exam.id)"
+                >
+                  <ef-icon name="bookmark" [size]="16" />
+                </button>
+              </div>
+              <h3 class="h3-s1">
+                <a [routerLink]="['/student/exams', exam.id]">{{ exam.title }}</a>
+              </h3>
+              <div class="type-body-sm div-s6">{{ exam.gradeLevelName }} · {{ exam.durationMinutes }} phút</div>
+            </div>
+
+            <div class="flex justify-between items-center gap-xs flex-wrap div-s7">
+              <span class="type-mono span-s1">{{ exam.questionCount }} câu · {{ exam.attemptCount }} lượt làm</span>
+              <div class="flex gap-xxs">
+                <button type="button" class="btn btn-ghost btn-xs" title="Tải PDF sạch (ẩn đáp án - BR-13)" (click)="downloadCleanPdf(exam.title)">
+                  <ef-icon name="download" [size]="13" />
+                  <span>PDF</span>
+                </button>
+                <a [routerLink]="['/student/exams', exam.id, 'take']" class="btn btn-secondary btn-xs">Làm Online</a>
+                <a [routerLink]="['/student/exams', exam.id]" class="btn btn-primary btn-xs">Chi tiết →</a>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  } @else {
+    <div class="div-s8">
+      @for (col of filteredCollections(); track col.id) {
+        <div class="card div-s5">
+          <div>
+            <div class="flex gap-xs">
+              <span class="badge badge-sky">{{ col.subjectName }}</span>
+              <span class="badge badge-grey">{{ col.gradeLevelName }}</span>
+            </div>
+            <h3 class="h3-s2">
+              <a [routerLink]="['/student/collections', col.id]">{{ col.title }}</a>
+            </h3>
+            <p class="type-body-sm p-s1">{{ col.description }}</p>
+          </div>
+          <div class="flex justify-between items-center div-s7">
+            <span class="type-mono span-s1">{{ col.examIds.length }} đề ôn tập</span>
+            <a [routerLink]="['/student/collections', col.id]" class="btn btn-primary btn-xs">Mở bộ đề →</a>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

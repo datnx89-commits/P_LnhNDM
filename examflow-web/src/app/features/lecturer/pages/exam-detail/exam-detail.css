@@ -1,0 +1,34 @@
+.div-s1 {
+  margin-top: 8px;
+}
+
+.h1-s1 {
+  font-size: 28px;
+  margin-top: 4px;
+}
+
+.p-s1 {
+  margin: 8px 0;
+  color: var(--color-ink);
+}
+
+.div-s2 {
+  margin-top: 8px;
+  color: var(--color-sky-deep);
+}
+
+.div-s3 {
+  align-items: center;
+  text-align: center;
+}
+
+.div-s4 {
+  padding: 16px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--rounded-md);
+  background: var(--color-canvas-soft);
+}
+
+.div-s5 {
+  text-align: left;
+}

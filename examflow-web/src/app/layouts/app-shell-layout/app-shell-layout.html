@@ -1,0 +1,280 @@
+<div class="app-shell">
+  <aside class="app-sidebar" [class.is-open]="mobileSidebarOpen()">
+    <div class="app-sidebar__header">
+      <a routerLink="/" class="brand-mark" (click)="closeSidebar()">
+        <ef-icon name="logo" [size]="24" />
+        <span>ExamFlow</span>
+      </a>
+      <span class="badge" [class]="roleBadgeClass()">{{ roleLabel() }}</span>
+    </div>
+
+    <nav class="app-sidebar__nav" aria-label="Điều hướng không gian làm việc">
+      @if (activeRole() === 'LECTURER') {
+        <div>
+          <div class="sidebar-group__title">Không gian Giảng viên</div>
+          <div class="sidebar-group__items">
+            <a routerLink="/lecturer/dashboard" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="home" />
+                <span>Tổng quan</span>
+              </span>
+            </a>
+            <a routerLink="/lecturer/repository" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="folder" />
+                <span>Kho tài liệu cá nhân</span>
+              </span>
+            </a>
+            <a routerLink="/lecturer/exams/new" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="file-text" />
+                <span>Soạn đề &amp; Live Preview</span>
+              </span>
+              <span class="badge badge-sky">Mới</span>
+            </a>
+            <a routerLink="/lecturer/collections" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="layers" />
+                <span>Bộ đề ôn tập</span>
+              </span>
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <div class="sidebar-group__title">Tiện ích &amp; Xuất bản</div>
+          <div class="sidebar-group__items">
+            <a routerLink="/lecturer/print-settings" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="printer" />
+                <span>Mẫu đầu đề &amp; Bố cục</span>
+              </span>
+            </a>
+            <a routerLink="/lecturer/answer-sheets" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="grid" />
+                <span>Phiếu tô đáp án (OMR)</span>
+              </span>
+            </a>
+            <a routerLink="/lecturer/syntax-guide" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="help" />
+                <span>Hướng dẫn cú pháp</span>
+              </span>
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <div class="sidebar-group__title">Theo dõi &amp; Lưu trữ</div>
+          <div class="sidebar-group__items">
+            <a routerLink="/lecturer/public-stats" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="chart" />
+                <span>Thống kê đề công khai</span>
+              </span>
+            </a>
+            <a routerLink="/library" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="book" />
+                <span>Thư viện đề công khai</span>
+              </span>
+            </a>
+            <a routerLink="/lecturer/error-reports" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="alert" />
+                <span>Báo cáo lỗi đề</span>
+              </span>
+              <span class="badge badge-amber">2</span>
+            </a>
+            <a routerLink="/lecturer/trash" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="trash" />
+                <span>Thùng rác (30 ngày)</span>
+              </span>
+            </a>
+          </div>
+        </div>
+      } @else if (activeRole() === 'STUDENT') {
+        <div>
+          <div class="sidebar-group__title">Không gian Sinh viên</div>
+          <div class="sidebar-group__items">
+            <a routerLink="/student/library" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="book" />
+                <span>Thư viện đề ôn tập</span>
+              </span>
+            </a>
+            <a routerLink="/student/dashboard" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="home" />
+                <span>Tổng quan cá nhân</span>
+              </span>
+            </a>
+            <a routerLink="/student/bookmarks" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="bookmark" />
+                <span>Đề yêu thích đã lưu</span>
+              </span>
+            </a>
+            <a routerLink="/student/offline-check" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="qr" />
+                <span>Đối chiếu đáp án (Offline)</span>
+              </span>
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <div class="sidebar-group__title">Lịch sử &amp; Tiến độ</div>
+          <div class="sidebar-group__items">
+            <a routerLink="/student/history" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="clock" />
+                <span>Lịch sử làm bài</span>
+              </span>
+            </a>
+            <a routerLink="/student/statistics" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="chart" />
+                <span>Thống kê theo môn</span>
+              </span>
+            </a>
+            <a routerLink="/student/reports" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="alert" />
+                <span>Báo cáo lỗi đã gửi</span>
+              </span>
+            </a>
+          </div>
+        </div>
+      } @else {
+        <div>
+          <div class="sidebar-group__title">Vận hành hệ thống</div>
+          <div class="sidebar-group__items">
+            <a routerLink="/admin/dashboard" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="home" />
+                <span>Dashboard hệ thống</span>
+              </span>
+            </a>
+            <a routerLink="/admin/users" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="users" />
+                <span>Quản lý người dùng</span>
+              </span>
+            </a>
+            <a routerLink="/admin/categories" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="list" />
+                <span>Danh mục Môn &amp; Lớp</span>
+              </span>
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <div class="sidebar-group__title">Kiểm duyệt &amp; Giám sát</div>
+          <div class="sidebar-group__items">
+            <a routerLink="/admin/public-exams" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="shield" />
+                <span>Kiểm duyệt đề công khai</span>
+              </span>
+            </a>
+            <a routerLink="/admin/reports" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="alert" />
+                <span>Báo cáo vi phạm &amp; lỗi</span>
+              </span>
+              <span class="badge badge-amber">1</span>
+            </a>
+            <a routerLink="/admin/audit-logs" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+              <span class="sidebar-item__left">
+                <ef-icon name="clock" />
+                <span>Nhật ký hoạt động</span>
+              </span>
+            </a>
+          </div>
+        </div>
+      }
+    </nav>
+
+    <div class="app-sidebar__footer">
+      <a routerLink="/account/profile" class="flex items-center gap-xs" (click)="closeSidebar()">
+        <div class="div-s1">
+          {{ session.initials() }}
+        </div>
+        <div class="div-s2">
+          <div class="truncate div-s3">
+            {{ session.displayName() }}
+          </div>
+          <div class="truncate div-s4">
+            {{ session.displayEmail() }}
+          </div>
+        </div>
+      </a>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <div class="flex items-center gap-sm div-s5">
+        <button type="button" class="btn btn-ghost btn-icon mobile-only-btn" aria-label="Mở menu" (click)="toggleSidebar()">
+          <ef-icon name="menu" [size]="18" />
+        </button>
+        <div class="breadcrumb">
+          <span>{{ roleLabel() }}</span>
+          <span class="span-s1">/</span>
+          <span class="breadcrumb__current">{{ breadcrumb() }}</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <a routerLink="/account/notifications" class="btn btn-secondary btn-icon a-s1" aria-label="Thông báo">
+          <ef-icon name="bell" [size]="16" />
+        </a>
+
+        <button type="button" class="btn btn-secondary btn-sm button-s1" (click)="toggleUserMenu()">
+          <span class="span-s2">
+            {{ session.initials() }}
+          </span>
+          <span class="truncate span-s3">{{ session.displayName() }}</span>
+          <ef-icon name="chevron-down" [size]="14" />
+        </button>
+
+        @if (userMenuOpen()) {
+          <div class="popover-panel popover-panel--sm">
+            <div class="div-s6">
+              <div class="div-s3">{{ session.displayName() }}</div>
+              <div class="truncate div-s7">{{ session.displayEmail() }}</div>
+            </div>
+            <div class="div-s8">
+              <a routerLink="/account/profile" class="sidebar-item" (click)="userMenuOpen.set(false)">
+                <span class="sidebar-item__left">
+                  <ef-icon name="user" [size]="15" />
+                  <span>Hồ sơ &amp; Bảo mật</span>
+                </span>
+              </a>
+              <a routerLink="/account/notifications" class="sidebar-item" (click)="userMenuOpen.set(false)">
+                <span class="sidebar-item__left">
+                  <ef-icon name="bell" [size]="15" />
+                  <span>Trung tâm thông báo</span>
+                </span>
+              </a>
+              <div class="div-s9"></div>
+              <button type="button" class="sidebar-item button-s2" (click)="logout()">
+                <span>Đăng xuất</span>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </header>
+
+    <div class="app-content">
+      <router-outlet />
+    </div>
+  </div>
+</div>

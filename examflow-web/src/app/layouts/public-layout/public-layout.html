@@ -1,0 +1,94 @@
+<div class="public-shell">
+  <header class="top-nav">
+    <div class="top-nav__inner">
+      <div class="flex items-center gap-sm">
+        <a routerLink="/" class="brand-mark">
+          <ef-icon name="logo" [size]="22" />
+          <span>ExamFlow</span>
+        </a>
+        <span class="version-pill">SWP391</span>
+        <span class="plus-badge">EDTECH</span>
+      </div>
+
+      <nav class="top-nav__links" aria-label="Điều hướng chính">
+        <a routerLink="/">Tính năng</a>
+        <a routerLink="/library">Thư viện đề</a>
+        <a routerLink="/share/ham-so-bac-hai-10a">Thử quét QR</a>
+        @if (session.isLoggedIn()) {
+          <a [routerLink]="session.workspaceUrl()">Không gian làm việc</a>
+        }
+      </nav>
+
+      <div class="flex items-center gap-xs">
+        @if (session.isLoggedIn()) {
+          <a [routerLink]="session.workspaceUrl()" class="btn btn-primary btn-sm">{{ session.displayName() }}</a>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="logout()">Đăng xuất</button>
+        } @else {
+          <a routerLink="/auth/login" class="btn btn-secondary btn-sm">Đăng nhập</a>
+          <a routerLink="/auth/register" class="btn btn-primary btn-sm">Đăng ký miễn phí</a>
+        }
+      </div>
+    </div>
+  </header>
+
+  <div [class.drafting-frame]="!noFrame()" [class.main-s1]="noFrame()">
+    @if (!noFrame()) {
+      <div class="gutter-hatch"></div>
+    }
+    <main [class.drafting-col]="!noFrame()" [class.main-s1]="noFrame()">
+      <router-outlet />
+    </main>
+    @if (!noFrame()) {
+      <div class="gutter-hatch"></div>
+    }
+  </div>
+
+  <footer class="public-footer">
+    <div class="public-footer__inner">
+      <div>
+        <div class="brand-mark">
+          <ef-icon name="logo" [size]="20" />
+          <span>ExamFlow</span>
+        </div>
+        <p class="type-body-sm p-s1">Nền tảng tự động hóa định dạng đề thi, xuất PDF theo khổ giấy tùy chọn và kho ôn luyện trực tuyến có phân quyền rõ ràng.</p>
+      </div>
+
+      <div class="flex gap-xl flex-wrap">
+        @if (session.isLoggedIn() && session.role() === 'LECTURER') {
+          <div class="flex-col gap-xxs type-body-sm">
+            <strong class="strong-s1">Giảng viên</strong>
+            <a routerLink="/lecturer/exams/new">Soạn đề &amp; Live Preview</a>
+            <a routerLink="/lecturer/repository">Quản lý kho thư mục</a>
+            <a routerLink="/lecturer/answer-sheets">Phiếu tô OMR &amp; Mã QR</a>
+          </div>
+        } @else if (session.isLoggedIn() && session.role() === 'STUDENT') {
+          <div class="flex-col gap-xxs type-body-sm">
+            <strong class="strong-s1">Sinh viên</strong>
+            <a routerLink="/student/library">Thư viện đề công khai</a>
+            <a routerLink="/student/bookmarks">Đề yêu thích đã lưu</a>
+            <a routerLink="/student/history">Đối chiếu đáp án &amp; Chấm điểm</a>
+          </div>
+        } @else if (session.isLoggedIn() && session.role() === 'ADMIN') {
+          <div class="flex-col gap-xxs type-body-sm">
+            <strong class="strong-s1">Quản trị viên</strong>
+            <a routerLink="/admin/dashboard">Dashboard hệ thống</a>
+            <a routerLink="/admin/users">Quản lý người dùng</a>
+            <a routerLink="/admin/categories">Danh mục Môn &amp; Lớp</a>
+          </div>
+        } @else {
+          <div class="flex-col gap-xxs type-body-sm">
+            <strong class="strong-s1">Bắt đầu với ExamFlow</strong>
+            <a routerLink="/auth/login">Đăng nhập tài khoản</a>
+            <a routerLink="/auth/register">Đăng ký miễn phí</a>
+            <a routerLink="/share/ham-so-bac-hai-10a">Thử quét mã QR công khai</a>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="type-body-sm div-s1">
+      <span>&copy; 2026 ExamFlow · SWP391</span>
+      <span class="type-mono span-s1">21 Tables · 53 Use Cases · 18 Business Rules</span>
+    </div>
+  </footer>
+</div>

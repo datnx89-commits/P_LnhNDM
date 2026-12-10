@@ -1,0 +1,16 @@
+.h1-s1 {
+  font-size: 28px;
+  margin-top: 4px;
+}
+
+.th-s1 {
+  text-align: right;
+}
+
+.td-s1 {
+  padding: 24px;
+}
+
+.div-s1 {
+  justify-content: flex-end;
+}

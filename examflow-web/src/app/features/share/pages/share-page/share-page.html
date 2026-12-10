@@ -1,0 +1,22 @@
+<div class="div-s1">
+  <div class="card card--xl div-s2">
+    <div class="type-eyebrow type-eyebrow--sky">C-03 · UC20 · LINK &amp; MÃ QR CHIA SẺ</div>
+    <div class="type-mono div-s3">/share/{{ slug() }}</div>
+    <h1 class="h1-s1">{{ meta().title }}</h1>
+    <div class="flex gap-xs flex-wrap div-s4">
+      <span class="badge badge-sky">{{ meta().subject }}</span>
+      <span class="badge badge-grey">{{ meta().grade }}</span>
+      <span class="badge badge-emerald">Kèm đáp án</span>
+    </div>
+    <p class="type-body-sm p-s1">
+      Giảng viên:
+      <strong>{{ meta().lecturer }}</strong>
+      · {{ meta().questionCount }} câu hỏi
+    </p>
+    <div class="flex gap-sm flex-wrap div-s5">
+      <a [routerLink]="['/student/exams', meta().examId]" class="btn btn-primary">Mở trang ôn tập Sinh viên →</a>
+      <a [routerLink]="['/student/exams', meta().examId, 'offline-check']" class="btn btn-secondary">Đối chiếu đáp án ngay (QR)</a>
+      <a routerLink="/" class="btn btn-ghost">← Về trang chủ</a>
+    </div>
+  </div>
+</div>

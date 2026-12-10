@@ -1,0 +1,126 @@
+<div class="page-header">
+  <div>
+    <a routerLink="/lecturer/repository" class="back-link">
+      <ef-icon name="arrow-left" [size]="14" />
+      <span>Quay lại kho tài liệu</span>
+    </a>
+    <div class="type-eyebrow type-eyebrow--sky div-s1">L-04 · UC15 · UC16 · UC20 · UC26 · UC28</div>
+    <h1 class="type-heading h1-s1">{{ exam().title }}</h1>
+  </div>
+  <div class="flex gap-xs flex-wrap">
+    <a [routerLink]="['/lecturer/exams', exam().id, 'edit']" class="btn btn-secondary btn-sm">Chỉnh sửa đề</a>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="showExportModal.set(true)">
+      <ef-icon name="download" [size]="15" />
+      <span>Xuất PDF / Mã đề</span>
+    </button>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="showShareModal.set(true)">
+      <ef-icon name="qr" [size]="15" />
+      <span>Link &amp; Mã QR</span>
+    </button>
+    <a routerLink="/lecturer/error-reports" class="btn btn-ghost btn-sm">Báo cáo lỗi (1)</a>
+  </div>
+</div>
+
+<div class="flex gap-xs flex-wrap">
+  <span class="badge" [class]="exam().visibility === 'PUBLIC' ? 'badge-sky' : 'badge-grey'">
+    {{ exam().visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư' }}
+  </span>
+  <span class="badge" [class]="exam().answerMode === 'WITH_ANSWERS' ? 'badge-emerald' : 'badge-grey'">
+    {{ exam().answerMode === 'WITH_ANSWERS' ? 'Kèm đáp án' : 'Không đáp án' }}
+  </span>
+  <span class="badge badge-grey">{{ exam().questionCount }} câu hỏi</span>
+  <span class="badge badge-grey">Khổ {{ exam().paperSize }}</span>
+  <span class="badge badge-grey">{{ exam().pdfDownloads }} lượt tải PDF</span>
+  <span class="badge badge-grey">{{ exam().onlineAttempts }} lượt làm Online</span>
+</div>
+
+<div class="flex-col gap-sm">
+  @for (q of questions(); track q.index) {
+    <div class="card">
+      <div class="flex justify-between items-center">
+        <strong>Câu {{ q.index }} ({{ q.type }})</strong>
+        <span class="badge badge-emerald">Có đáp án</span>
+      </div>
+      <p class="p-s1">{{ q.stem }}</p>
+      <div class="flex-col gap-xxs type-body-sm">
+        @for (opt of q.options; track opt.label) {
+          <div [style.color]="opt.isCorrect ? 'var(--color-emerald)' : null" [style.font-weight]="opt.isCorrect ? 600 : 400">
+            {{ opt.label }}. {{ opt.text }}
+            @if (opt.isCorrect) {
+              ✓
+            }
+          </div>
+        }
+      </div>
+      @if (q.explanation) {
+        <div class="type-body-sm div-s2">Giải thích: {{ q.explanation }}</div>
+      }
+    </div>
+  }
+</div>
+
+@if (showExportModal()) {
+  <div class="modal-backdrop" (click)="showExportModal.set(false)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Cấu hình Xuất PDF &amp; Sinh mã đề (UC15–16)</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="showExportModal.set(false)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-md">
+        <div class="form-field">
+          <label class="field-label">Khổ giấy in</label>
+          <select class="select-input" [ngModel]="exportPaper()" (ngModelChange)="exportPaper.set($event)">
+            <option value="A4">A4</option>
+            <option value="A5">A5</option>
+            <option value="B5">B5</option>
+            <option value="LETTER">LETTER</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="field-label">Số mã đề cần sinh</label>
+          <select class="select-input" [ngModel]="exportVariants()" (ngModelChange)="exportVariants.set($event)">
+            <option value="1">1 mã đề (Giữ nguyên thứ tự gốc)</option>
+            <option value="2">2 mã đề (101, 102)</option>
+            <option value="4">4 mã đề (101–104)</option>
+          </select>
+        </div>
+        <label class="type-body-sm">
+          <input type="checkbox" [ngModel]="exportIncludeKey()" (ngModelChange)="exportIncludeKey.set($event)" />
+          Xuất kèm bảng đáp án riêng ở trang cuối
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="showExportModal.set(false)">Hủy</button>
+        <button type="button" class="btn btn-primary" (click)="downloadPdf()">Tải file PDF</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showShareModal()) {
+  <div class="modal-backdrop" (click)="showShareModal.set(false)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Link &amp; Mã QR chia sẻ (UC20)</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="showShareModal.set(false)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-md div-s3">
+        <div class="div-s4">
+          <ef-icon name="qr" [size]="96" />
+        </div>
+        <div class="form-field w-full div-s5">
+          <label class="field-label">Đường dẫn chia sẻ</label>
+          <input type="text" class="text-input" [value]="shareUrl()" readonly />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="showShareModal.set(false)">Đóng</button>
+        <a [routerLink]="['/share', exam().shareSlug]" class="btn btn-primary">Mở trang Share →</a>
+      </div>
+    </div>
+  </div>
+}
