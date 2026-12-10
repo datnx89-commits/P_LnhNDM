@@ -12,7 +12,11 @@ public class AdminController : Controller
         _adminApi = adminApi;
     }
     [HttpGet("/admin/dashboard")]
-    public IActionResult Dashboard() => View();
+    public async Task<IActionResult> Dashboard()
+    {
+        var dashboard = await _adminApi.GetDashboardAsync();
+        return View(dashboard);
+    }
 
     [HttpGet("/admin/users")]
     public IActionResult Users() => View();

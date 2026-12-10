@@ -1,3 +1,5 @@
+@model ExamFlow.Web.Models.Responses.Lecturer.LecturerDashboardDto
+
 @{
     Layout = "_AppShellLayout";
     ViewData["Title"] = "Dashboard Giảng viên";
@@ -18,22 +20,22 @@
 <div class="stat-grid">
     <a href="/lecturer/repository" class="stat-card">
         <div class="stat-card__label">Tổng số thư mục</div>
-        <div class="stat-card__value">6</div>
+        <div class="stat-card__value">@Model.TotalFolders</div>
         <div class="stat-card__sub">Môn học → Lớp/Khối</div>
     </a>
     <a href="/lecturer/repository" class="stat-card">
         <div class="stat-card__label">Tổng số bài kiểm tra</div>
-        <div class="stat-card__value">12</div>
+        <div class="stat-card__value">@Model.TotalExams</div>
         <div class="stat-card__sub">Đang lưu trong kho</div>
     </a>
     <a href="/lecturer/public-stats" class="stat-card">
         <div class="stat-card__label">Đề đang công khai</div>
-        <div class="stat-card__value">5</div>
+        <div class="stat-card__value">@Model.PublicExams</div>
         <div class="stat-card__sub">Trên Thư viện chung</div>
     </a>
     <a href="/lecturer/error-reports" class="stat-card">
         <div class="stat-card__label">Báo cáo lỗi chờ xử lý</div>
-        <div class="stat-card__value">2</div>
+        <div class="stat-card__value">@Model.OpenErrorReports</div>
         <div class="stat-card__sub">Cần rà soát</div>
     </a>
 </div>
