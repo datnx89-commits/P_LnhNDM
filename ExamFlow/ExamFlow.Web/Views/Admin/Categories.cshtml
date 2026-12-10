@@ -1,7 +1,10 @@
+@using ExamFlow.Web.Models.Responses.Catalog
 @{
     Layout = "_AppShellLayout";
     ViewData["Title"] = "Quản lý danh mục chuẩn";
     ViewData["Breadcrumb"] = "Môn học & Lớp/Khối";
+    var subjects = ViewBag.Subjects as List<SubjectDto> ?? new List<SubjectDto>();
+    var grades = ViewBag.GradeLevels as List<GradeLevelDto> ?? new List<GradeLevelDto>();
 }
 
 <div class="page-header">
@@ -16,8 +19,8 @@
 
 <div class="flex justify-between items-center flex-wrap gap-sm">
     <div class="tab-bar">
-        <button type="button" class="tab-btn is-active" data-tab-group="adm-cat" data-tab-key="subjects">Môn học (3)</button>
-        <button type="button" class="tab-btn" data-tab-group="adm-cat" data-tab-key="grades">Lớp / Khối lớp (3)</button>
+        <button type="button" class="tab-btn is-active" data-tab-group="adm-cat" data-tab-key="subjects">Môn học (@subjects.Count)</button>
+        <button type="button" class="tab-btn" data-tab-group="adm-cat" data-tab-key="grades">Lớp / Khối lớp (@grades.Count)</button>
     </div>
     <input type="text" class="text-input" style="max-width:250px;height:34px" placeholder="Tìm danh mục..." />
 </div>
@@ -27,14 +30,14 @@
         <table class="data-table">
             <thead><tr><th>Mã môn</th><th>Tên Môn học</th><th class="text-center">Thư mục gắn</th><th>Trạng thái</th><th style="text-align:right">Thao tác</th></tr></thead>
             <tbody>
-                <tr>
-                    <td class="type-mono">MATH10</td><td><strong>Toán học</strong></td><td class="text-center">4</td><td><span class="badge badge-emerald">Hiển thị</span></td>
-                    <td style="text-align:right"><button type="button" class="btn btn-secondary btn-xs" data-toast="Đã ẩn danh mục (BR-17)." data-toast-type="info">Ẩn danh mục</button></td>
-                </tr>
-                <tr>
-                    <td class="type-mono">PHYS10</td><td><strong>Vật lý</strong></td><td class="text-center">2</td><td><span class="badge badge-emerald">Hiển thị</span></td>
-                    <td style="text-align:right"><button type="button" class="btn btn-secondary btn-xs" data-toast="Đã ẩn danh mục (BR-17)." data-toast-type="info">Ẩn danh mục</button></td>
-                </tr>
+                @foreach (var s in subjects)
+                {
+                    <tr>
+                        <td class="type-mono">@s.Code</td><td><strong>@s.Name</strong></td><td class="text-center">@s.SortOrder</td>
+                        <td><span class="badge @(s.IsHidden ? "badge-grey" : "badge-emerald")">@(s.IsHidden ? "Đang ẩn" : "Hiển thị")</span></td>
+                        <td style="text-align:right"><button type="button" class="btn btn-secondary btn-xs" data-toast="Đã cập nhật trạng thái danh mục (BR-17)." data-toast-type="info">@(s.IsHidden ? "Hiện danh mục" : "Ẩn danh mục")</button></td>
+                    </tr>
+                }
             </tbody>
         </table>
     </div>
@@ -43,12 +46,16 @@
 <div class="card" data-tab-panel="adm-cat" data-tab-value="grades" hidden>
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th class="text-center">Thứ tự</th><th>Tên Lớp / Khối</th><th class="text-center">Thư mục gắn</th><th>Trạng thái</th><th style="text-align:right">Thao tác</th></tr></thead>
+            <thead><tr><th class="text-center">Thứ tự</th><th>Tên Lớp / Khối</th><th class="text-center">Mã</th><th>Trạng thái</th><th style="text-align:right">Thao tác</th></tr></thead>
             <tbody>
-                <tr>
-                    <td class="text-center">1</td><td><strong>Lớp 10A</strong></td><td class="text-center">3</td><td><span class="badge badge-emerald">Hiển thị</span></td>
-                    <td style="text-align:right"><button type="button" class="btn btn-secondary btn-xs" data-toast="Đã ẩn lớp/khối (BR-17)." data-toast-type="info">Ẩn danh mục</button></td>
-                </tr>
+                @foreach (var g in grades)
+                {
+                    <tr>
+                        <td class="text-center">@g.SortOrder</td><td><strong>@g.Name</strong></td><td class="text-center type-mono">@g.Code</td>
+                        <td><span class="badge @(g.IsHidden ? "badge-grey" : "badge-emerald")">@(g.IsHidden ? "Đang ẩn" : "Hiển thị")</span></td>
+                        <td style="text-align:right"><button type="button" class="btn btn-secondary btn-xs" data-toast="Đã cập nhật trạng thái lớp/khối (BR-17)." data-toast-type="info">@(g.IsHidden ? "Hiện danh mục" : "Ẩn danh mục")</button></td>
+                    </tr>
+                }
             </tbody>
         </table>
     </div>

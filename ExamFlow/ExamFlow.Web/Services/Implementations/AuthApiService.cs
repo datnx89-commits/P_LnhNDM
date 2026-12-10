@@ -16,11 +16,13 @@ public class AuthApiService : IAuthApiService
 {
     private readonly HttpClient _httpClient;
     private readonly ITokenCookieService _tokenCookie;
+    private readonly ILogger<AuthApiService> _logger;
 
-    public AuthApiService(HttpClient httpClient, ITokenCookieService tokenCookie)
+    public AuthApiService(HttpClient httpClient, ITokenCookieService tokenCookie, ILogger<AuthApiService> logger)
     {
         _httpClient = httpClient;
         _tokenCookie = tokenCookie;
+        _logger = logger;
     }
 
     public async Task<RegisterResponseDto?> RegisterAsync(RegisterRequest request)
@@ -44,6 +46,7 @@ public class AuthApiService : IAuthApiService
     public async Task<AuthResponseDto?> LoginAsync(LoginRequest request)
     {
         var response = await _httpClient.PostAsJsonAsync("/api/auth/login", request);
+        _logger.LogInformation("[FE -> API] POST {Uri} => {StatusCode}", response.RequestMessage?.RequestUri, (int)response.StatusCode);
         return await ApiResponseHelper.ReadOrThrowAsync<AuthResponseDto>(response);
     }
 

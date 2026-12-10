@@ -14,10 +14,23 @@ public class StudentController : Controller
         _catalogApi = catalogApi;
     }
     [HttpGet("/student/dashboard")]
-    public IActionResult Dashboard() => View();
+    public async Task<IActionResult> Dashboard()
+    {
+        var dashboard = await _studentApi.GetDashboardAsync();
+        return View(dashboard);
+    }
 
     [HttpGet("/student/library")]
-    public IActionResult Library() => View();
+    public async Task<IActionResult> Library(string? q, int? subjectId, int? gradeLevelId)
+    {
+        ViewBag.Subjects = await _catalogApi.GetSubjectsAsync();
+        ViewBag.GradeLevels = await _catalogApi.GetGradeLevelsAsync();
+        ViewBag.Exams = await _studentApi.GetPublicLibraryAsync(q, subjectId, gradeLevelId);
+        ViewBag.Query = q;
+        ViewBag.SubjectId = subjectId;
+        ViewBag.GradeLevelId = gradeLevelId;
+        return View();
+    }
 
     [HttpGet("/student/collections/{collectionId:long?}")]
     public IActionResult CollectionDetail(long? collectionId)
@@ -55,14 +68,26 @@ public class StudentController : Controller
     }
 
     [HttpGet("/student/history")]
-    public IActionResult History() => View();
+    public async Task<IActionResult> History()
+    {
+        ViewBag.History = await _studentApi.GetHistoryAsync();
+        return View();
+    }
 
     [HttpGet("/student/bookmarks")]
-    public IActionResult Bookmarks() => View();
+    public async Task<IActionResult> Bookmarks()
+    {
+        ViewBag.Bookmarks = await _studentApi.GetBookmarksAsync();
+        return View();
+    }
 
     [HttpGet("/student/statistics")]
     public IActionResult Statistics() => View();
 
     [HttpGet("/student/reports")]
-    public IActionResult Reports() => View();
+    public async Task<IActionResult> Reports()
+    {
+        ViewBag.Reports = await _studentApi.GetMyReportsAsync();
+        return View();
+    }
 }

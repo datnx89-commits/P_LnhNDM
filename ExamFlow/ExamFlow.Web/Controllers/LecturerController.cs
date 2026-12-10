@@ -14,10 +14,22 @@ public class LecturerController : Controller
         _catalogApi = catalogApi;
     }
     [HttpGet("/lecturer/dashboard")]
-    public IActionResult Dashboard() => View();
+    public async Task<IActionResult> Dashboard()
+    {
+        var dashboard = await _lecturerApi.GetDashboardAsync();
+        return View(dashboard);
+    }
 
     [HttpGet("/lecturer/repository")]
-    public IActionResult Repository() => View();
+    public async Task<IActionResult> Repository(string? q, int? folderId, string? visibility)
+    {
+        ViewBag.Folders = await _lecturerApi.GetFolderTreeAsync();
+        ViewBag.Exams = await _lecturerApi.GetExamsAsync(q, folderId, visibility);
+        ViewBag.Query = q;
+        ViewBag.FolderId = folderId;
+        ViewBag.Visibility = visibility;
+        return View();
+    }
 
     [HttpGet("/lecturer/exams/new")]
     [HttpGet("/lecturer/exams/{examId:long}/edit")]
@@ -38,13 +50,22 @@ public class LecturerController : Controller
     public IActionResult SyntaxGuide() => View();
 
     [HttpGet("/lecturer/print-settings")]
-    public IActionResult PrintSettings() => View();
+    public async Task<IActionResult> PrintSettings()
+    {
+        ViewBag.Templates = await _lecturerApi.GetHeaderTemplatesAsync();
+        ViewBag.Presets = await _lecturerApi.GetPrintPresetsAsync();
+        return View();
+    }
 
     [HttpGet("/lecturer/answer-sheets")]
     public IActionResult AnswerSheets() => View();
 
     [HttpGet("/lecturer/collections")]
-    public IActionResult Collections() => View();
+    public async Task<IActionResult> Collections()
+    {
+        ViewBag.Collections = await _lecturerApi.GetCollectionsAsync();
+        return View();
+    }
 
     [HttpGet("/lecturer/collections/{collectionId:long?}")]
     public IActionResult CollectionDetail(long? collectionId)
@@ -54,11 +75,19 @@ public class LecturerController : Controller
     }
 
     [HttpGet("/lecturer/trash")]
-    public IActionResult Trash() => View();
+    public async Task<IActionResult> Trash()
+    {
+        ViewBag.Trash = await _lecturerApi.GetTrashAsync();
+        return View();
+    }
 
     [HttpGet("/lecturer/public-stats")]
     public IActionResult PublicStats() => View();
 
     [HttpGet("/lecturer/error-reports")]
-    public IActionResult ErrorReports() => View();
+    public async Task<IActionResult> ErrorReports()
+    {
+        ViewBag.Reports = await _lecturerApi.GetErrorReportsAsync();
+        return View();
+    }
 }

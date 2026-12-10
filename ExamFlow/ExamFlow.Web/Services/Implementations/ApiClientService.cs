@@ -16,15 +16,18 @@ public class ApiClientService : IApiClientService
     private readonly HttpClient _httpClient;
     private readonly ITokenCookieService _tokenCookie;
     private readonly IAuthApiService _authApiService;
+    private readonly ILogger<ApiClientService> _logger;
 
     public ApiClientService(
         HttpClient httpClient,
         ITokenCookieService tokenCookie,
-        IAuthApiService authApiService)
+        IAuthApiService authApiService,
+        ILogger<ApiClientService> logger)
     {
         _httpClient = httpClient;
         _tokenCookie = tokenCookie;
         _authApiService = authApiService;
+        _logger = logger;
     }
 
     public Task<TResponse?> GetAsync<TResponse>(string endpoint) =>
@@ -79,6 +82,10 @@ public class ApiClientService : IApiClientService
     {
         SetBearerToken(_tokenCookie.GetAccessToken());
         var response = await sendRequest();
+        _logger.LogInformation("[FE -> API] {Method} {Uri} => {StatusCode}",
+            response.RequestMessage?.Method,
+            response.RequestMessage?.RequestUri,
+            (int)response.StatusCode);
 
         if (response.StatusCode == HttpStatusCode.Unauthorized && !string.IsNullOrWhiteSpace(_tokenCookie.GetRefreshToken()))
         {
@@ -88,6 +95,10 @@ public class ApiClientService : IApiClientService
                 response.Dispose();
                 SetBearerToken(newAccessToken);
                 response = await sendRequest();
+                _logger.LogInformation("[FE -> API Retry] {Method} {Uri} => {StatusCode}",
+                    response.RequestMessage?.Method,
+                    response.RequestMessage?.RequestUri,
+                    (int)response.StatusCode);
             }
         }
 

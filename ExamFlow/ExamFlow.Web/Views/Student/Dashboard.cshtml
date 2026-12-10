@@ -1,3 +1,5 @@
+@model ExamFlow.Web.Models.Responses.Student.StudentDashboardDto
+
 @{
     Layout = "_AppShellLayout";
     ViewData["Title"] = "Dashboard Sinh viên";
@@ -16,10 +18,10 @@
 </div>
 
 <div class="stat-grid">
-    <a href="/student/history" class="stat-card"><div class="stat-card__label">Tổng lượt ôn tập</div><div class="stat-card__value">14</div></a>
-    <a href="/student/statistics" class="stat-card"><div class="stat-card__label">Điểm TB Online</div><div class="stat-card__value">82.5%</div><div class="stat-card__sub">Chỉ tính đề có đáp án (BR-14)</div></a>
-    <a href="/student/bookmarks" class="stat-card"><div class="stat-card__label">Đề yêu thích</div><div class="stat-card__value">6</div></a>
-    <a href="/student/statistics" class="stat-card"><div class="stat-card__label">Môn đã luyện Online</div><div class="stat-card__value">4</div></a>
+    <a href="/student/history" class="stat-card"><div class="stat-card__label">Tổng lượt ôn tập</div><div class="stat-card__value">@Model.CompletedAttempts</div></a>
+    <a href="/student/statistics" class="stat-card"><div class="stat-card__label">Điểm TB Online</div><div class="stat-card__value">@Model.AverageScore</div><div class="stat-card__sub">Chỉ tính đề có đáp án (BR-14)</div></a>
+    <a href="/student/bookmarks" class="stat-card"><div class="stat-card__label">Đề yêu thích</div><div class="stat-card__value">@Model.BookmarkCount</div></a>
+    <a href="/student/library" class="stat-card"><div class="stat-card__label">Đề công khai</div><div class="stat-card__value">@Model.PublicExamsCount</div></a>
 </div>
 
 <div class="grid-2col">

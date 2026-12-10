@@ -13,9 +13,11 @@ public class ShareController : Controller
     }
 
     [HttpGet("/share/{shareSlug?}")]
-    public IActionResult Index(string? shareSlug)
+    public async Task<IActionResult> Index(string? shareSlug)
     {
-        ViewData["ShareSlug"] = shareSlug ?? "ham-so-bac-hai-10a";
+        var slug = shareSlug ?? "ham-so-bac-hai-10a";
+        ViewData["ShareSlug"] = slug;
+        ViewBag.ShareInfo = await _catalogApi.ResolveShareAsync(slug);
         return View();
     }
 }

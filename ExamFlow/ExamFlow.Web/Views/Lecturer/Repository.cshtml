@@ -1,7 +1,15 @@
+@using ExamFlow.Web.Models.Responses.Common
+@using ExamFlow.Web.Models.Responses.Lecturer
 @{
     Layout = "_AppShellLayout";
     ViewData["Title"] = "Kho tài liệu cá nhân";
     ViewData["Breadcrumb"] = "Kho tài liệu";
+    var folders = ViewBag.Folders as List<FolderDto> ?? new List<FolderDto>();
+    var examsPage = ViewBag.Exams as PagedResultDto<ExamSummaryDto>;
+    var exams = examsPage?.Items ?? new List<ExamSummaryDto>();
+    var query = ViewBag.Query as string ?? string.Empty;
+    var activeFolderId = ViewBag.FolderId as int?;
+    var activeVisibility = ViewBag.Visibility as string ?? string.Empty;
 }
 
 <div class="page-header">
@@ -22,54 +30,35 @@
             <button type="button" class="btn btn-secondary btn-xs" data-modal-open="modal-new-folder">+ Thư mục</button>
         </div>
         <div class="sidebar-group__items">
-            <a href="/lecturer/repository" class="sidebar-item is-active">
+            <a href="/lecturer/repository" class="sidebar-item @(activeFolderId == null ? "is-active" : "")">
                 <span class="sidebar-item__left">@ExamFlowIcons.Layers(15)<span>Tất cả bài kiểm tra</span></span>
             </a>
-            <div style="display:flex;align-items:center;gap:2px">
-                <button type="button" class="sidebar-item" style="flex:1;padding-left:10px">
-                    <span class="sidebar-item__left">@ExamFlowIcons.Folder(15)<span class="truncate">Toán học</span></span>
-                    <span class="type-mono" style="font-size:10px;opacity:0.65">C1</span>
-                </button>
-                <button type="button" class="btn btn-ghost btn-icon" style="width:26px;height:26px" data-modal-open="modal-folder-actions">⋯</button>
-            </div>
-            <div style="display:flex;align-items:center;gap:2px">
-                <button type="button" class="sidebar-item" style="flex:1;padding-left:24px">
-                    <span class="sidebar-item__left">@ExamFlowIcons.Folder(15)<span class="truncate">Lớp 10A</span></span>
-                    <span class="type-mono" style="font-size:10px;opacity:0.65">C2</span>
-                </button>
-                <button type="button" class="btn btn-ghost btn-icon" style="width:26px;height:26px" data-modal-open="modal-folder-actions">⋯</button>
-            </div>
-            <div style="display:flex;align-items:center;gap:2px">
-                <button type="button" class="sidebar-item" style="flex:1;padding-left:38px">
-                    <span class="sidebar-item__left">@ExamFlowIcons.Folder(15)<span class="truncate">Chương 1 - Hàm số</span></span>
-                    <span class="type-mono" style="font-size:10px;opacity:0.65">C3</span>
-                </button>
-            </div>
-            <div style="display:flex;align-items:center;gap:2px">
-                <button type="button" class="sidebar-item" style="flex:1;padding-left:10px">
-                    <span class="sidebar-item__left">@ExamFlowIcons.Folder(15)<span class="truncate">Vật lý</span></span>
-                    <span class="type-mono" style="font-size:10px;opacity:0.65">C1</span>
-                </button>
-            </div>
+            @foreach (var folder in folders)
+            {
+                var indent = 10 + Math.Max(0, folder.Level - 1) * 14;
+                var isSelected = activeFolderId == folder.Id;
+                <div style="display:flex;align-items:center;gap:2px">
+                    <a href="/lecturer/repository?folderId=@folder.Id" class="sidebar-item @(isSelected ? "is-active" : "")" style="flex:1;padding-left:@(indent)px">
+                        <span class="sidebar-item__left">@ExamFlowIcons.Folder(15)<span class="truncate">@folder.Name</span></span>
+                        <span class="type-mono" style="font-size:10px;opacity:0.65">C@(folder.Level)</span>
+                    </a>
+                    <button type="button" class="btn btn-ghost btn-icon" style="width:26px;height:26px" data-modal-open="modal-folder-actions">⋯</button>
+                </div>
+            }
         </div>
     </div>
 
     <div class="card">
         <div class="flex gap-xs flex-wrap items-center justify-between" style="margin-bottom:14px">
-            <div class="flex gap-xs flex-wrap items-center">
-                <input type="text" class="text-input" style="width:220px" placeholder="Tìm theo tên đề, thư mục..." />
-                <select class="select-input" style="width:150px">
-                    <option value="ALL">Mọi trạng thái</option>
-                    <option value="PRIVATE">Riêng tư</option>
-                    <option value="PUBLIC">Công khai</option>
+            <form method="get" action="/lecturer/repository" class="flex gap-xs flex-wrap items-center">
+                <input type="text" name="q" value="@query" class="text-input" style="width:220px" placeholder="Tìm theo tên đề, thư mục..." />
+                <select name="visibility" class="select-input" style="width:150px" onchange="this.form.submit()">
+                    <option value="">Mọi trạng thái</option>
+                    <option value="PRIVATE" selected="@(activeVisibility == "PRIVATE")">Riêng tư</option>
+                    <option value="PUBLIC" selected="@(activeVisibility == "PUBLIC")">Công khai</option>
                 </select>
-                <select class="select-input" style="width:165px">
-                    <option value="ALL">Mọi loại học liệu</option>
-                    <option value="MULTIPLE_CHOICE_EXAM">Đề trắc nghiệm</option>
-                    <option value="WORKSHEET">Phiếu bài tập</option>
-                    <option value="PRACTICE_TEST">Đề ôn tập</option>
-                </select>
-            </div>
+                <button type="submit" class="btn btn-secondary btn-xs">Lọc</button>
+            </form>
             <div class="flex gap-xxs">
                 <a href="/lecturer/exams/new" class="btn btn-secondary btn-xs">@ExamFlowIcons.Upload(14)<span>Import .DOCX / .TXT</span></a>
             </div>
@@ -87,42 +76,32 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td>
-                            <a href="/lecturer/exams/1" style="font-weight:600;color:var(--color-ink)">Kiểm tra 15 phút — Hàm số bậc hai</a>
-                            <div class="type-body-sm" style="font-size:12px">Toán học / Lớp 10A / Chương 1</div>
-                        </td>
-                        <td><span class="badge badge-sky">Đề trắc nghiệm</span> <span class="badge badge-grey">A4</span></td>
-                        <td><span class="badge badge-sky">Công khai</span> <span class="badge badge-emerald">Kèm đáp án</span></td>
-                        <td class="text-center">15</td>
-                        <td style="text-align:right">
-                            <div class="flex gap-xxs flex-wrap" style="justify-content:flex-end">
-                                <a href="/lecturer/exams/1/edit" class="btn btn-secondary btn-xs">Sửa</a>
-                                <button type="button" class="btn btn-ghost btn-xs" data-modal-open="modal-publish-exam">Công khai</button>
-                                <button type="button" class="btn btn-ghost btn-xs" data-modal-open="modal-clone-exam">Clone</button>
-                                <button type="button" class="btn btn-ghost btn-xs" data-modal-open="modal-move-exam">Di chuyển</button>
-                                <button type="button" class="btn btn-danger btn-xs" data-toast="Đã chuyển đề vào Thùng rác (30 ngày)." data-toast-type="info">Xóa</button>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>
-                            <a href="/lecturer/exams/2" style="font-weight:600;color:var(--color-ink)">Kiểm tra Giữa kỳ I — Hình học 10</a>
-                            <div class="type-body-sm" style="font-size:12px">Toán học / Lớp 10A</div>
-                        </td>
-                        <td><span class="badge badge-pink">Phiếu bài tập</span> <span class="badge badge-grey">A5</span></td>
-                        <td><span class="badge badge-grey">Riêng tư</span> <span class="badge badge-grey">Không đáp án</span></td>
-                        <td class="text-center">30</td>
-                        <td style="text-align:right">
-                            <div class="flex gap-xxs flex-wrap" style="justify-content:flex-end">
-                                <a href="/lecturer/exams/2/edit" class="btn btn-secondary btn-xs">Sửa</a>
-                                <button type="button" class="btn btn-ghost btn-xs" data-modal-open="modal-publish-exam">Công khai</button>
-                                <button type="button" class="btn btn-ghost btn-xs" data-modal-open="modal-clone-exam">Clone</button>
-                                <button type="button" class="btn btn-ghost btn-xs" data-modal-open="modal-move-exam">Di chuyển</button>
-                                <button type="button" class="btn btn-danger btn-xs" data-toast="Đã chuyển đề vào Thùng rác (30 ngày)." data-toast-type="info">Xóa</button>
-                            </div>
-                        </td>
-                    </tr>
+                    @foreach (var exam in exams)
+                    {
+                        var typeLabel = exam.MaterialType == "WORKSHEET" ? "Phiếu bài tập" : (exam.MaterialType == "PRACTICE" ? "Đề ôn tập" : "Đề trắc nghiệm");
+                        var typeCls = exam.MaterialType == "WORKSHEET" ? "badge-pink" : "badge-sky";
+                        var isPublic = exam.Visibility == "PUBLIC";
+                        <tr>
+                            <td>
+                                <a href="/lecturer/exams/@exam.Id" style="font-weight:600;color:var(--color-ink)">@exam.Title</a>
+                                <div class="type-body-sm" style="font-size:12px">@(exam.SubjectName ?? "Chung") / @(exam.GradeLevelName ?? "Tổng hợp")</div>
+                            </td>
+                            <td><span class="badge @typeCls">@typeLabel</span> <span class="badge badge-grey">@exam.PaperSize</span></td>
+                            <td>
+                                <span class="badge @(isPublic ? "badge-sky" : "badge-grey")">@(isPublic ? "Công khai" : "Riêng tư")</span>
+                            </td>
+                            <td class="text-center">@exam.QuestionCount</td>
+                            <td style="text-align:right">
+                                <div class="flex gap-xxs flex-wrap" style="justify-content:flex-end">
+                                    <a href="/lecturer/exams/@exam.Id/edit" class="btn btn-secondary btn-xs">Sửa</a>
+                                    <button type="button" class="btn btn-ghost btn-xs" data-modal-open="modal-publish-exam">Công khai</button>
+                                    <button type="button" class="btn btn-ghost btn-xs" data-modal-open="modal-clone-exam">Clone</button>
+                                    <button type="button" class="btn btn-ghost btn-xs" data-modal-open="modal-move-exam">Di chuyển</button>
+                                    <button type="button" class="btn btn-danger btn-xs" data-toast="Đã chuyển đề vào Thùng rác (30 ngày)." data-toast-type="info">Xóa</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
                 </tbody>
             </table>
         </div>
