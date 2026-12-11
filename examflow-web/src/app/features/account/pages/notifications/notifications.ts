@@ -1,49 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { SessionService } from '@core/services/session';
 import { ToastService } from '@core/services/toast';
-
-interface NotificationItem {
-  id: number;
-  type: string;
-  title: string;
-  message: string;
-  createdAt: string;
-  isRead: boolean;
-}
-
-const INITIAL_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: 1,
-    type: 'EXAM_PUBLISHED',
-    title: 'Đề thi "Kiểm tra 15 phút — Hàm số bậc hai" đã được công khai',
-    message: 'Đề thi hiện đã xuất hiện trong Thư viện công khai kèm mã QR tra cứu đáp án.',
-    createdAt: '09/12/2026 09:15',
-    isRead: false,
-  },
-  {
-    id: 2,
-    type: 'SUBMISSION_GRADED',
-    title: 'Có 12 lượt làm bài mới cho bộ đề Toán 10A',
-    message: 'Điểm trung bình hiện tại đạt 8.2/10. Xem chi tiết tại thống kê kho đề.',
-    createdAt: '08/12/2026 16:40',
-    isRead: false,
-  },
-  {
-    id: 3,
-    type: 'PDF_EXPORT',
-    title: 'Xuất thành công 4 mã đề trộn (101–104) khổ A4',
-    message: 'Tệp PDF đề thi và phiếu tô OMR đã sẵn sàng để tải xuống và in ấn.',
-    createdAt: '07/12/2026 14:05',
-    isRead: true,
-  },
-  {
-    id: 4,
-    type: 'SYSTEM',
-    title: 'Cập nhật quy chuẩn danh mục Môn học & Khối lớp học kỳ I',
-    message: 'Quản trị viên đã bổ sung danh mục Tin học · Đại học Năm 1 vào hệ thống.',
-    createdAt: '05/12/2026 08:30',
-    isRead: true,
-  },
-];
+import { NotificationItem } from '../../models/account.model';
+import { AccountApiService } from '../../services/account-api';
 
 @Component({
   selector: 'ef-notifications-page',
@@ -51,24 +11,81 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   templateUrl: './notifications.html',
   styleUrl: './notifications.css',
 })
-export class NotificationsPage {
+export class NotificationsPage implements OnInit {
+  private readonly accountApi = inject(AccountApiService);
+  private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly activeTab = signal<'ALL' | 'UNREAD'>('ALL');
-  protected readonly items = signal<NotificationItem[]>(INITIAL_NOTIFICATIONS);
+  protected readonly loading = signal(false);
+  protected readonly items = signal<NotificationItem[]>([]);
   protected readonly unreadItems = computed(() => this.items().filter((n) => !n.isRead));
   protected readonly visibleItems = computed(() =>
     this.activeTab() === 'UNREAD' ? this.unreadItems() : this.items(),
   );
 
+  ngOnInit(): void {
+    this.loadNotifications();
+  }
+
   protected markRead(id: number): void {
-    this.items.update((list) =>
-      list.map((item) => (item.id === id ? { ...item, isRead: true } : item)),
-    );
+    this.accountApi
+      .markNotificationRead(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.items.update((list) =>
+            list.map((item) => (item.id === id ? { ...item, isRead: true } : item)),
+          );
+          this.session.setUnreadNotificationCount(this.unreadItems().length);
+        },
+        error: () => {
+          this.toast.show('Không thể cập nhật trạng thái thông báo.', 'danger');
+        },
+      });
   }
 
   protected markAllRead(): void {
-    this.items.update((list) => list.map((item) => ({ ...item, isRead: true })));
-    this.toast.show('Đã đánh dấu tất cả thông báo là đã đọc.', 'info');
+    this.accountApi
+      .markAllNotificationsRead()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.items.update((list) => list.map((item) => ({ ...item, isRead: true })));
+          this.session.setUnreadNotificationCount(0);
+          this.toast.show('Đã đánh dấu tất cả thông báo là đã đọc.', 'info');
+        },
+        error: () => {
+          this.toast.show('Không thể đánh dấu tất cả là đã đọc.', 'danger');
+        },
+      });
+  }
+
+  private loadNotifications(): void {
+    this.loading.set(true);
+    this.accountApi
+      .getNotifications(undefined, 1, 50)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.loading.set(false);
+          this.items.set(
+            res.items.map((n) => ({
+              ...n,
+              createdAt: this.formatDateTime(n.createdAt),
+            })),
+          );
+          this.session.setUnreadNotificationCount(res.meta?.unreadCount ?? this.unreadItems().length);
+        },
+        error: () => {
+          this.loading.set(false);
+        },
+      });
+  }
+
+  private formatDateTime(iso: string): string {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('vi-VN');
   }
 }

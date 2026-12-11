@@ -1,7 +1,11 @@
-import { Component, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { ApiProblemDetails } from '@core/models/session.model';
 import { ToastService } from '@core/services/toast';
+import { AuthApiService } from '../../services/auth-api';
 
 @Component({
   selector: 'ef-forgot-password-page',
@@ -11,11 +15,14 @@ import { ToastService } from '@core/services/toast';
   styleUrl: './forgot-password.css',
 })
 export class ForgotPasswordPage {
+  private readonly authApi = inject(AuthApiService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly email = signal('');
   protected readonly errorMessage = signal('');
+  protected readonly submitting = signal(false);
 
   protected submit(): void {
     this.errorMessage.set('');
@@ -25,7 +32,23 @@ export class ForgotPasswordPage {
       return;
     }
 
-    this.toast.show('Đã gửi mã OTP khôi phục mật khẩu (hiệu lực 15 phút).', 'success');
-    this.router.navigate(['/auth/reset-password'], { queryParams: { email } });
+    this.submitting.set(true);
+    this.authApi
+      .forgotPassword({ email })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.submitting.set(false);
+          this.toast.show(res.message, 'success');
+          this.router.navigate(['/auth/reset-password'], {
+            queryParams: { email },
+          });
+        },
+        error: (err: HttpErrorResponse) => {
+          this.submitting.set(false);
+          const problem = err.error as ApiProblemDetails | null;
+          this.errorMessage.set(problem?.detail || 'Không thể gửi yêu cầu khôi phục mật khẩu.');
+        },
+      });
   }
 }
