@@ -1,0 +1,59 @@
+using System.Security.Claims;
+using ExamFlow.Application.Common;
+using ExamFlow.Application.DTOs.Notifications;
+using ExamFlow.Application.Interfaces.IServices;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ExamFlow.API.Controllers;
+
+[ApiController]
+[Authorize]
+[Route("api/me/notifications")]
+public class MeNotificationsController : ControllerBase
+{
+    private readonly INotificationService _notificationService;
+
+    public MeNotificationsController(INotificationService notificationService)
+    {
+        _notificationService = notificationService;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<PagedResultDto<NotificationItemDto>>> GetNotifications(
+        [FromQuery] bool? isRead,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        long userId = GetCurrentUserId();
+        PagedResultDto<NotificationItemDto> result = await _notificationService.GetMyNotificationsAsync(
+            userId,
+            isRead,
+            page,
+            pageSize,
+            cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpPatch("{id:long}/read")]
+    public async Task<IActionResult> MarkAsRead(long id, CancellationToken cancellationToken)
+    {
+        long userId = GetCurrentUserId();
+        await _notificationService.MarkAsReadAsync(userId, id, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPatch("read-all")]
+    public async Task<IActionResult> MarkAllAsRead(CancellationToken cancellationToken)
+    {
+        long userId = GetCurrentUserId();
+        await _notificationService.MarkAllAsReadAsync(userId, cancellationToken);
+        return NoContent();
+    }
+
+    private long GetCurrentUserId()
+    {
+        return long.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    }
+}

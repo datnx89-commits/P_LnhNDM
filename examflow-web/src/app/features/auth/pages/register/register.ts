@@ -1,7 +1,11 @@
-import { Component, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { ApiProblemDetails } from '@core/models/session.model';
 import { ToastService } from '@core/services/toast';
+import { AuthApiService } from '../../services/auth-api';
 
 @Component({
   selector: 'ef-register-page',
@@ -11,8 +15,10 @@ import { ToastService } from '@core/services/toast';
   styleUrl: './register.css',
 })
 export class RegisterPage {
+  private readonly authApi = inject(AuthApiService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly fullName = signal('');
   protected readonly email = signal('');
@@ -20,6 +26,7 @@ export class RegisterPage {
   protected readonly confirmPassword = signal('');
   protected readonly role = signal<'STUDENT' | 'LECTURER'>('STUDENT');
   protected readonly errorMessage = signal('');
+  protected readonly submitting = signal(false);
 
   protected submit(): void {
     this.errorMessage.set('');
@@ -44,9 +51,23 @@ export class RegisterPage {
       return;
     }
 
-    this.toast.show('Đã gửi mã OTP xác thực đến email của bạn.', 'success');
-    this.router.navigate(['/auth/verify-email'], {
-      queryParams: { email, role: this.role() },
-    });
+    this.submitting.set(true);
+    this.authApi
+      .register({ fullName: name, email, password: pwd, role: this.role() })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.submitting.set(false);
+          this.toast.show(res.message, 'success');
+          this.router.navigate(['/auth/verify-email'], {
+            queryParams: { email },
+          });
+        },
+        error: (err: HttpErrorResponse) => {
+          this.submitting.set(false);
+          const problem = err.error as ApiProblemDetails | null;
+          this.errorMessage.set(problem?.detail || 'Đăng ký tài khoản thất bại.');
+        },
+      });
   }
 }
