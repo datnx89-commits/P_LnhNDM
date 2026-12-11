@@ -100,7 +100,7 @@ public sealed class MockNotificationsController : ControllerBase
                 item["shareSlug"] = RouteData.Values["collectionSlug"]?.ToString();
         }
 
-        +        if (sample is JsonObject pageResult && pageResult.ContainsKey("page"))
+        if (sample is JsonObject pageResult && pageResult.ContainsKey("page"))
         {
             if (int.TryParse(Request.Query["page"], out var page))
                 pageResult["page"] = Math.Max(1, page);
