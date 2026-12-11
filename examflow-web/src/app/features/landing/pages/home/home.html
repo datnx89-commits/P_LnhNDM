@@ -1,0 +1,235 @@
+<section class="section-s1">
+  <div class="ef-catalog__eyebrow">NỀN TẢNG ĐỀ THI &amp; ÔN LUYỆN TRỰC TUYẾN</div>
+  <h1 class="type-display h1-s1">Tạo đề thông minh, ôn luyện tức thì.</h1>
+  <p class="type-lead p-s1">
+    Giảng viên soạn đề, trộn mã đề, xuất PDF &amp; phiếu OMR chuẩn
+    <span class="inline-code">A4</span>
+    /
+    <span class="inline-code">A5</span>
+    /
+    <span class="inline-code">B5</span>
+    ; Học sinh &amp; Sinh viên tra cứu kho đề, thi thử online và
+    <span class="inline-code">tự chấm điểm</span>
+    .
+  </p>
+  <div class="flex items-center gap-xs flex-wrap div-s1">
+    @if (session.isLoggedIn()) {
+      <a [routerLink]="session.workspaceUrl()" class="btn btn-primary btn-sm">Vào không gian làm việc →</a>
+      <a routerLink="/account/profile" class="btn btn-secondary btn-sm">Hồ sơ cá nhân</a>
+    } @else {
+      <a routerLink="/auth/register" class="btn btn-primary btn-sm">Bắt đầu miễn phí →</a>
+      <a routerLink="/auth/login" class="btn btn-secondary btn-sm">Đăng nhập</a>
+    }
+  </div>
+</section>
+
+<section class="drafting-rule-x ef-catalog" id="examflow-catalog">
+  <div class="ef-catalog__controls">
+    <div class="ef-catalog__search-wrap">
+      <span class="ef-catalog__search-icon"><ef-icon name="search" [size]="17" /></span>
+      <input
+        type="text"
+        class="ef-catalog__search"
+        placeholder="Tìm công cụ: soạn đề, trộn mã đề, phiếu OMR, thi thử, dò đáp án..."
+        autocomplete="off"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+      />
+    </div>
+
+    <div>
+      <div class="ef-catalog__role-label">TÔI LÀ</div>
+      <div class="ef-catalog__pills" role="tablist" aria-label="Lọc công cụ theo vai trò">
+        <button type="button" class="ef-catalog__pill" [class.is-active]="activeRole() === 'all'" (click)="activeRole.set('all')">Tất cả ({{ tools.length }})</button>
+        <button type="button" class="ef-catalog__pill" [class.is-active]="activeRole() === 'lecturer'" (click)="activeRole.set('lecturer')">Giáo viên / Giảng viên ({{ lecturerCount }})</button>
+        <button type="button" class="ef-catalog__pill" [class.is-active]="activeRole() === 'student'" (click)="activeRole.set('student')">Học sinh / Sinh viên ({{ studentCount }})</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ef-catalog__section-head">
+    <h3 class="ef-catalog__section-title">Truy cập nhanh</h3>
+    <span class="ef-catalog__count">{{ quickChips.length }} lối tắt phổ biến</span>
+  </div>
+  <div class="ef-catalog__quick-row">
+    @for (chip of quickChips; track chip.title) {
+      <a [routerLink]="chip.route" class="ef-quick-chip">
+        <span class="ef-quick-chip__thumb"><ef-icon [name]="chip.icon" [size]="18" /></span>
+        <div>
+          <div class="ef-quick-chip__title">{{ chip.title }}</div>
+          <div class="ef-quick-chip__meta">{{ chip.meta }}</div>
+        </div>
+      </a>
+    }
+  </div>
+
+  <div class="ef-catalog__section-head">
+    <h3 class="ef-catalog__section-title">Danh mục tính năng nổi bật</h3>
+    <span class="ef-catalog__count">Hiển thị {{ filteredTools().length }} / {{ tools.length }} công cụ</span>
+  </div>
+
+  @if (filteredTools().length > 0) {
+    <div class="ef-catalog__grid">
+      @for (tool of filteredTools(); track tool.tag) {
+        <a [routerLink]="tool.route" class="ef-tool-card">
+          <div class="ef-tool-card__preview" [class]="'ef-tool-card__preview--' + tool.previewTone">
+            <div class="ef-tool-card__mini-sheet">
+              <span class="span-s1" [style.color]="tool.miniHeaderColor">
+                {{ tool.miniHeader }}
+              </span>
+              <div class="ef-tool-card__mini-lines">
+                @for (line of tool.miniLines; track $index) {
+                  <span [style.width]="line.width" [style.background]="line.bg ?? null"></span>
+                }
+              </div>
+            </div>
+          </div>
+          <div class="ef-tool-card__body">
+            <div class="ef-tool-card__top">
+              <span class="ef-tool-card__role" [class]="'ef-tool-card__role--' + tool.role">
+                {{ tool.roleLabel }}
+              </span>
+              <span class="ef-tool-card__tag">{{ tool.tag }}</span>
+            </div>
+            <h4 class="ef-tool-card__title">{{ tool.title }}</h4>
+            <p class="ef-tool-card__desc">{{ tool.desc }}</p>
+            <span class="ef-tool-card__cta">{{ tool.cta }}</span>
+          </div>
+        </a>
+      }
+    </div>
+  } @else {
+    <div class="ef-catalog__empty">
+      Không tìm thấy công cụ phù hợp với từ khóa vừa nhập. Hãy thử từ khóa khác như
+      <strong>PDF</strong>
+      ,
+      <strong>OMR</strong>
+      ,
+      <strong>trộn đề</strong>
+      hoặc chọn
+      <strong>Tất cả</strong>
+      .
+    </div>
+  }
+</section>
+
+<section class="drafting-rule-x section-s2">
+  <div class="flex items-center justify-between flex-wrap gap-sm div-s2">
+    <div>
+      <div class="type-eyebrow type-eyebrow--emerald div-s3">THƯ VIỆN ĐỀ CÔNG KHAI</div>
+      <h2 class="type-heading h2-s1">Đề thi được Giảng viên chia sẻ</h2>
+    </div>
+    <a routerLink="/library" class="btn btn-secondary btn-sm">Xem tất cả thư viện →</a>
+  </div>
+
+  @if (publicExams.length === 0) {
+    <div class="card div-s4">Hiện chưa có đề thi công khai nào để hiển thị.</div>
+  } @else {
+    <div class="div-s5">
+      @for (exam of publicExams; track exam.id) {
+        <div class="card div-s6">
+          <div>
+            <div class="flex gap-xxs flex-wrap">
+              <span class="badge badge-sky">{{ exam.subjectName }}</span>
+              <span class="badge badge-emerald">{{ exam.paperSize }}</span>
+            </div>
+            <h3 class="h3-s1">
+              <a [routerLink]="['/library/exams', exam.id]">{{ exam.title }}</a>
+            </h3>
+            <div class="type-body-sm div-s7">{{ exam.gradeLevelName }} · {{ exam.durationMinutes }} phút</div>
+          </div>
+          <div class="flex justify-between items-center div-s8">
+            <span class="type-mono span-s2">{{ exam.questionCount }} câu · {{ exam.attemptCount }} lượt làm</span>
+            <a [routerLink]="['/library/exams', exam.id]" class="btn btn-secondary btn-xs">Xem đề →</a>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>
+
+<section class="drafting-rule-x section-s3">
+  <div class="type-eyebrow type-eyebrow--sky div-s9">LIVE TEXT-TO-PDF ENGINE</div>
+  <div class="frame-sheet div-s10">
+    <div class="split-editor div-s11">
+      <div class="code-window">
+        <div class="code-window__bar">
+          <div class="code-window__dots">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <span class="span-s3">de-kiem-tra-15p.txt (Gõ thử để xem Preview)</span>
+        </div>
+        <div class="code-window__body">
+          <textarea class="textarea-s1" [ngModel]="liveSource()" (ngModelChange)="liveSource.set($event)"></textarea>
+        </div>
+      </div>
+
+      <div class="stage-dotted div-s12">
+        <div class="flex items-center justify-between flex-wrap gap-xs">
+          <span class="mono-chip">PREVIEW · KHỔ A4</span>
+          <div class="flex gap-xxs">
+            <span class="badge badge-sky">Tự tách câu</span>
+            <span class="badge badge-emerald">Sẵn sàng xuất PDF</span>
+          </div>
+        </div>
+
+        <div class="preview-paper">
+          <div class="div-s13">
+            <div>
+              <div class="div-s14">TRƯỜNG THPT CHUYÊN CHU VĂN AN</div>
+              <div class="div-s15">Kiểm tra 15 phút — Hàm số bậc hai</div>
+            </div>
+            <span class="badge badge-ink">Mã đề 101</span>
+          </div>
+
+          @for (q of parsedPreview(); track $index) {
+            <div class="div-s16">
+              <div class="div-s17">{{ q.stem }}</div>
+              @for (opt of q.options; track $index) {
+                <div class="div-s18" [style.color]="opt.isCorrect ? 'var(--color-sky-deep)' : null" [style.font-weight]="opt.isCorrect ? '600' : null">
+                  {{ opt.text }}
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="drafting-rule-x section-s4">
+  <div class="type-eyebrow type-eyebrow--pink div-s19">DÀNH CHO HAI VAI TRÒ CHÍNH</div>
+  <h2 class="type-heading h2-s2">Hai không gian làm việc tách biệt.</h2>
+  <div class="frame-sheet">
+    <div class="div-s20">
+      <div class="card card--xl">
+        <div class="badge badge-sky div-s19">Giáo viên / Giảng viên</div>
+        <div class="type-card-title">Soạn thảo &amp; Kho đề cá nhân</div>
+        <p class="type-body-sm p-s2">Nhập văn bản hoặc file .docx/.txt, xem trước theo khổ giấy, trộn nhiều mã đề, tạo phiếu tô OMR, đính kèm mã QR và lưu theo cây thư mục Môn → Lớp.</p>
+        <div class="div-s21">
+          @if (session.isLoggedIn() && session.role() === 'LECTURER') {
+            <a routerLink="/lecturer/repository" class="btn btn-secondary btn-sm">Mở giao diện Giảng viên →</a>
+          } @else {
+            <a routerLink="/auth/login" [queryParams]="{ returnUrl: '/lecturer/repository' }" class="btn btn-secondary btn-sm">Đăng nhập vai trò Giảng viên →</a>
+          }
+        </div>
+      </div>
+
+      <div class="card card--xl">
+        <div class="badge badge-emerald div-s19">Học sinh / Sinh viên</div>
+        <div class="type-card-title">Thư viện &amp; Tự kiểm tra</div>
+        <p class="type-body-sm p-s2">Tra cứu đề theo Môn học, tải PDF sạch tự luyện trên giấy, dò đáp án Offline hoặc làm bài trực tuyến có tự động chấm điểm và thống kê tiến độ.</p>
+        <div class="div-s21">
+          @if (session.isLoggedIn() && session.role() === 'STUDENT') {
+            <a routerLink="/student/library" class="btn btn-secondary btn-sm">Mở giao diện Học sinh →</a>
+          } @else {
+            <a routerLink="/auth/login" [queryParams]="{ returnUrl: '/student/library' }" class="btn btn-secondary btn-sm">Đăng nhập vai trò Học sinh →</a>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

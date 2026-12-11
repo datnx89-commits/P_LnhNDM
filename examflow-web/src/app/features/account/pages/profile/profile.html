@@ -1,0 +1,110 @@
+<div class="page-header">
+  <div>
+    <a [routerLink]="backUrl()" class="back-link">
+      <ef-icon name="arrow-left" [size]="14" />
+      <span>Quay lại không gian làm việc</span>
+    </a>
+    <div class="type-eyebrow type-eyebrow--sky div-s1">C-01 · UC08 · UC09 · UC10</div>
+    <h1 class="type-heading h1-s1">Hồ sơ cá nhân &amp; Bảo mật</h1>
+  </div>
+  <div class="tab-bar">
+    <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'info'" (click)="activeTab.set('info')">Thông tin cá nhân</button>
+    <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'security'" (click)="activeTab.set('security')">Đổi mật khẩu &amp; OAuth</button>
+  </div>
+</div>
+
+@if (activeTab() === 'info') {
+  <div class="card">
+    <div class="card__header">
+      <div>
+        <div class="card__title">Thông tin cá nhân (UC08 · UC09)</div>
+        <div class="card__subtitle">Dữ liệu bảng dbo.users</div>
+      </div>
+    </div>
+    <form (ngSubmit)="saveProfile()" class="flex-col gap-md">
+      <div class="flex items-center gap-md flex-wrap">
+        <div class="div-s2">
+          {{ initials() }}
+        </div>
+        <div>
+          <div class="div-s3">{{ fullName() }}</div>
+          <div class="flex gap-xs div-s4">
+            <span class="badge badge-sky">{{ roleLabel() }}</span>
+            <span class="badge badge-emerald">ACTIVE</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div class="form-field">
+          <label class="field-label" for="prof-name">Họ và tên (full_name)</label>
+          <input id="prof-name" name="fullName" type="text" class="text-input" [ngModel]="fullName()" (ngModelChange)="fullName.set($event)" />
+        </div>
+        <div class="form-field">
+          <label class="field-label" for="prof-phone">Số điện thoại (phone)</label>
+          <input id="prof-phone" name="phone" type="text" class="text-input" placeholder="09xx..." [ngModel]="phone()" (ngModelChange)="phone.set($event)" />
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label class="field-label" for="prof-avatar">Đường dẫn ảnh đại diện (avatar_url)</label>
+        <input id="prof-avatar" name="avatarUrl" type="text" class="text-input" placeholder="https://..." [ngModel]="avatarUrl()" (ngModelChange)="avatarUrl.set($event)" />
+      </div>
+
+      <div class="form-field">
+        <label class="field-label" for="prof-email">Email đăng nhập (Không thể thay đổi)</label>
+        <input id="prof-email" type="email" class="text-input" [value]="email()" readonly />
+      </div>
+
+      <div class="type-body-sm">
+        Tham gia từ:
+        <strong>01/12/2026</strong>
+        · Cập nhật:
+        <strong>07/12/2026</strong>
+      </div>
+
+      <div>
+        <button type="submit" class="btn btn-primary">Lưu thay đổi hồ sơ</button>
+      </div>
+    </form>
+  </div>
+} @else {
+  <div class="card">
+    <div class="card__header">
+      <div>
+        <div class="card__title">Bảo mật &amp; Đổi mật khẩu (UC10)</div>
+        <div class="card__subtitle">Tăng token_version để làm mới phiên đăng nhập</div>
+      </div>
+    </div>
+
+    @if (passwordError()) {
+      <div class="div-s5">
+        {{ passwordError() }}
+      </div>
+    }
+
+    <form (ngSubmit)="updatePassword()" class="flex-col gap-md form-s1">
+      <div class="form-field">
+        <label class="field-label" for="pwd-old">Mật khẩu hiện tại</label>
+        <input id="pwd-old" name="oldPassword" type="password" class="text-input" placeholder="Nhập mật khẩu đang dùng" [ngModel]="oldPassword()" (ngModelChange)="oldPassword.set($event)" />
+      </div>
+      <div class="form-field">
+        <label class="field-label" for="pwd-new">Mật khẩu mới (tối thiểu 8 ký tự)</label>
+        <input id="pwd-new" name="newPassword" type="password" class="text-input" placeholder="Mật khẩu mới" [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)" />
+      </div>
+      <div class="form-field">
+        <label class="field-label" for="pwd-new2">Xác nhận mật khẩu mới</label>
+        <input id="pwd-new2" name="confirmPassword" type="password" class="text-input" placeholder="Nhập lại mật khẩu mới" [ngModel]="confirmPassword()" (ngModelChange)="confirmPassword.set($event)" />
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary">Cập nhật mật khẩu</button>
+      </div>
+    </form>
+
+    <div class="alert alert--sky div-s6">
+      Đã liên kết tài khoản Google:
+      <strong>{{ googleEmail() }}</strong>
+      (BR-01)
+    </div>
+  </div>
+}

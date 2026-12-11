@@ -1,0 +1,10 @@
+.div-s1 {
+  text-align: center;
+  align-items: center;
+}
+
+.h1-s1 {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--color-ink);
+}

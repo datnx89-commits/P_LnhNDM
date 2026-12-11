@@ -1,0 +1,247 @@
+<div class="page-header">
+  <div>
+    <div class="type-eyebrow type-eyebrow--sky">L-02 · UC23–UC26 · UC28 · UC29</div>
+    <h1 class="type-heading h1-s1">Kho tài liệu &amp; Cây thư mục.</h1>
+  </div>
+  <div class="flex gap-xs flex-wrap">
+    <a routerLink="/lecturer/trash" class="btn btn-secondary btn-sm">
+      <ef-icon name="trash" [size]="15" />
+      <span>Thùng rác</span>
+    </a>
+    <a routerLink="/lecturer/exams/new" class="btn btn-primary btn-sm">
+      <ef-icon name="plus" [size]="15" />
+      <span>Tạo bài kiểm tra mới</span>
+    </a>
+  </div>
+</div>
+
+<div class="split-2col div-s1">
+  <div class="card">
+    <div class="card__header">
+      <div class="card__title">
+        <ef-icon name="folder" [size]="15" />
+        <span>Cây thư mục (BR-06)</span>
+      </div>
+      <button type="button" class="btn btn-secondary btn-xs" (click)="openNewFolder()">+ Thư mục</button>
+    </div>
+    <div class="sidebar-group__items">
+      <button type="button" class="sidebar-item" [class.is-active]="activeFolderId() === null" (click)="activeFolderId.set(null)">
+        <span class="sidebar-item__left">
+          <ef-icon name="layers" [size]="15" />
+          <span>Tất cả bài kiểm tra</span>
+        </span>
+      </button>
+
+      @for (folder of folders(); track folder.id) {
+        <div class="div-s2">
+          <button type="button" class="sidebar-item button-s1" [class.is-active]="activeFolderId() === folder.id" [style.padding-left.px]="10 + (folder.level - 1) * 14" (click)="activeFolderId.set(folder.id)">
+            <span class="sidebar-item__left">
+              <ef-icon name="folder" [size]="15" />
+              <span class="truncate">{{ folder.name }}</span>
+            </span>
+            <span class="type-mono span-s1">C{{ folder.level }}</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-icon button-s2" aria-label="Quản lý thư mục" (click)="openFolderActions(folder)">⋯</button>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="flex gap-xs flex-wrap items-center justify-between div-s3">
+      <div class="flex gap-xs flex-wrap items-center">
+        <input type="text" class="text-input input-s1" placeholder="Tìm theo tên đề, thư mục..." [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" />
+        <select class="select-input select-s1" [ngModel]="visibilityFilter()" (ngModelChange)="visibilityFilter.set($event)">
+          <option value="">Mọi trạng thái</option>
+          <option value="PRIVATE">Riêng tư</option>
+          <option value="PUBLIC">Công khai</option>
+        </select>
+      </div>
+      <div class="flex gap-xxs">
+        <a routerLink="/lecturer/exams/new" class="btn btn-secondary btn-xs">
+          <ef-icon name="upload" [size]="14" />
+          <span>Import .DOCX / .TXT</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Bài kiểm tra</th>
+            <th>Loại &amp; Khổ</th>
+            <th>Hiển thị</th>
+            <th class="text-center">Câu</th>
+            <th class="th-s1">Hành động</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (filteredExams().length === 0) {
+            <tr>
+              <td colspan="5" class="text-center type-body-sm td-s1">Không tìm thấy bài kiểm tra phù hợp.</td>
+            </tr>
+          } @else {
+            @for (exam of filteredExams(); track exam.id) {
+              <tr>
+                <td>
+                  <a class="a-s1" [routerLink]="['/lecturer/exams', exam.id]">
+                    {{ exam.title }}
+                  </a>
+                  <div class="type-body-sm div-s4">{{ exam.subjectName }} / {{ exam.gradeLevelName }}</div>
+                </td>
+                <td>
+                  <span class="badge" [class]="exam.materialType === 'WORKSHEET' ? 'badge-pink' : 'badge-sky'">
+                    {{ materialLabel(exam.materialType) }}
+                  </span>
+                  <span class="badge badge-grey">{{ exam.paperSize }}</span>
+                </td>
+                <td>
+                  <span class="badge" [class]="exam.visibility === 'PUBLIC' ? 'badge-sky' : 'badge-grey'">
+                    {{ exam.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư' }}
+                  </span>
+                </td>
+                <td class="text-center">{{ exam.questionCount }}</td>
+                <td class="th-s1">
+                  <div class="flex gap-xxs flex-wrap div-s5">
+                    <a [routerLink]="['/lecturer/exams', exam.id, 'edit']" class="btn btn-secondary btn-xs">Sửa</a>
+                    <button type="button" class="btn btn-ghost btn-xs" (click)="openPublishModal(exam)">Công khai</button>
+                    <button type="button" class="btn btn-ghost btn-xs" (click)="cloneExam(exam)">Clone</button>
+                    <button type="button" class="btn btn-ghost btn-xs" (click)="openMoveModal(exam)">Di chuyển</button>
+                    <button type="button" class="btn btn-danger btn-xs" (click)="deleteExamToTrash(exam)">Xóa</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (showNewFolderModal()) {
+  <div class="modal-backdrop" (click)="showNewFolderModal.set(false)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Tạo thư mục mới (UC23 · BR-06)</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="showNewFolderModal.set(false)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-md">
+        <div class="form-field">
+          <label class="field-label">Thư mục cha (tùy chọn)</label>
+          <select class="select-input" [ngModel]="newFolderParentId()" (ngModelChange)="newFolderParentId.set($event)">
+            <option value="">-- Tạo ở cấp 1 (Gốc) --</option>
+            @for (f of folders(); track f.id) {
+              <option [value]="f.id">{{ f.name }} (C{{ f.level }})</option>
+            }
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="field-label">Môn học chuẩn</label>
+          <select class="select-input" [ngModel]="newFolderSubject()" (ngModelChange)="newFolderSubject.set($event)">
+            <option value="Toán học">Toán học</option>
+            <option value="Vật lý">Vật lý</option>
+            <option value="Hóa học">Hóa học</option>
+            <option value="Tiếng Anh">Tiếng Anh</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="field-label">Tên thư mục</label>
+          <input type="text" class="text-input" placeholder="VD: Chương 2 - Vectơ" [ngModel]="newFolderName()" (ngModelChange)="newFolderName.set($event)" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="showNewFolderModal.set(false)">Hủy</button>
+        <button type="button" class="btn btn-primary" (click)="createFolder()">Tạo thư mục</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (publishTarget(); as target) {
+  <div class="modal-backdrop" (click)="publishTarget.set(null)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Cài đặt công khai đề (UC28 · BR-12)</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="publishTarget.set(null)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-md">
+        <div class="type-body-sm">
+          <strong>{{ target.title }}</strong>
+        </div>
+        <div class="form-field">
+          <label class="field-label">Trạng thái hiển thị</label>
+          <select class="select-input" [ngModel]="publishVisibility()" (ngModelChange)="publishVisibility.set($event)">
+            <option value="PUBLIC">Công khai lên Thư viện chung</option>
+            <option value="PRIVATE">Riêng tư (Ẩn khỏi Sinh viên)</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="field-label">Chế độ đáp án</label>
+          <select class="select-input" [ngModel]="publishAnswerMode()" (ngModelChange)="publishAnswerMode.set($event)">
+            <option value="WITH_ANSWERS">Công khai kèm đáp án (Cho phép đối chiếu &amp; chấm điểm)</option>
+            <option value="NONE">Chỉ công khai đề (Ẩn hoàn toàn đáp án)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="publishTarget.set(null)">Hủy</button>
+        <button type="button" class="btn btn-primary" (click)="savePublishSettings()">Lưu cài đặt</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (moveTarget(); as target) {
+  <div class="modal-backdrop" (click)="moveTarget.set(null)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Di chuyển bài kiểm tra (UC24)</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="moveTarget.set(null)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-field">
+          <label class="field-label">Chọn thư mục đích cho "{{ target.title }}"</label>
+          <select class="select-input" [ngModel]="moveFolderId()" (ngModelChange)="moveFolderId.set(+$event)">
+            @for (f of folders(); track f.id) {
+              <option [value]="f.id">{{ f.subjectName }} / {{ f.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="moveTarget.set(null)">Hủy</button>
+        <button type="button" class="btn btn-primary" (click)="confirmMoveExam()">Di chuyển</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (folderActionTarget(); as folder) {
+  <div class="modal-backdrop" (click)="folderActionTarget.set(null)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Quản lý thư mục</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="folderActionTarget.set(null)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        <div class="form-field">
+          <label class="field-label">Tên thư mục</label>
+          <input type="text" class="text-input" [ngModel]="folderRenameText()" (ngModelChange)="folderRenameText.set($event)" />
+        </div>
+        <button type="button" class="btn btn-primary" (click)="renameFolder(folder)">Lưu tên mới</button>
+        <button type="button" class="btn btn-secondary" (click)="publishFolderExams(folder)">Công khai toàn bộ đề trong thư mục</button>
+        <button type="button" class="btn btn-danger" (click)="deleteFolderToTrash(folder)">Xóa mềm thư mục (chuyển vào Thùng rác 30 ngày)</button>
+      </div>
+    </div>
+  </div>
+}

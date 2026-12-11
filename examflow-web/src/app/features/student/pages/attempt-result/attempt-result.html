@@ -1,0 +1,109 @@
+<div class="flex-col gap-md">
+  <div class="page-header">
+    <div>
+      <a routerLink="/student/history" class="back-link">
+        <ef-icon name="arrow-left" [size]="14" />
+        <span>Quay lại lịch sử</span>
+      </a>
+      <div class="type-eyebrow type-eyebrow--sky div-s1">S-07 · UC39 · BR-12 · BR-14</div>
+      <h1 class="type-heading h1-s1">Kết quả: {{ attempt().examTitle }}</h1>
+    </div>
+    <div class="flex gap-xs">
+      <button type="button" class="btn btn-danger btn-sm" (click)="openReportModal('Toàn đề')">
+        <ef-icon name="alert" [size]="15" />
+        <span>Báo lỗi đề</span>
+      </button>
+      <a [routerLink]="['/student/exams', attempt().examId]" class="btn btn-primary btn-sm">Làm lại đề này →</a>
+    </div>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-card__label">Điểm phần trăm</div>
+      <div class="stat-card__value">{{ attempt().scorePercent.toFixed(1) }}%</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card__label">Số câu đúng</div>
+      <div class="stat-card__value">{{ attempt().correctCount }} / {{ attempt().totalQuestions }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card__label">Hình thức</div>
+      <div class="stat-card__value">{{ attempt().mode === 'ONLINE' ? 'Online' : 'Offline' }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card__label">Thời gian làm</div>
+      <div class="stat-card__value">{{ attempt().durationMinutes }} phút</div>
+    </div>
+  </div>
+
+  <div class="flex justify-between items-center flex-wrap gap-xs">
+    <div class="tab-bar">
+      <button type="button" class="tab-btn" [class.is-active]="filterMode() === 'all'" (click)="filterMode.set('all')">Tất cả ({{ attempt().answers.length }})</button>
+      <button type="button" class="tab-btn" [class.is-active]="filterMode() === 'correct'" (click)="filterMode.set('correct')">Câu đúng ({{ correctAnswersCount() }})</button>
+      <button type="button" class="tab-btn" [class.is-active]="filterMode() === 'wrong'" (click)="filterMode.set('wrong')">Câu sai ({{ wrongAnswersCount() }})</button>
+    </div>
+  </div>
+
+  <div class="flex-col gap-sm">
+    @if (filteredAnswers().length === 0) {
+      <div class="card type-body-sm div-s2">Không có câu hỏi nào trong nhóm lọc này.</div>
+    } @else {
+      @for (ans of filteredAnswers(); track ans.questionNumber) {
+        <div class="card">
+          <div class="flex justify-between items-center gap-xs">
+            <div class="flex items-center gap-xs">
+              <strong>Câu {{ ans.questionNumber }}</strong>
+              <span class="badge" [class]="ans.isCorrect ? 'badge-emerald' : 'badge-rose'">
+                {{ ans.isCorrect ? 'Đúng ✓' : 'Sai ✗' }}
+              </span>
+            </div>
+            <button type="button" class="btn btn-ghost btn-xs" (click)="openReportModal('Câu ' + ans.questionNumber)">Báo lỗi câu này</button>
+          </div>
+          <p class="p-s1">{{ ans.content }}</p>
+          <div class="type-body-sm">
+            Bạn chọn:
+            <strong [style.color]="ans.isCorrect ? 'var(--color-emerald)' : 'var(--color-rose)'">
+              {{ ans.selectedLabel ? ans.selectedLabel + '. ' + ans.selectedText : 'Chưa trả lời' }}
+            </strong>
+            · Đáp án đúng:
+            <strong class="strong-s1">{{ ans.correctLabel }}. {{ ans.correctText }}</strong>
+          </div>
+          @if (ans.explanation) {
+            <div class="type-body-sm div-s3">Giải thích: {{ ans.explanation }}</div>
+          }
+        </div>
+      }
+    }
+  </div>
+
+  @if (reportModalOpen()) {
+    <div class="modal-backdrop" (click)="reportModalOpen.set(false)">
+      <div class="modal-panel" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3 class="modal-title">Báo lỗi {{ reportTarget() }} (UC43 · BR-16)</h3>
+          <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="reportModalOpen.set(false)">
+            <ef-icon name="close" [size]="16" />
+          </button>
+        </div>
+        <div class="modal-body flex-col gap-sm">
+          <div class="form-field">
+            <label class="field-label">Nhóm lỗi</label>
+            <select class="select-input" [(ngModel)]="reportCategory">
+              @for (cat of reportCategories; track cat) {
+                <option [value]="cat">{{ cat }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="field-label">Mô tả chi tiết</label>
+            <textarea class="textarea-input" rows="3" placeholder="Mô tả sai sót ở câu hỏi hoặc đáp án..." [(ngModel)]="reportDescription"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="reportModalOpen.set(false)">Hủy</button>
+          <button type="button" class="btn btn-primary" (click)="submitReport()">Gửi báo cáo</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

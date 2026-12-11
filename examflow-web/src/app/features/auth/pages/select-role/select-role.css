@@ -1,0 +1,16 @@
+.h1-s1 {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.button-s1 {
+  text-align: left;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+}
+
+.div-s1 {
+  margin-top: 6px;
+}

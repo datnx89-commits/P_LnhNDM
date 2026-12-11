@@ -1,0 +1,29 @@
+.div-s1 {
+  margin-top: 8px;
+}
+
+.h1-s1 {
+  font-size: 28px;
+  margin-top: 4px;
+}
+
+.th-s1 {
+  text-align: right;
+}
+
+.td-s1 {
+  padding: 24px;
+}
+
+.a-s1 {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.label-s1 {
+  padding: 10px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+}

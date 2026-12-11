@@ -1,0 +1,177 @@
+<div class="flex-col gap-md">
+  <div class="page-header">
+    <div>
+      <a routerLink="/student/library" class="back-link">
+        <ef-icon name="arrow-left" [size]="14" />
+        <span>Quay lại thư viện</span>
+      </a>
+      <div class="type-eyebrow type-eyebrow--sky div-s1">ĐỀ CÔNG KHAI · MÃ #{{ exam().id }} · KHỔ {{ exam().paperSize }}</div>
+      <h1 class="type-heading h1-s1">{{ exam().title }}</h1>
+    </div>
+    <div class="flex gap-xs">
+      <button type="button" class="btn btn-secondary btn-sm" (click)="onToggleBookmark()">
+        <ef-icon name="bookmark" [size]="15" />
+        <span>{{ isBookmarked() ? 'Đã lưu yêu thích' : 'Lưu yêu thích' }}</span>
+      </button>
+      <button type="button" class="btn btn-danger btn-sm" (click)="reportModalOpen.set(true)">
+        <ef-icon name="alert" [size]="15" />
+        <span>Báo lỗi đề</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="flex gap-xs flex-wrap">
+    <span class="badge badge-sky">{{ exam().subjectName }}</span>
+    <span class="badge badge-emerald">{{ exam().paperSize }}</span>
+    <span class="badge badge-grey">{{ exam().questions.length }} câu hỏi hiển thị</span>
+    <span class="badge badge-grey">Thời lượng: {{ exam().durationMinutes }} phút</span>
+  </div>
+
+  <div class="card">
+    <div class="card__header">
+      <div>
+        <div class="card__title">Nội dung đề thi (Xem trước)</div>
+        <div class="card__subtitle">Ẩn đáp án đúng mặc định để học sinh tự luyện (BR-13)</div>
+      </div>
+    </div>
+
+    @if (exam().questions.length === 0) {
+      <div class="type-body-sm div-s2">Chưa có câu hỏi nào trong đề thi này.</div>
+    } @else {
+      <div class="flex-col gap-md">
+        @for (q of exam().questions; track q.id) {
+          <div class="div-s3">
+            <div class="div-s4">Câu {{ q.number }}. {{ q.content }}</div>
+            <div class="flex-col gap-xxs div-s5">
+              @for (opt of q.options; track opt.label) {
+                <div class="type-body-sm">
+                  <strong>{{ opt.label }}.</strong>
+                  {{ opt.content }}
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="grid-2col">
+    <div class="card">
+      <div class="card__header">
+        <div>
+          <div class="card__title">Tùy chọn A — Tự luyện Offline (PDF)</div>
+          <div class="card__subtitle">Mặc định ẩn đáp án để tự luyện (BR-13)</div>
+        </div>
+      </div>
+      <div class="flex-col gap-md">
+        <div class="form-field">
+          <label class="field-label">Chọn khổ giấy tải về</label>
+          <select class="select-input" [(ngModel)]="selectedPaperSize">
+            <option value="A4">Khổ A4</option>
+            <option value="A5">Khổ A5</option>
+            <option value="B5">Khổ B5</option>
+            <option value="Letter">Khổ Letter</option>
+          </select>
+        </div>
+        <label class="type-body-sm flex items-center gap-xs label-s1">
+          <input type="checkbox" [(ngModel)]="shufflePdf" />
+          <span>Trộn thứ tự câu hỏi trong file PDF</span>
+        </label>
+        <div class="flex gap-xs flex-wrap">
+          <button type="button" class="btn btn-secondary" (click)="downloadCleanPdf()">Tải PDF sạch tự luyện</button>
+          <a routerLink="/student/offline-check" [queryParams]="{ examId: exam().id }" class="btn btn-primary">Đối chiếu đáp án Offline →</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card__header">
+        <div>
+          <div class="card__title">Tùy chọn B — Làm bài trực tuyến (Online)</div>
+          <div class="card__subtitle">Tự động chấm điểm ngay sau khi nộp (BR-12)</div>
+        </div>
+      </div>
+      <div class="flex-col gap-md">
+        <label class="type-body-sm flex items-center gap-xs label-s1">
+          <input type="checkbox" [(ngModel)]="shuffleOnline" />
+          <span>Trộn thứ tự câu hỏi trước khi bắt đầu</span>
+        </label>
+        <a [routerLink]="['/student/exams', exam().id, 'take']" [queryParams]="shuffleOnline ? { shuffle: 1 } : null" class="btn btn-primary">Làm bài ngay Online →</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header">
+      <div class="card__title">Các lần bạn đã làm đề này ({{ examAttempts().length }})</div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Hình thức</th>
+            <th>Kết quả</th>
+            <th>Thời điểm</th>
+            <th class="th-s1"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (examAttempts().length === 0) {
+            <tr>
+              <td colspan="4" class="text-center type-body-sm td-s1">Bạn chưa có lượt làm bài nào cho đề này.</td>
+            </tr>
+          } @else {
+            @for (att of examAttempts(); track att.id) {
+              <tr>
+                <td>
+                  <span class="badge" [class]="att.mode === 'ONLINE' ? 'badge-sky' : 'badge-amber'">
+                    {{ att.mode === 'ONLINE' ? 'Làm Online' : 'Dò Offline' }}
+                  </span>
+                </td>
+                <td>
+                  <strong>{{ att.correctCount }}/{{ att.totalQuestions }} ({{ att.scorePercent.toFixed(1) }}%)</strong>
+                </td>
+                <td>{{ att.submittedAt }}</td>
+                <td class="th-s1">
+                  <a [routerLink]="['/student/attempts', att.id]" class="btn btn-secondary btn-xs">Xem lại</a>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  @if (reportModalOpen()) {
+    <div class="modal-backdrop" (click)="reportModalOpen.set(false)">
+      <div class="modal-panel" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3 class="modal-title">Gửi báo cáo lỗi đề (UC43 · BR-16)</h3>
+          <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="reportModalOpen.set(false)">
+            <ef-icon name="close" [size]="16" />
+          </button>
+        </div>
+        <div class="modal-body flex-col gap-sm">
+          <div class="form-field">
+            <label class="field-label">Nhóm lỗi</label>
+            <select class="select-input" [(ngModel)]="reportCategory">
+              @for (cat of reportCategories; track cat) {
+                <option [value]="cat">{{ cat }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="field-label">Mô tả chi tiết</label>
+            <textarea class="textarea-input" rows="4" placeholder="Nhập vị trí câu hỏi và nội dung cần kiểm tra..." [(ngModel)]="reportDescription"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="reportModalOpen.set(false)">Hủy</button>
+          <button type="button" class="btn btn-primary" (click)="submitReport()">Gửi báo cáo</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

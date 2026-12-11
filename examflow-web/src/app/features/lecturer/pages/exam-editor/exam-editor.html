@@ -1,0 +1,252 @@
+<div class="page-header">
+  <div>
+    <a routerLink="/lecturer/repository" class="back-link">
+      <ef-icon name="arrow-left" [size]="14" />
+      <span>Quay lại kho</span>
+    </a>
+    <div class="type-eyebrow type-eyebrow--sky div-s1">L-03 · UC12–UC16 · SOẠN THẢO &amp; LIVE PREVIEW</div>
+    <div class="flex items-center gap-xs flex-wrap div-s2">
+      <h1 class="type-heading h1-s1">
+        {{ isEdit() ? 'Chỉnh sửa đề kiểm tra' : 'Soạn thảo bài kiểm tra mới' }}
+      </h1>
+      @if (isDirty()) {
+        <span class="badge badge-amber">Chưa lưu thay đổi</span>
+      } @else {
+        <span class="badge badge-emerald">Đã lưu</span>
+      }
+    </div>
+  </div>
+  <div class="flex gap-xs flex-wrap">
+    <a routerLink="/lecturer/syntax-guide" class="btn btn-ghost btn-sm">
+      <ef-icon name="help" [size]="15" />
+      <span>Hướng dẫn cú pháp</span>
+    </a>
+    <label class="btn btn-secondary btn-sm label-s1">
+      <input class="input-s1" type="file" accept=".txt,.docx" (change)="onImportFile($event)" />
+      <ef-icon name="upload" [size]="15" />
+      <span>Import .TXT / .DOCX</span>
+    </label>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="exportPdf()">
+      <ef-icon name="download" [size]="15" />
+      <span>Xuất PDF ngay</span>
+    </button>
+    <button type="button" class="btn btn-primary btn-sm" (click)="saveExam()">
+      <ef-icon name="save" [size]="15" />
+      <span>Lưu vào thư mục</span>
+    </button>
+  </div>
+</div>
+
+<div class="grid-2col">
+  <div class="card">
+    <div class="card__header">
+      <div class="card__title">
+        <ef-icon name="file-text" [size]="15" />
+        <span>Thông tin đề</span>
+      </div>
+    </div>
+    <div class="flex-col gap-sm">
+      <div class="form-field">
+        <label class="field-label" for="ed-title">Tiêu đề bài kiểm tra</label>
+        <input id="ed-title" type="text" class="text-input" [ngModel]="title()" (ngModelChange)="onFieldChange(title, $event)" required />
+      </div>
+      <div class="field-row-2">
+        <div class="form-field">
+          <label class="field-label" for="ed-folder">Thư mục lưu trữ (BR-06)</label>
+          <select id="ed-folder" class="select-input" [ngModel]="folderId()" (ngModelChange)="onFieldChange(folderId, +$event)">
+            @for (f of folders; track f.id) {
+              <option [value]="f.id">{{ f.name }} (C{{ f.level }})</option>
+            }
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="field-label" for="ed-type">Loại học liệu</label>
+          <select id="ed-type" class="select-input" [ngModel]="materialType()" (ngModelChange)="onFieldChange(materialType, $event)">
+            <option value="EXAM">Bài kiểm tra trắc nghiệm</option>
+            <option value="WORKSHEET">Phiếu bài tập</option>
+            <option value="PRACTICE">Đề ôn tập</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header">
+      <div class="card__title">
+        <ef-icon name="printer" [size]="15" />
+        <span>Thiết lập in</span>
+      </div>
+      <a routerLink="/lecturer/print-settings" class="btn btn-ghost btn-xs">Quản lý mẫu</a>
+    </div>
+    <div class="flex-col gap-sm">
+      <div class="form-field">
+        <label class="field-label" for="ed-header">Mẫu đầu đề</label>
+        <select id="ed-header" class="select-input" [ngModel]="headerTemplateId()" (ngModelChange)="onFieldChange(headerTemplateId, +$event)">
+          @for (tpl of templates; track tpl.id) {
+            <option [value]="tpl.id">{{ tpl.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="field-row-2">
+        <div class="form-field">
+          <label class="field-label" for="ed-paper">Khổ giấy in</label>
+          <select id="ed-paper" class="select-input" [ngModel]="paperSize()" (ngModelChange)="onFieldChange(paperSize, $event)">
+            <option value="A4">Khổ A4</option>
+            <option value="A5">Khổ A5</option>
+            <option value="B5">Khổ B5</option>
+            <option value="LETTER">Khổ Letter</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="field-label" for="ed-preset">Mẫu bố cục in</label>
+          <select id="ed-preset" class="select-input" [ngModel]="presetId()" (ngModelChange)="onFieldChange(presetId, +$event)">
+            @for (preset of presets; track preset.id) {
+              <option [value]="preset.id">{{ preset.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2col">
+  <div class="card">
+    <div class="card__header">
+      <div class="card__title">
+        <ef-icon name="file-text" [size]="15" />
+        <span>Nội dung đề</span>
+      </div>
+      <span class="badge badge-grey type-mono span-s1">raw_source_text</span>
+    </div>
+
+    <div class="flex justify-between items-center flex-wrap gap-xs div-s3">
+      <div class="tab-bar">
+        <button type="button" class="tab-btn" [class.is-active]="editorTab() === 'raw'" (click)="editorTab.set('raw')">Văn bản thô</button>
+        <button type="button" class="tab-btn" [class.is-active]="editorTab() === 'parsed'" (click)="editorTab.set('parsed')">Câu hỏi đã tách ({{ parsedQuestions().length }})</button>
+      </div>
+      <span class="type-body-sm span-s2">Đã tách {{ parsedQuestions().length }} câu · {{ answeredCount() }} câu có đáp án</span>
+    </div>
+
+    @if (editorTab() === 'raw') {
+      <div class="syntax-editor-wrap">
+        <textarea id="ed-raw-text" class="textarea-input textarea-s1" spellcheck="false" [ngModel]="rawText()" (ngModelChange)="onFieldChange(rawText, $event)"></textarea>
+      </div>
+    } @else {
+      <div class="flex-col gap-sm div-s4">
+        @for (q of parsedQuestions(); track q.index) {
+          <div class="card div-s5">
+            <div class="flex justify-between items-center gap-xs">
+              <strong>Câu {{ q.index }} ({{ q.type }})</strong>
+              <span class="badge" [class]="hasCorrect(q) ? 'badge-emerald' : 'badge-amber'">
+                {{ hasCorrect(q) ? 'Có đáp án' : 'Chưa gắn đáp án' }}
+              </span>
+            </div>
+            <p class="p-s1">{{ q.stem }}</p>
+            <div class="flex-col gap-xxs type-body-sm div-s6">
+              @for (opt of q.options; track opt.label) {
+                <div [style.color]="opt.isCorrect ? 'var(--color-emerald)' : null" [style.font-weight]="opt.isCorrect ? 600 : 400">
+                  {{ opt.label }}. {{ opt.text }}
+                  @if (opt.isCorrect) {
+                    ✓
+                  }
+                </div>
+              }
+            </div>
+            @if (q.explanation) {
+              <div class="type-body-sm div-s7">Giải thích: {{ q.explanation }}</div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="card">
+    <div class="card__header">
+      <div class="card__title">
+        <ef-icon name="eye" [size]="15" />
+        <span>Xem trước đề in</span>
+      </div>
+      <span class="mono-chip">LIVE PREVIEW · {{ paperSize() }} · {{ activePreset().columns }} CỘT</span>
+    </div>
+
+    <div class="preview-toolbar">
+      <div class="flex gap-sm items-center flex-wrap">
+        <label class="preview-check">
+          <input type="checkbox" [ngModel]="shuffleQuestions()" (ngModelChange)="shuffleQuestions.set($event)" />
+          Trộn câu
+        </label>
+        <label class="preview-check">
+          <input type="checkbox" [ngModel]="shuffleOptions()" (ngModelChange)="shuffleOptions.set($event)" />
+          Trộn đáp án
+        </label>
+        <select class="select-input select-s1" [ngModel]="variantCount()" (ngModelChange)="variantCount.set(+$event)">
+          <option [value]="1">1 mã đề</option>
+          <option [value]="2">2 mã đề</option>
+          <option [value]="3">3 mã đề</option>
+          <option [value]="4">4 mã đề</option>
+        </select>
+      </div>
+      <div class="flex gap-sm items-center">
+        <label class="preview-check">
+          <input type="checkbox" [ngModel]="showQr()" (ngModelChange)="showQr.set($event)" />
+          QR
+        </label>
+        <label class="preview-check">
+          <input type="checkbox" [ngModel]="showKey()" (ngModelChange)="showKey.set($event)" />
+          Bảng đáp án
+        </label>
+      </div>
+    </div>
+
+    <div class="preview-paper" [style.font-size.px]="paperSize() === 'A5' ? 12 : 13">
+      <div class="div-s8">
+        <div>
+          <div class="div-s9">{{ activeHeader().schoolName }} · {{ activeHeader().departmentName }}</div>
+          <div class="div-s10">{{ title() || 'Đề kiểm tra' }}</div>
+          @if (activeHeader().showStudentInfo) {
+            <div class="div-s11">
+              Họ và tên: .................................... Lớp: ........ Mã đề:
+              {{ variantCodes()[0] }}
+            </div>
+          }
+        </div>
+        @if (showQr()) {
+          <div class="div-s12">
+            <ef-icon name="qr" [size]="42" />
+            <div class="type-mono div-s13">MÃ {{ variantCodes()[0] }}</div>
+          </div>
+        }
+      </div>
+
+      <div class="div-s14" [style.display]="'grid'" [style.grid-template-columns]="activePreset().columns === 2 ? 'repeat(2, minmax(0, 1fr))' : '1fr'">
+        @for (q of previewQuestions(); track q.index; let i = $index) {
+          <div>
+            <div class="div-s15">Câu {{ i + 1 }}: {{ q.stem }}</div>
+            <div class="div-s16">
+              @for (opt of q.options; track opt.label) {
+                <div>
+                  <strong>{{ opt.label }}.</strong>
+                  {{ opt.text }}
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (showKey() && previewQuestions().length > 0) {
+        <div class="div-s17">
+          <div class="div-s18">BẢNG ĐÁP ÁN ({{ variantCount() }} MÃ ĐỀ: {{ variantCodes().join(', ') }})</div>
+          <div class="flex gap-xs flex-wrap">
+            @for (q of previewQuestions(); track q.index; let i = $index) {
+              <span class="badge badge-grey">{{ i + 1 }}: {{ correctLabels(q) }}</span>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

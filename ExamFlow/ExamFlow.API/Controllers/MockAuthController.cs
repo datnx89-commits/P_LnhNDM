@@ -1,62 +1,67 @@
-using ExamFlow.Application.DTOs.Auth;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ExamFlow.API.Controllers;
 
 /// <summary>
-/// Development-only authentication responses for testing FE and Swagger.
-/// Any password is accepted; no user is created or persisted.
+/// Sample authentication responses for Swagger and frontend development.
+/// No accounts or tokens are persisted.
 /// </summary>
 [ApiController]
 [Route("api/auth")]
 public sealed class MockAuthController : ControllerBase
 {
     [HttpPost("register")]
-    public IActionResult Register([FromBody] RegisterRequestDto request)
+    public IActionResult Register([FromBody] JsonElement request)
     {
-        return StatusCode(StatusCodes.Status201Created, new RegisterResponseDto
+        var email = ReadString(request, "email");
+        var role = ReadString(request, "role");
+
+        return StatusCode(StatusCodes.Status201Created, new
         {
-            UserId = 1,
-            Email = request.Email,
-            Role = request.Role,
-            Status = "ACTIVE",
-            Message = "Đăng ký mẫu thành công."
+            userId = 1,
+            email,
+            role = string.IsNullOrWhiteSpace(role) ? "STUDENT" : role.ToUpperInvariant(),
+            status = "ACTIVE",
+            message = "Đăng ký mẫu thành công."
         });
     }
 
     [HttpPost("login")]
-    public IActionResult Login([FromBody] LoginRequestDto request)
+    public IActionResult Login([FromBody] JsonElement request)
     {
-        var role = RoleFromEmail(request.Email);
-        return Ok(CreateAuthResponse(request.Email, role));
+        var email = ReadString(request, "email");
+        return Ok(CreateAuthResponse(email, RoleFromEmail(email)));
     }
 
     [HttpPost("verify-email")]
-    public IActionResult VerifyEmail([FromBody] VerifyEmailRequestDto request)
+    public IActionResult VerifyEmail([FromBody] JsonElement request)
     {
-        return Ok(CreateAuthResponse(request.Email, RoleFromEmail(request.Email)));
+        var email = ReadString(request, "email");
+        return Ok(CreateAuthResponse(email, RoleFromEmail(email)));
     }
 
     [HttpPost("resend-verification")]
-    public IActionResult ResendVerification([FromBody] ResendVerificationRequestDto request)
+    public IActionResult ResendVerification([FromBody] JsonElement request)
     {
-        return Ok(new MessageResponseDto { Message = "Đã nhận yêu cầu mẫu." });
+        return Ok(new { message = "Đã nhận yêu cầu mẫu." });
     }
 
     [HttpPost("google")]
-    public IActionResult GoogleLogin([FromBody] GoogleLoginRequestDto request)
+    public IActionResult GoogleLogin([FromBody] JsonElement request)
     {
         return Ok(CreateAuthResponse("student@example.test", "STUDENT"));
     }
 
     [HttpPost("select-role")]
-    public IActionResult SelectRole([FromBody] SelectRoleRequestDto request)
+    public IActionResult SelectRole([FromBody] JsonElement request)
     {
-        return Ok(CreateAuthResponse("student@example.test", request.Role.ToUpperInvariant()));
+        var role = ReadString(request, "role");
+        return Ok(CreateAuthResponse("student@example.test", role.ToUpperInvariant()));
     }
 
     [HttpPost("refresh")]
-    public IActionResult Refresh([FromBody] RefreshTokenRequestDto request)
+    public IActionResult Refresh([FromBody] JsonElement request)
     {
         return Ok(CreateAuthResponse("student@example.test", "STUDENT"));
     }
@@ -68,15 +73,27 @@ public sealed class MockAuthController : ControllerBase
     }
 
     [HttpPost("forgot-password")]
-    public IActionResult ForgotPassword([FromBody] ForgotPasswordRequestDto request)
+    public IActionResult ForgotPassword([FromBody] JsonElement request)
     {
-        return Ok(new MessageResponseDto { Message = "Đã nhận yêu cầu mẫu." });
+        return Ok(new { message = "Đã nhận yêu cầu mẫu." });
     }
 
     [HttpPost("reset-password")]
-    public IActionResult ResetPassword([FromBody] ResetPasswordRequestDto request)
+    public IActionResult ResetPassword([FromBody] JsonElement request)
     {
-        return Ok(new MessageResponseDto { Message = "Đã nhận yêu cầu mẫu." });
+        return Ok(new { message = "Đã nhận yêu cầu mẫu." });
+    }
+
+    private static string ReadString(JsonElement request, string property)
+    {
+        if (request.ValueKind == JsonValueKind.Object &&
+            request.TryGetProperty(property, out var value) &&
+            value.ValueKind == JsonValueKind.String)
+        {
+            return value.GetString() ?? string.Empty;
+        }
+
+        return string.Empty;
     }
 
     private static string RoleFromEmail(string email)
@@ -88,21 +105,23 @@ public sealed class MockAuthController : ControllerBase
         return "STUDENT";
     }
 
-    private static AuthResponseDto CreateAuthResponse(string email, string role)
+    private static object CreateAuthResponse(string email, string role)
     {
-        return new AuthResponseDto
+        return new
         {
-            AccessToken = "mock-access-token",
-            RefreshToken = "mock-refresh-token",
-            ExpiresAt = DateTime.UtcNow.AddHours(1),
-            RefreshExpiresAt = DateTime.UtcNow.AddDays(7),
-            User = new AuthUserDto
+            accessToken = "mock-access-token",
+            refreshToken = "mock-refresh-token",
+            expiresAt = DateTime.UtcNow.AddHours(1),
+            refreshExpiresAt = DateTime.UtcNow.AddDays(7),
+            requiresRoleSelection = false,
+            onboardingToken = (string?)null,
+            user = new
             {
-                Id = 1,
-                Email = email,
-                FullName = "Người dùng mẫu",
-                Role = role,
-                Status = "ACTIVE"
+                id = 1,
+                email = string.IsNullOrWhiteSpace(email) ? "student@example.test" : email,
+                fullName = "Người dùng mẫu",
+                role,
+                status = "ACTIVE"
             }
         };
     }

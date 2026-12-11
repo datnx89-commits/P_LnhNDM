@@ -1,0 +1,30 @@
+<div class="auth-stage">
+  <div class="gutter-hatch"></div>
+  <div class="login-card">
+    <div class="type-eyebrow type-eyebrow--sky">G-05 · GOOGLE OAUTH 2.0 · LẦN ĐẦU TRUY CẬP</div>
+    <h1 class="h1-s1">Chọn vai trò của bạn</h1>
+    <div class="alert alert--sky">
+      Đã liên kết Google:
+      <strong>khang.pham&#64;student.examflow.edu.vn</strong>
+    </div>
+
+    <div class="flex-col gap-sm">
+      <button type="button" class="card button-s1" (click)="chooseRole('LECTURER')">
+        <div class="flex justify-between items-center">
+          <strong>Tôi là Giảng viên</strong>
+          <span class="badge badge-sky">Giảng viên</span>
+        </div>
+        <div class="type-body-sm div-s1">Tạo đề thi, xuất PDF theo khổ giấy, quản lý kho thư mục và công khai đề ôn.</div>
+      </button>
+
+      <button type="button" class="card button-s1" (click)="chooseRole('STUDENT')">
+        <div class="flex justify-between items-center">
+          <strong>Tôi là Sinh viên</strong>
+          <span class="badge badge-emerald">Sinh viên</span>
+        </div>
+        <div class="type-body-sm div-s1">Tra cứu thư viện đề, tải PDF sạch tự luyện, đối chiếu đáp án và làm bài trực tuyến.</div>
+      </button>
+    </div>
+  </div>
+  <div class="gutter-hatch"></div>
+</div>

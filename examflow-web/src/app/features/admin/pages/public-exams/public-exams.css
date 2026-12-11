@@ -1,0 +1,37 @@
+.h1-s1 {
+  font-size: 28px;
+  margin-top: 4px;
+}
+
+.div-s1 {
+  margin-bottom: 14px;
+}
+
+.input-s1 {
+  max-width: 280px;
+}
+
+.select-s1 {
+  max-width: 190px;
+}
+
+.th-s1 {
+  text-align: right;
+}
+
+.div-s2 {
+  font-size: 12px;
+}
+
+.div-s3 {
+  font-size: 12px;
+  color: var(--color-rose);
+}
+
+.div-s4 {
+  justify-content: flex-end;
+}
+
+.td-s1 {
+  padding: 28px;
+}

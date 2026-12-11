@@ -59,7 +59,7 @@ public sealed class MockLecturerController : ControllerBase
     [HttpPost("exams/import")]
     [Consumes("multipart/form-data")]
     public IActionResult PostExamsImport(
-        [FromForm] IFormFile file,
+        IFormFile file,
         [FromForm] string? title,
         [FromForm] int? folderId)
     {

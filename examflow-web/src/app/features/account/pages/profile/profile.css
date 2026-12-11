@@ -1,0 +1,49 @@
+.div-s1 {
+  margin-top: 8px;
+}
+
+.h1-s1 {
+  font-size: 28px;
+  margin-top: 4px;
+}
+
+.div-s2 {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.div-s3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.div-s4 {
+  margin-top: 4px;
+}
+
+.div-s5 {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: var(--rounded-md);
+  background: var(--color-rose-tint);
+  color: var(--color-rose);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.form-s1 {
+  max-width: 440px;
+}
+
+.div-s6 {
+  margin-top: 16px;
+}

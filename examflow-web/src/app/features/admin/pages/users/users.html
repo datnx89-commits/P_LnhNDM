@@ -1,0 +1,204 @@
+<div class="page-header">
+  <div>
+    <div class="type-eyebrow type-eyebrow--fuchsia">A-02 · UC45–UC48 · BR-04</div>
+    <h1 class="type-heading h1-s1">Quản lý người dùng &amp; Phân quyền.</h1>
+  </div>
+  <button type="button" class="btn btn-primary btn-sm" (click)="openCreateModal()">+ Tạo tài khoản mới</button>
+</div>
+
+<div class="card">
+  <div class="flex gap-xs flex-wrap items-center div-s1">
+    <input type="text" class="text-input input-s1" placeholder="Tìm họ tên hoặc email..." [ngModel]="query()" (ngModelChange)="query.set($event)" />
+    <select class="select-input select-s1" [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)" aria-label="Lọc theo vai trò">
+      <option value="">Mọi vai trò</option>
+      <option value="LECTURER">Giảng viên</option>
+      <option value="STUDENT">Sinh viên</option>
+      <option value="ADMIN">Admin</option>
+    </select>
+    <select class="select-input select-s1" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)" aria-label="Lọc theo trạng thái">
+      <option value="">Mọi trạng thái</option>
+      <option value="ACTIVE">Hoạt động</option>
+      <option value="LOCKED">Đã khóa</option>
+    </select>
+    @if (hasActiveFilter()) {
+      <button type="button" class="btn btn-secondary btn-xs" (click)="resetFilters()">Xóa bộ lọc</button>
+    }
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Người dùng</th>
+          <th>Vai trò</th>
+          <th>Trạng thái</th>
+          <th class="th-s1">Token Ver.</th>
+          <th class="th-s1">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of filteredUsers(); track user.id) {
+          <tr>
+            <td>
+              <strong>{{ user.fullName }}</strong>
+              <div class="type-body-sm div-s2">{{ user.email }}</div>
+              @if (user.status === 'LOCKED' && user.lockReason) {
+                <div class="type-body-sm div-s3">Lý do khóa: {{ user.lockReason }}</div>
+              }
+            </td>
+            <td>
+              <span class="badge" [class]="roleBadgeClass(user.role)">{{ roleLabel(user.role) }}</span>
+            </td>
+            <td>
+              <span class="badge" [class]="user.status === 'ACTIVE' ? 'badge-emerald' : 'badge-rose'">
+                {{ user.status === 'ACTIVE' ? 'Hoạt động' : 'Đã khóa' }}
+              </span>
+            </td>
+            <td class="type-mono th-s1">v{{ user.tokenVersion }}</td>
+            <td class="th-s1">
+              <div class="flex gap-xxs div-s4">
+                <button type="button" class="btn btn-secondary btn-xs" (click)="openEditModal(user)">Sửa / Đổi quyền</button>
+                <button type="button" class="btn btn-xs" [class]="user.status === 'ACTIVE' ? 'btn-danger' : 'btn-secondary'" (click)="openLockModal(user)">
+                  {{ user.status === 'ACTIVE' ? 'Khóa' : 'Mở khóa' }}
+                </button>
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="text-center type-body-sm td-s1">Không tìm thấy tài khoản phù hợp với bộ lọc hiện tại.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (createModalOpen()) {
+  <div class="modal-backdrop" (click)="closeModals()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Tạo tài khoản mới (UC46)</h3>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModals()">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <form (ngSubmit)="submitCreateUser()">
+        <div class="modal-body flex-col gap-sm">
+          @if (formError()) {
+            <div class="alert alert--rose">{{ formError() }}</div>
+          }
+          <div class="form-field">
+            <label class="field-label" for="adm-create-name">Họ và tên</label>
+            <input id="adm-create-name" type="text" name="fullName" class="text-input" placeholder="Nguyễn Văn B" [(ngModel)]="createForm.fullName" required />
+          </div>
+          <div class="form-field">
+            <label class="field-label" for="adm-create-email">Email</label>
+            <input id="adm-create-email" type="email" name="email" class="text-input" placeholder="b.nguyen@examflow.edu.vn" [(ngModel)]="createForm.email" required />
+          </div>
+          <div class="form-field">
+            <label class="field-label" for="adm-create-pass">Mật khẩu mặc định</label>
+            <input id="adm-create-pass" type="password" name="password" class="text-input" [(ngModel)]="createForm.password" required />
+          </div>
+          <div class="form-field">
+            <label class="field-label" for="adm-create-role">Vai trò</label>
+            <select id="adm-create-role" name="role" class="select-input" [(ngModel)]="createForm.role">
+              <option value="LECTURER">Giảng viên</option>
+              <option value="STUDENT">Sinh viên</option>
+              <option value="ADMIN">Quản trị viên</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeModals()">Hủy</button>
+          <button type="submit" class="btn btn-primary">Tạo tài khoản</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (editingUser(); as target) {
+  <div class="modal-backdrop" (click)="closeModals()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Chỉnh sửa &amp; Phân quyền (UC47)</h3>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModals()">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <form (ngSubmit)="submitEditUser()">
+        <div class="modal-body flex-col gap-sm">
+          @if (formError()) {
+            <div class="alert alert--rose">{{ formError() }}</div>
+          }
+          <div class="type-body-sm">{{ target.email }}</div>
+          <div class="form-field">
+            <label class="field-label" for="adm-edit-name">Họ và tên</label>
+            <input id="adm-edit-name" type="text" name="editFullName" class="text-input" [(ngModel)]="editForm.fullName" required />
+          </div>
+          <div class="form-field">
+            <label class="field-label" for="adm-edit-role">Vai trò (BR-03)</label>
+            <select id="adm-edit-role" name="editRole" class="select-input" [(ngModel)]="editForm.role">
+              <option value="LECTURER">Giảng viên</option>
+              <option value="STUDENT">Sinh viên</option>
+              <option value="ADMIN">Quản trị viên</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeModals()">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu cập nhật</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (lockTarget(); as target) {
+  <div class="modal-backdrop" (click)="closeModals()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          {{ target.status === 'ACTIVE' ? 'Xác nhận khóa tài khoản (UC48)' : 'Xác nhận mở khóa tài khoản (UC48)' }}
+        </h3>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModals()">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <form (ngSubmit)="submitLockToggle()">
+        <div class="modal-body flex-col gap-sm">
+          <div class="alert" [class]="target.status === 'ACTIVE' ? 'alert--rose' : 'alert--sky'">
+            @if (target.status === 'ACTIVE') {
+              <span>
+                Khóa tài khoản
+                <strong>{{ target.fullName }}</strong>
+                ({{ target.email }}) sẽ thu hồi phiên đăng nhập hiện tại (tăng Token Ver. lên v{{ target.tokenVersion + 1 }}
+                theo BR-04) và ghi Audit Log.
+              </span>
+            } @else {
+              <span>
+                Mở khóa tài khoản
+                <strong>{{ target.fullName }}</strong>
+                ({{ target.email }}) cho phép người dùng đăng nhập lại và ghi Audit Log.
+              </span>
+            }
+          </div>
+          @if (formError()) {
+            <div class="alert alert--rose">{{ formError() }}</div>
+          }
+          <div class="form-field">
+            <label class="field-label" for="adm-lock-reason">Lý do {{ target.status === 'ACTIVE' ? 'khóa' : 'mở khóa' }} (bắt buộc ghi Audit Log)</label>
+            <textarea id="adm-lock-reason" name="lockReason" class="textarea-input" rows="3" placeholder="Nhập lý do xác nhận..." [(ngModel)]="lockReason" required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeModals()">Hủy</button>
+          <button type="submit" class="btn" [class]="target.status === 'ACTIVE' ? 'btn-danger' : 'btn-primary'">
+            {{ target.status === 'ACTIVE' ? 'Xác nhận khóa' : 'Xác nhận mở khóa' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

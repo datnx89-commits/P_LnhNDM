@@ -1,0 +1,36 @@
+.div-s1 {
+  padding: 28px 24px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.div-s2 {
+  margin-top: 8px;
+}
+
+.h1-s1 {
+  font-size: 28px;
+  margin-top: 4px;
+}
+
+.div-s3 {
+  color: var(--color-ink-soft);
+}
+
+.div-s4 {
+  padding: 14px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--rounded-md);
+  background: var(--color-surface);
+}
+
+.div-s5 {
+  font-weight: 600;
+  color: var(--color-ink);
+  margin-bottom: 8px;
+}
+
+.div-s6 {
+  padding-left: 8px;
+}

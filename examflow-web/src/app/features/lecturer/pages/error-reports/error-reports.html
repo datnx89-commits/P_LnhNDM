@@ -1,0 +1,86 @@
+<div class="page-header">
+  <div>
+    <div class="type-eyebrow type-eyebrow--sky">L-12 · UC31 · UC32 · BR-16</div>
+    <h1 class="type-heading h1-s1">Báo cáo lỗi đề từ Sinh viên.</h1>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Đề &amp; Câu hỏi</th>
+          <th>Nhóm lỗi</th>
+          <th>Mô tả của Sinh viên</th>
+          <th>Trạng thái</th>
+          <th class="th-s1">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (report of reports(); track report.id) {
+          <tr>
+            <td>
+              <strong>{{ report.examTitle }}</strong>
+              <div class="type-body-sm div-s1">{{ report.questionLabel }} · Người gửi: {{ report.reporterName }}</div>
+            </td>
+            <td>
+              <span class="badge badge-amber">{{ report.category }}</span>
+            </td>
+            <td>
+              <div>{{ report.description }}</div>
+              @if (report.responseNote) {
+                <div class="type-body-sm div-s2">Phản hồi: {{ report.responseNote }}</div>
+              }
+            </td>
+            <td>
+              <span class="badge" [class]="report.status === 'RESOLVED' ? 'badge-emerald' : report.status === 'DISMISSED' ? 'badge-grey' : 'badge-amber'">
+                {{ statusLabel(report.status) }}
+              </span>
+            </td>
+            <td class="th-s1">
+              <div class="flex gap-xxs div-s3">
+                <a [routerLink]="['/lecturer/exams', report.examId, 'edit']" class="btn btn-secondary btn-xs">Sửa đề</a>
+                <button type="button" class="btn btn-primary btn-xs" (click)="openResolveModal(report)">Xử lý &amp; Phản hồi</button>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (activeReport(); as report) {
+  <div class="modal-backdrop" (click)="activeReport.set(null)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Xử lý &amp; Phản hồi báo cáo lỗi (UC32 · BR-16)</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="activeReport.set(null)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-md">
+        <div class="type-body-sm">
+          <strong>{{ report.examTitle }}</strong>
+          · {{ report.questionLabel }}
+        </div>
+        <div class="form-field">
+          <label class="field-label">Trạng thái xử lý</label>
+          <select class="select-input" [ngModel]="resolveStatus()" (ngModelChange)="resolveStatus.set($event)">
+            <option value="RESOLVED">Đã xử lý (RESOLVED)</option>
+            <option value="DISMISSED">Từ chối (DISMISSED)</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="field-label">Ghi chú phản hồi gửi Sinh viên</label>
+          <textarea class="textarea-input" [ngModel]="resolveNote()" (ngModelChange)="resolveNote.set($event)"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="activeReport.set(null)">Hủy</button>
+        <button type="button" class="btn btn-primary" (click)="confirmResolve()">Xác nhận hoàn tất</button>
+      </div>
+    </div>
+  </div>
+}

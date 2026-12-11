@@ -1,0 +1,89 @@
+<div class="page-header">
+  <div>
+    <div class="type-eyebrow type-eyebrow--sky">L-07 · UC19</div>
+    <h1 class="type-heading h1-s1">Phiếu trả lời trắc nghiệm (OMR).</h1>
+  </div>
+  <button type="button" class="btn btn-primary btn-sm" (click)="exportOmrPdf()">
+    <ef-icon name="download" [size]="15" />
+    <span>Xuất PDF Phiếu tô</span>
+  </button>
+</div>
+
+<div class="grid-2col">
+  <div class="card">
+    <div class="card__header"><div class="card__title">Cấu hình phiếu tô</div></div>
+    <div class="flex-col gap-md">
+      <div class="form-field">
+        <label class="field-label" for="omr-count">Số lượng câu hỏi</label>
+        <select id="omr-count" class="select-input" [ngModel]="questionCount()" (ngModelChange)="questionCount.set(+$event)">
+          <option [value]="20">20 câu</option>
+          <option [value]="40">40 câu</option>
+          <option [value]="50">50 câu</option>
+          <option [value]="60">60 câu</option>
+          <option [value]="100">100 câu</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="field-label" for="omr-paper">Khổ giấy in</label>
+        <select id="omr-paper" class="select-input" [ngModel]="paperSize()" (ngModelChange)="paperSize.set($event)">
+          <option value="A4">Khổ A4</option>
+          <option value="A5">Khổ A5</option>
+          <option value="B5">Khổ B5</option>
+          <option value="LETTER">Khổ Letter</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="field-label">Mẫu đầu đề đính kèm</label>
+        <select class="select-input" [ngModel]="headerName()" (ngModelChange)="headerName.set($event)">
+          <option value="Mẫu chuẩn THPT Chu Văn An">Mẫu chuẩn THPT Chu Văn An</option>
+          <option value="Không gắn đầu đề">Không gắn đầu đề</option>
+        </select>
+      </div>
+      <label class="type-body-sm">
+        <input type="checkbox" [ngModel]="showIdBoxes()" (ngModelChange)="showIdBoxes.set($event)" />
+        Hiển thị ô tô Số báo danh &amp; Mã đề
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header">
+      <div class="card__title">Xem trước phiếu tô</div>
+      <span class="mono-chip">LIVE PREVIEW · {{ paperSize() }} · {{ questionCount() }} CÂU</span>
+    </div>
+    <div class="preview-paper">
+      <div class="div-s1">
+        <div>
+          <div class="div-s2">
+            PHIẾU TRẢ LỜI TRẮC NGHIỆM
+            @if (headerName() !== 'Không gắn đầu đề') {
+              · {{ headerName() }}
+            }
+          </div>
+          <div class="div-s3">Họ và tên: ........................................ Lớp: ............ Mã đề: .........</div>
+        </div>
+        @if (showIdBoxes()) {
+          <div class="flex gap-xxs">
+            <span class="mono-chip">SBD: [][][][][][]</span>
+            <span class="mono-chip">MÃ: [][][]</span>
+          </div>
+        }
+      </div>
+
+      <div class="div-s4">
+        @for (num of questionNumbers(); track num) {
+          <div class="div-s5">
+            <span class="type-mono span-s1">{{ num }}.</span>
+            <div class="flex gap-xxs">
+              @for (opt of options; track opt) {
+                <span class="span-s2">
+                  {{ opt }}
+                </span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,21 @@
+.div-s1 {
+  margin-top: 8px;
+}
+
+.h1-s1 {
+  font-size: 28px;
+  margin-top: 4px;
+}
+
+.p-s1 {
+  margin-top: 6px;
+}
+
+.th-s1 {
+  text-align: right;
+}
+
+.a-s1 {
+  font-weight: 600;
+  color: var(--color-ink);
+}

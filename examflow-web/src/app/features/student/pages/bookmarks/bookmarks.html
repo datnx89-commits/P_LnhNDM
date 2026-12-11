@@ -1,0 +1,42 @@
+<div class="flex-col gap-md">
+  <div class="page-header">
+    <div>
+      <div class="type-eyebrow type-eyebrow--sky">S-09 · UC41</div>
+      <h1 class="type-heading h1-s1">Đề yêu thích (Bookmarks).</h1>
+    </div>
+    <a routerLink="/student/library" class="btn btn-secondary btn-sm">
+      <ef-icon name="book" [size]="15" />
+      <span>Khám phá thêm đề</span>
+    </a>
+  </div>
+
+  @if (bookmarks().length === 0) {
+    <div class="card type-body-sm div-s1">Chưa có đề nào được lưu vào danh sách yêu thích.</div>
+  } @else {
+    <div class="div-s2">
+      @for (exam of bookmarks(); track exam.id) {
+        <div class="card div-s3">
+          <div>
+            <div class="flex justify-between items-center gap-xs">
+              <div class="flex gap-xxs">
+                <span class="badge badge-sky">{{ exam.subjectName }}</span>
+                <span class="badge badge-grey">{{ exam.paperSize }}</span>
+              </div>
+              <button type="button" class="btn btn-ghost btn-icon button-s1" aria-label="Bỏ lưu yêu thích" (click)="removeBookmark(exam.id)">
+                <ef-icon name="bookmark" [size]="16" />
+              </button>
+            </div>
+            <h3 class="h3-s1">
+              <a [routerLink]="['/student/exams', exam.id]">{{ exam.title }}</a>
+            </h3>
+            <div class="type-body-sm div-s4">{{ exam.gradeLevelName }} · {{ exam.durationMinutes }} phút</div>
+          </div>
+          <div class="flex justify-between items-center div-s5">
+            <span class="badge badge-emerald">{{ exam.questionCount }} câu</span>
+            <a [routerLink]="['/student/exams', exam.id]" class="btn btn-primary btn-xs">Ôn ngay →</a>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

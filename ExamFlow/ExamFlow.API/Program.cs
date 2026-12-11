@@ -25,9 +25,9 @@ builder.Services.AddControllers()
 
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("ExamFlowWebPolicy", policy =>
+    options.AddPolicy("AngularClient", policy =>
     {
-        policy.WithOrigins("https://localhost:7228", "http://localhost:5129")
+        policy.WithOrigins("http://localhost:4200")
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
@@ -49,7 +49,7 @@ var app = builder.Build();
 
 app.UseSwagger();
 app.UseSwaggerUI();
-app.UseCors("ExamFlowWebPolicy");
+app.UseCors("AngularClient");
 
 app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
 app.MapControllers();

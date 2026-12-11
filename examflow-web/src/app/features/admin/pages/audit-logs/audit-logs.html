@@ -1,0 +1,87 @@
+<div class="page-header">
+  <div>
+    <div class="type-eyebrow type-eyebrow--fuchsia">A-06 · UC53 · BR-18</div>
+    <h1 class="type-heading h1-s1">Nhật ký hoạt động (Audit Logs).</h1>
+  </div>
+</div>
+
+<div class="alert alert--sky">
+  <strong>BR-18 (Bất biến):</strong>
+  Nhật ký hoạt động chỉ được phép tra cứu (Read-only), không cho phép chỉnh sửa hoặc xóa bởi bất kỳ vai trò nào.
+</div>
+
+<div class="card">
+  <div class="flex gap-xs flex-wrap items-center div-s1">
+    <input type="text" class="text-input input-s1" placeholder="Tìm người thực hiện, đối tượng, IP..." [ngModel]="query()" (ngModelChange)="query.set($event)" />
+    <select class="select-input select-s1" [ngModel]="actionFilter()" (ngModelChange)="actionFilter.set($event)" aria-label="Lọc theo hành động">
+      <option value="">Mọi hành động</option>
+      @for (action of actionOptions(); track action) {
+        <option [value]="action">{{ action }}</option>
+      }
+    </select>
+    @if (query().trim() || actionFilter()) {
+      <button type="button" class="btn btn-secondary btn-xs" (click)="resetFilters()">Xóa bộ lọc</button>
+    }
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Thời gian</th>
+          <th>Người thực hiện</th>
+          <th>Hành động</th>
+          <th>Đối tượng</th>
+          <th>IP</th>
+          <th class="th-s1">Chi tiết</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (log of filteredLogs(); track log.id) {
+          <tr>
+            <td class="type-mono">{{ log.timestamp }}</td>
+            <td>{{ log.actorName }}</td>
+            <td>
+              <span class="badge badge-ink">{{ log.action }}</span>
+            </td>
+            <td class="type-mono">{{ log.target }}</td>
+            <td class="type-mono">{{ log.ip }}</td>
+            <td class="th-s1">
+              <button type="button" class="btn btn-secondary btn-xs" (click)="selectedLog.set(log)">Xem JSON</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="text-center type-body-sm td-s1">Không tìm thấy bản ghi nhật ký nào phù hợp.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (selectedLog(); as log) {
+  <div class="modal-backdrop" (click)="selectedLog.set(null)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Chi tiết thay đổi (details_json)</h3>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="selectedLog.set(null)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="type-body-sm">
+          <strong>{{ log.action }}</strong>
+          ·
+          <span class="type-mono">{{ log.target }}</span>
+          ·
+          {{ log.timestamp }}
+        </div>
+        <pre class="type-mono pre-s1">{{ formatDetails(log.details) }}</pre>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="selectedLog.set(null)">Đóng</button>
+      </div>
+    </div>
+  </div>
+}

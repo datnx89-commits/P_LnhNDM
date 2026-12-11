@@ -1,0 +1,42 @@
+<div class="page-header">
+  <div>
+    <div class="type-eyebrow type-eyebrow--sky">C-02 · UC11</div>
+    <h1 class="type-heading h1-s1">Trung tâm thông báo.</h1>
+  </div>
+  @if (unreadItems().length > 0) {
+    <button type="button" class="btn btn-secondary btn-sm" (click)="markAllRead()">Đánh dấu tất cả đã đọc</button>
+  }
+</div>
+
+<div class="flex justify-between items-center flex-wrap gap-sm">
+  <div class="tab-bar">
+    <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'ALL'" (click)="activeTab.set('ALL')">Tất cả ({{ items().length }})</button>
+    <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'UNREAD'" (click)="activeTab.set('UNREAD')">Chưa đọc ({{ unreadItems().length }})</button>
+  </div>
+</div>
+
+<div class="flex-col gap-sm">
+  @if (visibleItems().length === 0) {
+    <div class="card type-body-sm div-s1">Không có thông báo nào.</div>
+  } @else {
+    @for (n of visibleItems(); track n.id) {
+      <div class="card div-s2" [style.background]="n.isRead ? null : 'var(--color-sky-tint)'">
+        <div class="div-s3">
+          <div class="flex items-center gap-xs flex-wrap">
+            <span class="badge" [class]="n.isRead ? 'badge-grey' : 'badge-amber'">{{ n.type }}</span>
+            <span class="badge" [class]="n.isRead ? 'badge-grey' : 'badge-pink'">
+              {{ n.isRead ? 'Đã đọc' : 'Chưa đọc' }}
+            </span>
+            <span class="type-body-sm span-s1">{{ n.createdAt }}</span>
+          </div>
+          <div class="div-s4">{{ n.title }}</div>
+          <div class="type-body-sm">{{ n.message }}</div>
+        </div>
+
+        @if (!n.isRead) {
+          <button type="button" class="btn btn-ghost btn-xs" (click)="markRead(n.id)">Đánh dấu đã đọc</button>
+        }
+      </div>
+    }
+  }
+</div>
