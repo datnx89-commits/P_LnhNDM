@@ -6,22 +6,45 @@
   <button type="button" class="btn btn-primary btn-sm" (click)="openCreateModal()">+ Tạo tài khoản mới</button>
 </div>
 
+@if (loadError()) {
+  <div class="alert alert--rose flex justify-between items-center gap-sm" style="margin-bottom: 14px;">
+    <span>{{ loadError() }}</span>
+    <button type="button" class="btn btn-secondary btn-xs" (click)="loadUsers()">Thử lại</button>
+  </div>
+}
+
 <div class="card">
   <div class="flex gap-xs flex-wrap items-center div-s1">
-    <input type="text" class="text-input input-s1" placeholder="Tìm họ tên hoặc email..." [ngModel]="query()" (ngModelChange)="query.set($event)" />
-    <select class="select-input select-s1" [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)" aria-label="Lọc theo vai trò">
+    <input
+      type="text"
+      class="text-input input-s1"
+      placeholder="Tìm họ tên hoặc email..."
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+      (keyup.enter)="applyFilters()" />
+    <select
+      class="select-input select-s1"
+      [ngModel]="roleFilter()"
+      (ngModelChange)="roleFilter.set($event); applyFilters()"
+      aria-label="Lọc theo vai trò">
       <option value="">Mọi vai trò</option>
       <option value="LECTURER">Giảng viên</option>
       <option value="STUDENT">Sinh viên</option>
       <option value="ADMIN">Admin</option>
     </select>
-    <select class="select-input select-s1" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)" aria-label="Lọc theo trạng thái">
+    <select
+      class="select-input select-s1"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event); applyFilters()"
+      aria-label="Lọc theo trạng thái">
       <option value="">Mọi trạng thái</option>
       <option value="ACTIVE">Hoạt động</option>
       <option value="LOCKED">Đã khóa</option>
+      <option value="PENDING_EMAIL">Chờ xác thực</option>
     </select>
+    <button type="button" class="btn btn-secondary btn-xs" (click)="applyFilters()" [disabled]="loading()">Tìm kiếm</button>
     @if (hasActiveFilter()) {
-      <button type="button" class="btn btn-secondary btn-xs" (click)="resetFilters()">Xóa bộ lọc</button>
+      <button type="button" class="btn btn-ghost btn-xs" (click)="resetFilters()" [disabled]="loading()">Xóa bộ lọc</button>
     }
   </div>
 
@@ -37,41 +60,60 @@
         </tr>
       </thead>
       <tbody>
-        @for (user of filteredUsers(); track user.id) {
+        @if (loading()) {
           <tr>
-            <td>
-              <strong>{{ user.fullName }}</strong>
-              <div class="type-body-sm div-s2">{{ user.email }}</div>
-              @if (user.status === 'LOCKED' && user.lockReason) {
-                <div class="type-body-sm div-s3">Lý do khóa: {{ user.lockReason }}</div>
-              }
-            </td>
-            <td>
-              <span class="badge" [class]="roleBadgeClass(user.role)">{{ roleLabel(user.role) }}</span>
-            </td>
-            <td>
-              <span class="badge" [class]="user.status === 'ACTIVE' ? 'badge-emerald' : 'badge-rose'">
-                {{ user.status === 'ACTIVE' ? 'Hoạt động' : 'Đã khóa' }}
-              </span>
-            </td>
-            <td class="type-mono th-s1">v{{ user.tokenVersion }}</td>
-            <td class="th-s1">
-              <div class="flex gap-xxs div-s4">
-                <button type="button" class="btn btn-secondary btn-xs" (click)="openEditModal(user)">Sửa / Đổi quyền</button>
-                <button type="button" class="btn btn-xs" [class]="user.status === 'ACTIVE' ? 'btn-danger' : 'btn-secondary'" (click)="openLockModal(user)">
-                  {{ user.status === 'ACTIVE' ? 'Khóa' : 'Mở khóa' }}
-                </button>
-              </div>
-            </td>
+            <td colspan="5" class="text-center type-body-sm td-s1">Đang tải danh sách người dùng...</td>
           </tr>
-        } @empty {
-          <tr>
-            <td colspan="5" class="text-center type-body-sm td-s1">Không tìm thấy tài khoản phù hợp với bộ lọc hiện tại.</td>
-          </tr>
+        } @else {
+          @for (user of users(); track user.id) {
+            <tr>
+              <td>
+                <strong>{{ user.fullName }}</strong>
+                @if (isSelf(user)) {
+                  <span class="badge badge-sky" style="margin-left: 6px;">Bạn</span>
+                }
+                <div class="type-body-sm div-s2">{{ user.email }}</div>
+                @if (user.status === 'LOCKED' && user.lockReason) {
+                  <div class="type-body-sm div-s3">Lý do khóa: {{ user.lockReason }}</div>
+                }
+              </td>
+              <td>
+                <span class="badge" [class]="roleBadgeClass(user.role)">{{ roleLabel(user.role) }}</span>
+              </td>
+              <td>
+                <span class="badge" [class]="statusBadgeClass(user.status)">
+                  {{ statusLabel(user.status) }}
+                </span>
+              </td>
+              <td class="type-mono th-s1">v{{ user.tokenVersion }}</td>
+              <td class="th-s1">
+                <div class="flex gap-xxs div-s4">
+                  <button type="button" class="btn btn-secondary btn-xs" (click)="openEditModal(user)">Sửa / Đổi quyền</button>
+                  @if (user.status !== 'PENDING_EMAIL') {
+                    <button
+                      type="button"
+                      class="btn btn-xs"
+                      [class]="user.status === 'ACTIVE' ? 'btn-danger' : 'btn-secondary'"
+                      [disabled]="isSelf(user) && user.status === 'ACTIVE'"
+                      [title]="isSelf(user) ? 'Không thể tự khóa tài khoản của chính bạn' : ''"
+                      (click)="openLockModal(user)">
+                      {{ user.status === 'ACTIVE' ? 'Khóa' : 'Mở khóa' }}
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="text-center type-body-sm td-s1">Không tìm thấy tài khoản phù hợp với bộ lọc hiện tại.</td>
+            </tr>
+          }
         }
       </tbody>
     </table>
   </div>
+
+  <ef-admin-pagination [pagination]="pagination()" [disabled]="loading()" (pageChange)="loadUsers($event)" />
 </div>
 
 @if (createModalOpen()) {
@@ -79,7 +121,7 @@
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h3 class="modal-title">Tạo tài khoản mới (UC46)</h3>
-        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModals()">
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModals()" [disabled]="submitting()">
           <ef-icon name="close" [size]="16" />
         </button>
       </div>
@@ -97,8 +139,12 @@
             <input id="adm-create-email" type="email" name="email" class="text-input" placeholder="b.nguyen@examflow.edu.vn" [(ngModel)]="createForm.email" required />
           </div>
           <div class="form-field">
-            <label class="field-label" for="adm-create-pass">Mật khẩu mặc định</label>
-            <input id="adm-create-pass" type="password" name="password" class="text-input" [(ngModel)]="createForm.password" required />
+            <label class="field-label" for="adm-create-pass">Mật khẩu mặc định (≥ 8 ký tự, gồm chữ và số)</label>
+            <input id="adm-create-pass" type="password" name="password" class="text-input" placeholder="ExamFlow2026" [(ngModel)]="createForm.password" required />
+          </div>
+          <div class="form-field">
+            <label class="field-label" for="adm-create-phone">Số điện thoại (tùy chọn)</label>
+            <input id="adm-create-phone" type="text" name="phone" class="text-input" placeholder="0901234567" [(ngModel)]="createForm.phone" />
           </div>
           <div class="form-field">
             <label class="field-label" for="adm-create-role">Vai trò</label>
@@ -110,8 +156,10 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" (click)="closeModals()">Hủy</button>
-          <button type="submit" class="btn btn-primary">Tạo tài khoản</button>
+          <button type="button" class="btn btn-secondary" (click)="closeModals()" [disabled]="submitting()">Hủy</button>
+          <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+            {{ submitting() ? 'Đang tạo...' : 'Tạo tài khoản' }}
+          </button>
         </div>
       </form>
     </div>
@@ -123,7 +171,7 @@
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h3 class="modal-title">Chỉnh sửa &amp; Phân quyền (UC47)</h3>
-        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModals()">
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModals()" [disabled]="submitting()">
           <ef-icon name="close" [size]="16" />
         </button>
       </div>
@@ -138,17 +186,28 @@
             <input id="adm-edit-name" type="text" name="editFullName" class="text-input" [(ngModel)]="editForm.fullName" required />
           </div>
           <div class="form-field">
+            <label class="field-label" for="adm-edit-phone">Số điện thoại</label>
+            <input id="adm-edit-phone" type="text" name="editPhone" class="text-input" [(ngModel)]="editForm.phone" />
+          </div>
+          <div class="form-field">
             <label class="field-label" for="adm-edit-role">Vai trò (BR-03)</label>
-            <select id="adm-edit-role" name="editRole" class="select-input" [(ngModel)]="editForm.role">
+            <select id="adm-edit-role" name="editRole" class="select-input" [(ngModel)]="editForm.role" [disabled]="isSelf(target)">
               <option value="LECTURER">Giảng viên</option>
               <option value="STUDENT">Sinh viên</option>
               <option value="ADMIN">Quản trị viên</option>
             </select>
+            @if (isSelf(target)) {
+              <div class="type-body-sm" style="margin-top: 4px;">Không thể tự thay đổi vai trò Quản trị viên của chính bạn.</div>
+            } @else if (editForm.role !== target.role) {
+              <div class="alert alert--amber" style="margin-top: 6px;">Đổi vai trò sẽ tăng Token Version và thu hồi phiên đăng nhập hiện tại của tài khoản.</div>
+            }
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" (click)="closeModals()">Hủy</button>
-          <button type="submit" class="btn btn-primary">Lưu cập nhật</button>
+          <button type="button" class="btn btn-secondary" (click)="closeModals()" [disabled]="submitting()">Hủy</button>
+          <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+            {{ submitting() ? 'Đang lưu...' : 'Lưu cập nhật' }}
+          </button>
         </div>
       </form>
     </div>
@@ -162,7 +221,7 @@
         <h3 class="modal-title">
           {{ target.status === 'ACTIVE' ? 'Xác nhận khóa tài khoản (UC48)' : 'Xác nhận mở khóa tài khoản (UC48)' }}
         </h3>
-        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModals()">
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModals()" [disabled]="submitting()">
           <ef-icon name="close" [size]="16" />
         </button>
       </div>
@@ -173,7 +232,7 @@
               <span>
                 Khóa tài khoản
                 <strong>{{ target.fullName }}</strong>
-                ({{ target.email }}) sẽ thu hồi phiên đăng nhập hiện tại (tăng Token Ver. lên v{{ target.tokenVersion + 1 }}
+                ({{ target.email }}) sẽ thu hồi toàn bộ phiên đăng nhập hiện tại (tăng Token Ver. lên v{{ target.tokenVersion + 1 }}
                 theo BR-04) và ghi Audit Log.
               </span>
             } @else {
@@ -188,14 +247,23 @@
             <div class="alert alert--rose">{{ formError() }}</div>
           }
           <div class="form-field">
-            <label class="field-label" for="adm-lock-reason">Lý do {{ target.status === 'ACTIVE' ? 'khóa' : 'mở khóa' }} (bắt buộc ghi Audit Log)</label>
-            <textarea id="adm-lock-reason" name="lockReason" class="textarea-input" rows="3" placeholder="Nhập lý do xác nhận..." [(ngModel)]="lockReason" required></textarea>
+            <label class="field-label" for="adm-lock-reason">
+              Lý do {{ target.status === 'ACTIVE' ? 'khóa (bắt buộc)' : 'mở khóa (tùy chọn)' }}
+            </label>
+            <textarea
+              id="adm-lock-reason"
+              name="lockReason"
+              class="textarea-input"
+              rows="3"
+              placeholder="Nhập lý do xác nhận lưu vào Audit Log..."
+              [(ngModel)]="lockReason"
+              [required]="target.status === 'ACTIVE'"></textarea>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" (click)="closeModals()">Hủy</button>
-          <button type="submit" class="btn" [class]="target.status === 'ACTIVE' ? 'btn-danger' : 'btn-primary'">
-            {{ target.status === 'ACTIVE' ? 'Xác nhận khóa' : 'Xác nhận mở khóa' }}
+          <button type="button" class="btn btn-secondary" (click)="closeModals()" [disabled]="submitting()">Hủy</button>
+          <button type="submit" class="btn" [class]="target.status === 'ACTIVE' ? 'btn-danger' : 'btn-primary'" [disabled]="submitting()">
+            {{ submitting() ? 'Đang xử lý...' : (target.status === 'ACTIVE' ? 'Xác nhận khóa' : 'Xác nhận mở khóa') }}
           </button>
         </div>
       </form>

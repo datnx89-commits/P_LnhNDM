@@ -25,6 +25,15 @@ builder.Services.AddScoped<IVerificationTokenRepository, VerificationTokenReposi
 builder.Services.AddScoped<IUserOauthAccountRepository, UserOauthAccountRepository>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 
+// Dependency Injection: Repositories (TV5 - Admin & Catalog)
+builder.Services.AddScoped<IAdminUnitOfWork, AdminUnitOfWork>();
+builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+builder.Services.AddScoped<IAdminUserRepository, AdminUserRepository>();
+builder.Services.AddScoped<IAdminCategoryRepository, AdminCategoryRepository>();
+builder.Services.AddScoped<IAdminModerationRepository, AdminModerationRepository>();
+builder.Services.AddScoped<IAdminErrorReportRepository, AdminErrorReportRepository>();
+builder.Services.AddScoped<IAdminDashboardRepository, AdminDashboardRepository>();
+
 // Dependency Injection: Services (TV1)
 builder.Services.AddScoped<IPasswordHasherService, PasswordHasherService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
@@ -33,6 +42,15 @@ builder.Services.AddHttpClient<IGoogleTokenValidator, GoogleTokenValidator>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+
+// Dependency Injection: Services (TV5 - Admin & Catalog)
+builder.Services.AddScoped<ICatalogService, CatalogService>();
+builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+builder.Services.AddScoped<IAdminUserService, AdminUserService>();
+builder.Services.AddScoped<IAdminCategoryService, AdminCategoryService>();
+builder.Services.AddScoped<IAdminModerationService, AdminModerationService>();
+builder.Services.AddScoped<IAdminErrorReportService, AdminErrorReportService>();
+builder.Services.AddScoped<IAdminAuditLogService, AdminAuditLogService>();
 
 // Authentication (JWT Bearer + kiểm tra BR-04: tài khoản ACTIVE và khớp TokenVersion)
 string jwtKey = builder.Configuration["Jwt:Key"]

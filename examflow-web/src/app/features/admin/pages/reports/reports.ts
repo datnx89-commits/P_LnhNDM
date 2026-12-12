@@ -1,47 +1,115 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ToastService } from '@core/services/toast';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
-import { AdminReport, AdminReportStatus, INITIAL_ADMIN_REPORTS } from '../../models/admin.mock';
+import { AdminPaginationBar } from '../../components/admin-pagination/admin-pagination';
+import {
+  AdminErrorReport,
+  AdminPagination,
+  AdminReportStatus,
+  extractApiError,
+} from '../../models/admin.model';
+import { AdminApiService } from '../../services/admin-api';
 
 @Component({
   selector: 'ef-admin-reports',
   standalone: true,
-  imports: [FormsModule, RouterLink, EfIcon],
+  imports: [FormsModule, RouterLink, EfIcon, AdminPaginationBar],
   host: {
     '(document:keydown.escape)': 'closeModal()',
   },
   templateUrl: './reports.html',
   styleUrl: './reports.css',
 })
-export class AdminReportsPage {
+export class AdminReportsPage implements OnInit {
+  private readonly adminApi = inject(AdminApiService);
   private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly reports = signal<AdminReport[]>(INITIAL_ADMIN_REPORTS);
+  protected readonly reports = signal<AdminErrorReport[]>([]);
+  protected readonly pagination = signal<AdminPagination | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly loadError = signal('');
+  protected readonly submitting = signal(false);
+
   protected readonly query = signal('');
   protected readonly statusFilter = signal<'' | AdminReportStatus>('');
+  protected readonly categoryFilter = signal('');
+  protected readonly page = signal(1);
 
-  protected readonly activeReport = signal<AdminReport | null>(null);
+  protected readonly activeReport = signal<AdminErrorReport | null>(null);
   protected readonly formError = signal('');
   protected resolveForm = {
     status: 'RESOLVED' as Exclude<AdminReportStatus, 'PENDING'>,
-    note: '',
+    handlerNote: '',
   };
 
-  protected readonly filteredReports = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    const status = this.statusFilter();
-    return this.reports().filter((r) => {
-      const matchQuery =
-        !q ||
-        r.targetLabel.toLowerCase().includes(q) ||
-        r.description.toLowerCase().includes(q) ||
-        r.categoryLabel.toLowerCase().includes(q);
-      const matchStatus = !status || r.status === status;
-      return matchQuery && matchStatus;
-    });
-  });
+  ngOnInit(): void {
+    this.loadReports();
+  }
+
+  protected loadReports(targetPage = this.page()): void {
+    this.page.set(targetPage);
+    this.loading.set(true);
+    this.loadError.set('');
+
+    this.adminApi
+      .getErrorReports({
+        q: this.query().trim() || undefined,
+        status: this.statusFilter() || undefined,
+        category: this.categoryFilter() || undefined,
+        page: targetPage,
+        pageSize: 20,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.reports.set(res.items);
+          this.pagination.set(res.pagination);
+          this.loading.set(false);
+        },
+        error: (err) => {
+          this.loading.set(false);
+          this.loadError.set(extractApiError(err, 'Không thể tải danh sách báo cáo hệ thống.'));
+        },
+      });
+  }
+
+  protected applyFilters(): void {
+    this.loadReports(1);
+  }
+
+  protected resetFilters(): void {
+    this.query.set('');
+    this.statusFilter.set('');
+    this.categoryFilter.set('');
+    this.loadReports(1);
+  }
+
+  protected categoryLabel(category: string): string {
+    switch (category) {
+      case 'POLICY_VIOLATION':
+        return 'Vi phạm quy định';
+      case 'SYSTEM_BUG':
+        return 'Lỗi hệ thống';
+      case 'DISPLAY_ERROR':
+        return 'Lỗi hiển thị';
+      case 'MISSING_DATA':
+        return 'Thiếu dữ liệu';
+      case 'WRONG_ANSWER':
+        return 'Sai đáp án';
+      default:
+        return category;
+    }
+  }
+
+  protected categoryBadgeClass(category: string): string {
+    if (category === 'POLICY_VIOLATION') return 'badge-rose';
+    if (category === 'SYSTEM_BUG') return 'badge-sky';
+    return 'badge-amber';
+  }
 
   protected statusLabel(status: AdminReportStatus): string {
     if (status === 'RESOLVED') return 'Đã xử lý';
@@ -55,36 +123,54 @@ export class AdminReportsPage {
     return 'badge-amber';
   }
 
-  protected openResolveModal(report: AdminReport): void {
+  protected formatDateTime(iso: string): string {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('vi-VN');
+  }
+
+  protected openResolveModal(report: AdminErrorReport): void {
     this.formError.set('');
     this.resolveForm = {
       status: report.status === 'DISMISSED' ? 'DISMISSED' : 'RESOLVED',
-      note: report.resolutionNote ?? 'Đã kiểm tra và ẩn bài kiểm tra vi phạm.',
+      handlerNote: report.handlerNote ?? '',
     };
     this.activeReport.set(report);
   }
 
   protected closeModal(): void {
+    if (this.submitting()) return;
     this.activeReport.set(null);
     this.formError.set('');
   }
 
   protected submitResolution(): void {
     const report = this.activeReport();
-    const note = this.resolveForm.note.trim();
+    const handlerNote = this.resolveForm.handlerNote.trim();
     if (!report) return;
-    if (!note) {
+    if (!handlerNote) {
       this.formError.set('Vui lòng nhập ghi chú xử lý trước khi lưu.');
       return;
     }
-    this.reports.update((list) =>
-      list.map((item) =>
-        item.id === report.id
-          ? { ...item, status: this.resolveForm.status, resolutionNote: note }
-          : item,
-      ),
-    );
-    this.closeModal();
-    this.toast.show('Đã xử lý báo cáo & ghi Audit Log.', 'success');
+
+    this.submitting.set(true);
+    this.formError.set('');
+    this.adminApi
+      .resolveErrorReport(report.id, {
+        status: this.resolveForm.status,
+        handlerNote,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.submitting.set(false);
+          this.activeReport.set(null);
+          this.reports.update((list) => list.map((item) => (item.id === updated.id ? updated : item)));
+          this.toast.show('Đã xử lý báo cáo, gửi phản hồi & ghi Audit Log.', 'success');
+        },
+        error: (err) => {
+          this.submitting.set(false);
+          this.formError.set(extractApiError(err, 'Không thể lưu kết quả xử lý báo cáo.'));
+        },
+      });
   }
 }

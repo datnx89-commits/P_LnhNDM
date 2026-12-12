@@ -10,17 +10,59 @@
   Nhật ký hoạt động chỉ được phép tra cứu (Read-only), không cho phép chỉnh sửa hoặc xóa bởi bất kỳ vai trò nào.
 </div>
 
-<div class="card">
+@if (loadError()) {
+  <div class="alert alert--rose flex justify-between items-center gap-sm" style="margin-top: 12px;">
+    <span>{{ loadError() }}</span>
+    <button type="button" class="btn btn-secondary btn-xs" (click)="loadLogs()">Thử lại</button>
+  </div>
+}
+
+<div class="card" style="margin-top: 12px;">
   <div class="flex gap-xs flex-wrap items-center div-s1">
-    <input type="text" class="text-input input-s1" placeholder="Tìm người thực hiện, đối tượng, IP..." [ngModel]="query()" (ngModelChange)="query.set($event)" />
-    <select class="select-input select-s1" [ngModel]="actionFilter()" (ngModelChange)="actionFilter.set($event)" aria-label="Lọc theo hành động">
+    <input
+      type="text"
+      class="text-input input-s1"
+      placeholder="Tìm người thực hiện, đối tượng, IP..."
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+      (keyup.enter)="applyFilters()" />
+    <select
+      class="select-input select-s1"
+      [ngModel]="actionFilter()"
+      (ngModelChange)="actionFilter.set($event); applyFilters()"
+      aria-label="Lọc theo hành động">
       <option value="">Mọi hành động</option>
       @for (action of actionOptions(); track action) {
         <option [value]="action">{{ action }}</option>
       }
     </select>
-    @if (query().trim() || actionFilter()) {
-      <button type="button" class="btn btn-secondary btn-xs" (click)="resetFilters()">Xóa bộ lọc</button>
+    <select
+      class="select-input select-s1"
+      [ngModel]="targetTypeFilter()"
+      (ngModelChange)="targetTypeFilter.set($event); applyFilters()"
+      aria-label="Lọc theo loại đối tượng">
+      <option value="">Mọi đối tượng</option>
+      @for (t of targetTypeOptions(); track t) {
+        <option [value]="t">{{ t }}</option>
+      }
+    </select>
+    <input
+      type="date"
+      class="text-input"
+      style="max-width: 150px;"
+      aria-label="Từ ngày"
+      [ngModel]="fromDate()"
+      (ngModelChange)="fromDate.set($event); applyFilters()" />
+    <input
+      type="date"
+      class="text-input"
+      style="max-width: 150px;"
+      aria-label="Đến ngày"
+      [ngModel]="toDate()"
+      (ngModelChange)="toDate.set($event); applyFilters()" />
+    <button type="button" class="btn btn-secondary btn-xs" (click)="applyFilters()" [disabled]="loading()">Tìm kiếm</button>
+    @if (hasFilters()) {
+      <button type="button" class="btn btn-ghost btn-xs" (click)="resetFilters()" [disabled]="loading()">Xóa bộ lọc</button>
     }
   </div>
 
@@ -37,27 +79,35 @@
         </tr>
       </thead>
       <tbody>
-        @for (log of filteredLogs(); track log.id) {
+        @if (loading()) {
           <tr>
-            <td class="type-mono">{{ log.timestamp }}</td>
-            <td>{{ log.actorName }}</td>
-            <td>
-              <span class="badge badge-ink">{{ log.action }}</span>
-            </td>
-            <td class="type-mono">{{ log.target }}</td>
-            <td class="type-mono">{{ log.ip }}</td>
-            <td class="th-s1">
-              <button type="button" class="btn btn-secondary btn-xs" (click)="selectedLog.set(log)">Xem JSON</button>
-            </td>
+            <td colspan="6" class="text-center type-body-sm td-s1">Đang tải nhật ký hoạt động...</td>
           </tr>
-        } @empty {
-          <tr>
-            <td colspan="6" class="text-center type-body-sm td-s1">Không tìm thấy bản ghi nhật ký nào phù hợp.</td>
-          </tr>
+        } @else {
+          @for (log of logs(); track log.id) {
+            <tr>
+              <td class="type-mono">{{ formatDateTime(log.createdAt) }}</td>
+              <td>{{ log.actorName }}</td>
+              <td>
+                <span class="badge badge-ink">{{ log.action }}</span>
+              </td>
+              <td class="type-mono">{{ log.targetType }} #{{ log.targetId }}</td>
+              <td class="type-mono">{{ log.ipAddress || '—' }}</td>
+              <td class="th-s1">
+                <button type="button" class="btn btn-secondary btn-xs" (click)="selectedLog.set(log)">Xem JSON</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="text-center type-body-sm td-s1">Không tìm thấy bản ghi nhật ký nào phù hợp.</td>
+            </tr>
+          }
         }
       </tbody>
     </table>
   </div>
+
+  <ef-admin-pagination [pagination]="pagination()" [disabled]="loading()" (pageChange)="loadLogs($event)" />
 </div>
 
 @if (selectedLog(); as log) {
@@ -73,11 +123,11 @@
         <div class="type-body-sm">
           <strong>{{ log.action }}</strong>
           ·
-          <span class="type-mono">{{ log.target }}</span>
+          <span class="type-mono">{{ log.targetType }} #{{ log.targetId }}</span>
           ·
-          {{ log.timestamp }}
+          {{ formatDateTime(log.createdAt) }}
         </div>
-        <pre class="type-mono pre-s1">{{ formatDetails(log.details) }}</pre>
+        <pre class="type-mono pre-s1">{{ formatDetails(log.detailsJson) }}</pre>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" (click)="selectedLog.set(null)">Đóng</button>

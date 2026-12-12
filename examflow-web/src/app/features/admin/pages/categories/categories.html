@@ -8,10 +8,17 @@
 
 <div class="alert alert--sky">
   <strong>BR-17:</strong>
-  Không xóa cứng danh mục đã có thư mục hoặc bài kiểm tra gắn vào; chỉ chuyển sang trạng thái Ẩn.
+  Không xóa cứng danh mục đã có thư mục hoặc bài kiểm tra gắn vào; chỉ chuyển sang trạng thái Ẩn (nhãn lịch sử vẫn giữ nguyên, danh mục ẩn sẽ không xuất hiện trong bộ lọc hoặc tạo thư mục mới).
 </div>
 
-<div class="flex justify-between items-center flex-wrap gap-sm">
+@if (loadError()) {
+  <div class="alert alert--rose flex justify-between items-center gap-sm" style="margin-top: 12px;">
+    <span>{{ loadError() }}</span>
+    <button type="button" class="btn btn-secondary btn-xs" (click)="loadCategories()">Thử lại</button>
+  </div>
+}
+
+<div class="flex justify-between items-center flex-wrap gap-sm" style="margin-top: 12px;">
   <div class="tab-bar" role="tablist">
     <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'subjects'" (click)="activeTab.set('subjects')">Môn học ({{ subjects().length }})</button>
     <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'grades'" (click)="activeTab.set('grades')">Lớp / Khối lớp ({{ grades().length }})</button>
@@ -19,7 +26,9 @@
   <input type="text" class="text-input input-s1" placeholder="Tìm danh mục..." [ngModel]="query()" (ngModelChange)="query.set($event)" />
 </div>
 
-@if (activeTab() === 'subjects') {
+@if (loading()) {
+  <div class="card type-body-sm" style="padding: 24px;">Đang tải danh mục chuẩn...</div>
+} @else if (activeTab() === 'subjects') {
   <div class="card">
     <div class="table-wrap">
       <table class="data-table">
@@ -35,7 +44,7 @@
         <tbody>
           @for (s of filteredSubjects(); track s.id) {
             <tr>
-              <td class="type-mono">{{ s.code }}</td>
+              <td class="type-mono">{{ s.code || '—' }}</td>
               <td>
                 <strong>{{ s.name }}</strong>
               </td>
@@ -47,8 +56,8 @@
               </td>
               <td class="th-s1">
                 <div class="flex gap-xxs div-s1">
-                  <button type="button" class="btn btn-secondary btn-xs" (click)="openEditSubject(s)">Sửa</button>
-                  <button type="button" class="btn btn-secondary btn-xs" (click)="toggleSubjectVisibility(s)">
+                  <button type="button" class="btn btn-secondary btn-xs" [disabled]="submitting()" (click)="openEditSubject(s)">Sửa</button>
+                  <button type="button" class="btn btn-secondary btn-xs" [disabled]="submitting()" (click)="toggleSubjectVisibility(s)">
                     {{ s.isHidden ? 'Hiện danh mục' : 'Ẩn danh mục' }}
                   </button>
                 </div>
@@ -71,7 +80,7 @@
           <tr>
             <th class="th-s1">Thứ tự</th>
             <th>Tên Lớp / Khối</th>
-            <th>Mã</th>
+            <th class="th-s1">Thư mục gắn</th>
             <th>Trạng thái</th>
             <th class="th-s1">Thao tác</th>
           </tr>
@@ -83,7 +92,7 @@
               <td>
                 <strong>{{ g.name }}</strong>
               </td>
-              <td class="type-mono">{{ g.code }}</td>
+              <td class="type-mono th-s1">{{ g.folderCount }}</td>
               <td>
                 <span class="badge" [class]="g.isHidden ? 'badge-grey' : 'badge-emerald'">
                   {{ g.isHidden ? 'Đang ẩn' : 'Hiển thị' }}
@@ -91,8 +100,8 @@
               </td>
               <td class="th-s1">
                 <div class="flex gap-xxs div-s1">
-                  <button type="button" class="btn btn-secondary btn-xs" (click)="openEditGrade(g)">Sửa</button>
-                  <button type="button" class="btn btn-secondary btn-xs" (click)="toggleGradeVisibility(g)">
+                  <button type="button" class="btn btn-secondary btn-xs" [disabled]="submitting()" (click)="openEditGrade(g)">Sửa</button>
+                  <button type="button" class="btn btn-secondary btn-xs" [disabled]="submitting()" (click)="toggleGradeVisibility(g)">
                     {{ g.isHidden ? 'Hiện danh mục' : 'Ẩn danh mục' }}
                   </button>
                 </div>
@@ -116,7 +125,7 @@
         <h3 class="modal-title">
           {{ editingId() ? 'Cập nhật danh mục chuẩn (UC49–50)' : 'Thêm danh mục chuẩn (UC49–50)' }}
         </h3>
-        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModal()">
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModal()" [disabled]="submitting()">
           <ef-icon name="close" [size]="16" />
         </button>
       </div>
@@ -132,18 +141,27 @@
               <option value="GRADE">Lớp / Khối lớp chuẩn</option>
             </select>
           </div>
-          <div class="form-field">
-            <label class="field-label" for="adm-cat-code">Mã (tùy chọn)</label>
-            <input id="adm-cat-code" type="text" name="code" class="text-input" placeholder="VD: BIO10" [(ngModel)]="form.code" />
-          </div>
+          @if (form.categoryType === 'SUBJECT') {
+            <div class="form-field">
+              <label class="field-label" for="adm-cat-code">Mã môn (tùy chọn)</label>
+              <input id="adm-cat-code" type="text" name="code" class="text-input" placeholder="VD: BIO10" [(ngModel)]="form.code" />
+            </div>
+          } @else {
+            <div class="form-field">
+              <label class="field-label" for="adm-cat-order">Thứ tự hiển thị</label>
+              <input id="adm-cat-order" type="number" min="0" name="sortOrder" class="text-input" [(ngModel)]="form.sortOrder" required />
+            </div>
+          }
           <div class="form-field">
             <label class="field-label" for="adm-cat-name">Tên danh mục</label>
             <input id="adm-cat-name" type="text" name="name" class="text-input" placeholder="VD: Sinh học" [(ngModel)]="form.name" required />
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" (click)="closeModal()">Hủy</button>
-          <button type="submit" class="btn btn-primary">Lưu danh mục</button>
+          <button type="button" class="btn btn-secondary" (click)="closeModal()" [disabled]="submitting()">Hủy</button>
+          <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+            {{ submitting() ? 'Đang lưu...' : 'Lưu danh mục' }}
+          </button>
         </div>
       </form>
     </div>
