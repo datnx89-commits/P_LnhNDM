@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -8,10 +9,11 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import { filter, map, startWith } from 'rxjs';
+import { filter, finalize, map, startWith } from 'rxjs';
 import { UserRole } from '@core/models/session.model';
 import { SessionService } from '@core/services/session';
 import { ToastService } from '@core/services/toast';
+import { environment } from '@env/environment';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
 
 @Component({
@@ -23,6 +25,7 @@ import { EfIcon } from '@shared/components/ef-icon/ef-icon';
 })
 export class AppShellLayout {
   protected readonly session = inject(SessionService);
+  private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
@@ -98,6 +101,13 @@ export class AppShellLayout {
 
   protected logout(): void {
     this.userMenuOpen.set(false);
+    this.http
+      .post(`${environment.apiBaseUrl}/auth/logout`, {}, { withCredentials: true })
+      .pipe(finalize(() => this.finishLogout()))
+      .subscribe({ error: () => undefined });
+  }
+
+  private finishLogout(): void {
     this.session.logout();
     this.toast.show('Đã đăng xuất khỏi ExamFlow.', 'info');
     this.router.navigateByUrl('/auth/login');

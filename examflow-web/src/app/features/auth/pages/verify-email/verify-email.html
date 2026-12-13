@@ -24,7 +24,13 @@
     </form>
 
     <div class="flex justify-between items-center type-body-sm">
-      <button type="button" class="btn btn-ghost btn-xs" (click)="resendOtp()">Gửi lại mã OTP</button>
+      <button type="button" class="btn btn-ghost btn-xs" [disabled]="cooldown() > 0 || resending()" (click)="resendOtp()">
+        @if (cooldown() > 0) {
+          Gửi lại sau {{ cooldown() }}s
+        } @else {
+          Gửi lại mã OTP
+        }
+      </button>
       <a routerLink="/auth/login">← Quay lại đăng nhập</a>
     </div>
   </div>

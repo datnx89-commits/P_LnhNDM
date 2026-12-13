@@ -1,9 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { ApiProblemDetails } from '@core/models/session.model';
 import { SessionService } from '@core/services/session';
 import { ToastService } from '@core/services/toast';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
+import { AccountApiService } from '../../services/account-api';
 
 @Component({
   selector: 'ef-profile-page',
@@ -12,21 +16,25 @@ import { EfIcon } from '@shared/components/ef-icon/ef-icon';
   templateUrl: './profile.html',
   styleUrl: './profile.css',
 })
-export class ProfilePage {
+export class ProfilePage implements OnInit {
+  private readonly accountApi = inject(AccountApiService);
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly activeTab = signal<'info' | 'security'>('info');
-  protected readonly fullName = signal(this.session.user()?.fullName ?? 'TS. Nguyễn Minh Tuấn');
-  protected readonly phone = signal('0912 345 678');
-  protected readonly avatarUrl = signal('');
-  protected readonly email = computed(
-    () => this.session.user()?.email ?? 'tuan.nguyen@examflow.edu.vn',
-  );
-  protected readonly googleEmail = computed(() => {
-    const local = this.email().split('@')[0] || 'tuan.nguyen';
-    return `${local}@gmail.com`;
-  });
+  protected readonly loading = signal(false);
+  protected readonly saving = signal(false);
+
+  protected readonly fullName = signal(this.session.user()?.fullName ?? '');
+  protected readonly phone = signal(this.session.user()?.phone ?? '');
+  protected readonly avatarUrl = signal(this.session.user()?.avatarUrl ?? '');
+  protected readonly email = signal(this.session.user()?.email ?? '');
+  protected readonly status = signal(this.session.user()?.status ?? 'ACTIVE');
+  protected readonly hasPassword = signal(true);
+  protected readonly googleEmail = signal<string | null>(null);
+  protected readonly createdAt = signal('');
+  protected readonly updatedAt = signal('');
 
   protected readonly oldPassword = signal('');
   protected readonly newPassword = signal('');
@@ -34,7 +42,7 @@ export class ProfilePage {
   protected readonly passwordError = signal('');
 
   protected readonly backUrl = computed(() =>
-    this.session.isLoggedIn() ? this.session.workspaceUrl() : '/lecturer/repository',
+    this.session.isLoggedIn() ? this.session.workspaceUrl() : '/auth/login',
   );
 
   protected readonly roleLabel = computed(() => {
@@ -53,21 +61,69 @@ export class ProfilePage {
     if (parts.length >= 2) {
       return `${parts[parts.length - 2][0]}${parts[parts.length - 1][0]}`.toUpperCase();
     }
-    return parts.length === 1 ? parts[0][0].toUpperCase() : 'MT';
+    return parts.length === 1 ? parts[0][0].toUpperCase() : 'EF';
   });
+
+  ngOnInit(): void {
+    this.loading.set(true);
+    this.accountApi
+      .getProfile()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (profile) => {
+          this.loading.set(false);
+          this.fullName.set(profile.fullName);
+          this.phone.set(profile.phone ?? '');
+          this.avatarUrl.set(profile.avatarUrl ?? '');
+          this.email.set(profile.email);
+          this.status.set(profile.status);
+          this.hasPassword.set(profile.hasPassword);
+          this.googleEmail.set(profile.googleEmail);
+          this.createdAt.set(this.formatDate(profile.createdAt));
+          this.updatedAt.set(this.formatDate(profile.updatedAt));
+        },
+        error: () => {
+          this.loading.set(false);
+        },
+      });
+  }
 
   protected saveProfile(): void {
     const trimmed = this.fullName().trim();
-    if (!trimmed) {
-      this.toast.show('Họ và tên không được để trống.', 'warning');
+    if (trimmed.length < 2) {
+      this.toast.show('Họ và tên cần có tối thiểu 2 ký tự.', 'warning');
       return;
     }
 
-    const current = this.session.user();
-    if (current) {
-      this.session.setUser({ ...current, fullName: trimmed });
-    }
-    this.toast.show('Đã lưu thay đổi hồ sơ cá nhân.', 'success');
+    this.saving.set(true);
+    this.accountApi
+      .updateProfile({
+        fullName: trimmed,
+        phone: this.phone().trim() || null,
+        avatarUrl: this.avatarUrl().trim() || null,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (profile) => {
+          this.saving.set(false);
+          this.updatedAt.set(this.formatDate(profile.updatedAt));
+          const current = this.session.user();
+          if (current) {
+            this.session.setUser({
+              ...current,
+              fullName: profile.fullName,
+              phone: profile.phone,
+              avatarUrl: profile.avatarUrl,
+            });
+          }
+          this.toast.show('Đã lưu thay đổi hồ sơ cá nhân.', 'success');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.saving.set(false);
+          const problem = err.error as ApiProblemDetails | null;
+          this.toast.show(problem?.detail || 'Không thể cập nhật hồ sơ.', 'danger');
+        },
+      });
   }
 
   protected updatePassword(): void {
@@ -76,18 +132,42 @@ export class ProfilePage {
       this.passwordError.set('Vui lòng nhập mật khẩu hiện tại.');
       return;
     }
-    if (this.newPassword().length < 8) {
-      this.passwordError.set('Mật khẩu mới cần tối thiểu 8 ký tự.');
+    const nextPwd = this.newPassword();
+    if (nextPwd.length < 8 || !/[A-Z]/.test(nextPwd) || !/[a-z]/.test(nextPwd) || !/\d/.test(nextPwd)) {
+      this.passwordError.set('Mật khẩu mới cần tối thiểu 8 ký tự, gồm chữ hoa, chữ thường và chữ số.');
       return;
     }
-    if (this.newPassword() !== this.confirmPassword()) {
+    if (nextPwd !== this.confirmPassword()) {
       this.passwordError.set('Xác nhận mật khẩu mới không khớp.');
       return;
     }
 
-    this.oldPassword.set('');
-    this.newPassword.set('');
-    this.confirmPassword.set('');
-    this.toast.show('Đổi mật khẩu thành công!', 'success');
+    this.saving.set(true);
+    this.accountApi
+      .changePassword({
+        currentPassword: this.oldPassword(),
+        newPassword: nextPwd,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.saving.set(false);
+          this.oldPassword.set('');
+          this.newPassword.set('');
+          this.confirmPassword.set('');
+          this.toast.show(res.message, 'success');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.saving.set(false);
+          const problem = err.error as ApiProblemDetails | null;
+          this.passwordError.set(problem?.detail || 'Đổi mật khẩu thất bại.');
+        },
+      });
+  }
+
+  private formatDate(iso: string): string {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('vi-VN');
   }
 }
