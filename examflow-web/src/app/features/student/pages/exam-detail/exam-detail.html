@@ -135,7 +135,7 @@
                 <td>
                   <strong>{{ att.scorePercentage === null ? 'Chưa chấm' : att.correctCount + '/' + att.totalQuestions + ' (' + att.scorePercentage.toFixed(1) + '%)' }}</strong>
                 </td>
-                <td>{{ att.submittedAt || att.startedAt }}</td>
+                <td>{{ (att.submittedAt || att.startedAt) | date:'dd/MM/yyyy HH:mm' }}</td>
                 <td class="th-s1">
                   @if (att.status === 'SUBMITTED') { <a [routerLink]="['/student/attempts', att.attemptId]" class="btn btn-secondary btn-xs">Xem lại</a> }
                 </td>

@@ -51,7 +51,7 @@
                 <td>
                   <span class="badge badge-emerald">{{ attempt.scorePercentage === null ? '—' : attempt.scorePercentage.toFixed(1) + '%' }}</span>
                 </td>
-                <td>{{ attempt.submittedAt || attempt.startedAt }}</td>
+                <td>{{ (attempt.submittedAt || attempt.startedAt) | date:'dd/MM/yyyy HH:mm' }}</td>
                 <td class="th-s1">
                   @if (attempt.status === 'SUBMITTED') {
                     <a [routerLink]="['/student/attempts', attempt.attemptId]" class="btn btn-secondary btn-xs">Xem lại</a>

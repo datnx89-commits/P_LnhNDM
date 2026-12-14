@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -5,7 +6,7 @@ import { AttemptSummary, StudentApi } from '../../services/student-api';
 
 @Component({
   selector: 'ef-student-history', standalone: true,
-  imports: [RouterLink],
+  imports: [DatePipe, RouterLink],
   templateUrl: './history.html', styleUrl: './history.css',
 })
 export class StudentHistoryPage implements OnInit {

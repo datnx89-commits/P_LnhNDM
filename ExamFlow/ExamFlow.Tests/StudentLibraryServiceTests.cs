@@ -187,6 +187,23 @@ public sealed class StudentLibraryServiceTests
             Assert.Equal(new long[] { 3, 1 }, allPublic.Items.Select(x => x.Id).ToArray());
             Assert.False(allPublic.Items[0].IsBookmarked);
             Assert.True(allPublic.Items[1].IsBookmarked);
+            var meta = Assert.IsType<StudentLibraryMetaDto>(allPublic.Meta);
+            Assert.Equal(2, meta.Subjects.Count);
+            Assert.Equal(2, meta.GradeLevels.Count);
+
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO exam_questions
+                    (id, exam_id, question_order, question_type, content, explanation, created_at, updated_at)
+                VALUES (101, 1, 1, 'SINGLE_CHOICE', '1+1?', 'Bằng 2', '2026-01-01', '2026-01-01');
+                INSERT INTO question_options (id, question_id, option_order, option_label, content, is_correct)
+                VALUES (201, 101, 1, 'A', '2', 1);
+                """);
+            var detail = await library.GetExamAsync(10, 1, CancellationToken.None);
+            Assert.Single(detail.Questions);
+            var detailJson = System.Text.Json.JsonSerializer.Serialize(detail);
+            Assert.DoesNotContain("isCorrect", detailJson, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("explanation", detailJson, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("rawSourceText", detailJson, StringComparison.OrdinalIgnoreCase);
 
             var filtered = await library.GetExamsAsync(
                 10,
@@ -275,6 +292,18 @@ public sealed class StudentLibraryServiceTests
                     Description = "Test"
                 }, CancellationToken.None));
             Assert.Equal(400, badScope.StatusCode);
+
+            await reports.CreateAsync(11, new CreateStudentErrorReportDto
+            {
+                ReportScope = "VIOLATION_OR_SYSTEM",
+                Category = "OTHER",
+                Description = "Báo cáo của sinh viên khác"
+            }, CancellationToken.None);
+
+            var myReports = await reports.GetAsync(10, CancellationToken.None);
+            var reportItem = Assert.Single(myReports);
+            Assert.Equal(created.Id, reportItem.Id);
+            Assert.Equal("Đề công khai Toán", reportItem.ExamTitle);
         }
     }
 }

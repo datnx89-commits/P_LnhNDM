@@ -83,7 +83,7 @@ public sealed class StudentExamActionService(
             ValidateVersion(snapshot, questions);
             var answers = ValidateAnswers(snapshot.Order, questions, request.Answers);
             await repository.ReplaceAttemptAnswersAsync(attemptId,
-                BuildAnswerRows(attemptId, questions, answers, false), ct);
+                BuildAttemptAnswers(attemptId, questions, answers, false), ct);
             return true;
         }, cancellationToken);
 
@@ -106,11 +106,8 @@ public sealed class StudentExamActionService(
 
             var snapshot = ParseSnapshot(attempt.QuestionOrderSnapshot);
             if (attempt.Status == "SUBMITTED")
-            {
-                if (snapshot.KeyHash != keyHash || snapshot.PayloadHash != payloadHash)
-                    throw new AppException(409, "Lượt làm đã được nộp với yêu cầu khác.");
-                return await BuildResultAsync(attempt, ct);
-            }
+                return await ReplayOrThrowAsync(attempt, snapshot, keyHash, payloadHash,
+                    "Lượt làm đã được nộp với yêu cầu khác.", ct);
             if (attempt.Status != "IN_PROGRESS")
                 throw new AppException(409, "Lượt làm không còn ở trạng thái làm bài.");
 
@@ -120,33 +117,23 @@ public sealed class StudentExamActionService(
             var answers = ValidateAnswers(snapshot.Order, questions, request.Answers);
             var grade = exam.AnswerVisibility == "WITH_ANSWERS" && exam.HasAnswerKey;
             var now = DateTime.UtcNow;
-            var updatedSnapshot = snapshot with { KeyHash = keyHash, PayloadHash = payloadHash };
-            var snapshotJson = JsonSerializer.Serialize(updatedSnapshot);
+            var snapshotJson = JsonSerializer.Serialize(snapshot with { KeyHash = keyHash, PayloadHash = payloadHash });
             var correctCount = grade ? Score(questions, answers) : (int?)null;
-            var scorePercentage = correctCount is int count
-                ? Percentage(count, questions.Count) : (decimal?)null;
+            var scorePercentage = correctCount is int count ? Percentage(count, questions.Count) : (decimal?)null;
 
-            var marked = await repository.TryMarkAttemptSubmittedAsync(
-                attemptId, studentId, now, correctCount, scorePercentage, snapshotJson, ct);
-            if (!marked)
+            if (!await repository.TryMarkAttemptSubmittedAsync(
+                attemptId, studentId, now, correctCount, scorePercentage, snapshotJson, ct))
             {
                 var current = await repository.GetAttemptReadOnlyAsync(attemptId, ct)
                     ?? throw new AppException(404, "Lượt làm không tồn tại.");
-                var currentSnapshot = ParseSnapshot(current.QuestionOrderSnapshot);
-                if (current.Status == "SUBMITTED"
-                    && currentSnapshot.KeyHash == keyHash
-                    && currentSnapshot.PayloadHash == payloadHash)
-                    return await BuildResultAsync(current, ct);
-
-                throw new AppException(409, "Lượt làm vừa được nộp bởi yêu cầu khác.");
+                return await ReplayOrThrowAsync(current, ParseSnapshot(current.QuestionOrderSnapshot),
+                    keyHash, payloadHash, "Lượt làm vừa được nộp bởi yêu cầu khác.", ct);
             }
 
             await repository.ReplaceAttemptAnswersAsync(attemptId,
-                BuildAnswerRows(attemptId, questions, answers, grade), ct);
+                BuildAttemptAnswers(attemptId, questions, answers, grade), ct);
             await repository.IncrementOnlineAttemptCountAsync(attempt.ExamId, ct);
-
-            return BuildResult(attemptId, attempt.ExamId, "ONLINE", now,
-                snapshot.Order, questions, answers, grade);
+            return BuildResult(attemptId, attempt.ExamId, "ONLINE", now, snapshot.Order, questions, answers, grade);
         }, cancellationToken);
     }
 
@@ -178,12 +165,8 @@ public sealed class StudentExamActionService(
 
             var existing = await repository.FindOfflineAttemptByKeyAsync(studentId, examId, keyHash, ct);
             if (existing is not null)
-            {
-                var stored = ParseSnapshot(existing.QuestionOrderSnapshot);
-                if (stored.KeyHash != keyHash || stored.PayloadHash != payloadHash)
-                    throw new AppException(409, "Idempotency-Key đã được dùng với nội dung khác.");
-                return await BuildResultAsync(existing, ct);
-            }
+                return await ReplayOrThrowAsync(existing, ParseSnapshot(existing.QuestionOrderSnapshot),
+                    keyHash, payloadHash, "Idempotency-Key đã được dùng với nội dung khác.", ct);
 
             var exam = await RequirePublicExamAsync(examId, ct);
             RequireAnswersVisible(exam);
@@ -193,41 +176,11 @@ public sealed class StudentExamActionService(
 
             var order = questions.Select(q => q.Id).ToArray();
             var answers = ValidateAnswers(order, questions, request.Answers);
-            var correct = Score(questions, answers);
             var now = DateTime.UtcNow;
-            var snapshot = new AttemptSnapshot(
-                order,
-                questions.ToDictionary(q => q.Id, Fingerprint),
-                keyHash,
-                payloadHash);
-
-            var attempt = new ExamAttempt
-            {
-                StudentId = studentId,
-                ExamId = examId,
-                AttemptMode = "OFFLINE_CHECK",
-                Status = "SUBMITTED",
-                IsShuffled = false,
-                QuestionOrderSnapshot = JsonSerializer.Serialize(snapshot),
-                TotalQuestions = questions.Count,
-                CorrectCount = correct,
-                ScorePercentage = Percentage(correct, questions.Count),
-                StartedAt = now,
-                SubmittedAt = now,
-                AttemptAnswers = questions.Select(q => new AttemptAnswer
-                {
-                    QuestionId = q.Id,
-                    IsCorrect = IsCorrect(q, answers[q.Id]),
-                    AttemptAnswerOptions = answers[q.Id].Select(id => new AttemptAnswerOption
-                    {
-                        SelectedOptionId = id
-                    }).ToList()
-                }).ToList()
-            };
+            var attempt = CreateOfflineAttempt(studentId, examId, order, questions, answers, keyHash, payloadHash, now);
 
             await repository.AddAttemptAsync(attempt, ct);
-            return BuildResult(attempt.Id, examId, "OFFLINE_CHECK", now,
-                order, questions, answers, true);
+            return BuildResult(attempt.Id, examId, "OFFLINE_CHECK", now, order, questions, answers, true);
         }, cancellationToken);
     }
 
@@ -255,6 +208,58 @@ public sealed class StudentExamActionService(
         return bytes;
     }
 
+    private async Task<StudentSubmissionDto> ReplayOrThrowAsync(
+        ExamAttempt attempt, AttemptSnapshot snapshot, string keyHash, string payloadHash,
+        string conflictMessage, CancellationToken ct)
+    {
+        if (attempt.Status != "SUBMITTED" || snapshot.KeyHash != keyHash || snapshot.PayloadHash != payloadHash)
+            throw new AppException(409, conflictMessage);
+        return await BuildResultAsync(attempt, ct);
+    }
+
+    private static IEnumerable<AttemptAnswer> BuildAttemptAnswers(
+        long attemptId, IReadOnlyList<ExamQuestion> questions,
+        IReadOnlyDictionary<long, List<long>> answers, bool grade) =>
+        questions.Select(question =>
+        {
+            var selected = answers[question.Id];
+            return new AttemptAnswer
+            {
+                AttemptId = attemptId,
+                QuestionId = question.Id,
+                IsCorrect = grade ? IsCorrect(question, selected) : null,
+                AttemptAnswerOptions = selected.Select(id => new AttemptAnswerOption { SelectedOptionId = id }).ToList()
+            };
+        });
+
+    private static ExamAttempt CreateOfflineAttempt(
+        long studentId, long examId, long[] order, IReadOnlyList<ExamQuestion> questions,
+        IReadOnlyDictionary<long, List<long>> answers, string keyHash, string payloadHash, DateTime now)
+    {
+        var correct = Score(questions, answers);
+        var snapshot = new AttemptSnapshot(order, questions.ToDictionary(q => q.Id, Fingerprint), keyHash, payloadHash);
+        return new ExamAttempt
+        {
+            StudentId = studentId,
+            ExamId = examId,
+            AttemptMode = "OFFLINE_CHECK",
+            Status = "SUBMITTED",
+            IsShuffled = false,
+            QuestionOrderSnapshot = JsonSerializer.Serialize(snapshot),
+            TotalQuestions = questions.Count,
+            CorrectCount = correct,
+            ScorePercentage = Percentage(correct, questions.Count),
+            StartedAt = now,
+            SubmittedAt = now,
+            AttemptAnswers = questions.Select(q => new AttemptAnswer
+            {
+                QuestionId = q.Id,
+                IsCorrect = IsCorrect(q, answers[q.Id]),
+                AttemptAnswerOptions = answers[q.Id].Select(id => new AttemptAnswerOption { SelectedOptionId = id }).ToList()
+            }).ToList()
+        };
+    }
+
     private async Task<Exam> RequirePublicExamAsync(long examId, CancellationToken cancellationToken) =>
         await repository.GetPublicExamReadOnlyAsync(examId, cancellationToken)
         ?? throw new AppException(404, "Đề không còn khả dụng.");
@@ -272,28 +277,13 @@ public sealed class StudentExamActionService(
         return attempt;
     }
 
-    private static IEnumerable<AttemptAnswer> BuildAnswerRows(
-        long attemptId, IReadOnlyList<ExamQuestion> questions,
-        IReadOnlyDictionary<long, List<long>> answers, bool grade) =>
-        questions.Select(question => new AttemptAnswer
-        {
-            AttemptId = attemptId,
-            QuestionId = question.Id,
-            IsCorrect = grade ? IsCorrect(question, answers[question.Id]) : null,
-            AttemptAnswerOptions = answers[question.Id].Select(id => new AttemptAnswerOption
-            {
-                SelectedOptionId = id
-            }).ToList()
-        });
-
     private static StudentQuestionDto SafeQuestion(ExamQuestion q, int order) =>
         new(q.Id, order, q.QuestionType, q.Content,
             q.QuestionOptions.OrderBy(o => o.OptionOrder)
                 .Select(o => new StudentQuestionOptionDto(o.Id, o.OptionLabel, o.Content)).ToList());
 
     private static Dictionary<long, List<long>> ValidateAnswers(
-        IReadOnlyList<long> order,
-        IReadOnlyList<ExamQuestion> questions,
+        IReadOnlyList<long> order, IReadOnlyList<ExamQuestion> questions,
         IReadOnlyList<StudentAnswerInputDto> submitted)
     {
         if (submitted.Select(a => a.QuestionId).Distinct().Count() != submitted.Count)
@@ -327,8 +317,7 @@ public sealed class StudentExamActionService(
     }
 
     private static int Score(
-        IReadOnlyList<ExamQuestion> questions,
-        IReadOnlyDictionary<long, List<long>> answers) =>
+        IReadOnlyList<ExamQuestion> questions, IReadOnlyDictionary<long, List<long>> answers) =>
         questions.Count(q => IsCorrect(q, answers[q.Id]));
 
     private static decimal Percentage(int correct, int total) =>

@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
+using System.Threading.RateLimiting;
 using ExamFlow.API.Controllers;
 using ExamFlow.API.Middleware;
 using ExamFlow.Application.Common;
@@ -85,6 +86,7 @@ public sealed class StudentApiContractAndDiTests
 
     [Theory]
     [InlineData(400, "VALIDATION_ERROR")]
+    [InlineData(401, "UNAUTHORIZED")]
     [InlineData(403, "FORBIDDEN")]
     [InlineData(404, "NOT_FOUND")]
     [InlineData(409, "BR16_DUPLICATE_PENDING_REPORT")]
@@ -115,6 +117,43 @@ public sealed class StudentApiContractAndDiTests
         Assert.Equal(code, root.GetProperty("code").GetString());
         Assert.Equal("trace-123", root.GetProperty("traceId").GetString());
         Assert.Equal("/api/student/test", root.GetProperty("instance").GetString());
+    }
+
+    [Fact]
+    public async Task GlobalExceptionMiddlewareHandlesUnhandledExceptionAs500AndPdfLimiterRejectsSixthRequest()
+    {
+        var middleware = new GlobalExceptionMiddleware(
+            _ => throw new InvalidOperationException("Unexpected failure"),
+            NullLogger<GlobalExceptionMiddleware>.Instance);
+
+        var context = new DefaultHttpContext
+        {
+            TraceIdentifier = "trace-500",
+            Response = { Body = new MemoryStream() }
+        };
+        context.Request.Path = "/api/student/crash";
+
+        await middleware.InvokeAsync(context);
+        Assert.Equal(500, context.Response.StatusCode);
+        Assert.StartsWith("application/problem+json", context.Response.ContentType);
+
+        context.Response.Body.Position = 0;
+        using var json = await JsonDocument.ParseAsync(context.Response.Body);
+        Assert.Equal("INTERNAL_ERROR", json.RootElement.GetProperty("code").GetString());
+
+        using var limiter = new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        });
+        for (var i = 0; i < 5; i++)
+        {
+            using var lease = await limiter.AcquireAsync(1);
+            Assert.True(lease.IsAcquired);
+        }
+        using var sixth = await limiter.AcquireAsync(1);
+        Assert.False(sixth.IsAcquired);
     }
 
     [Fact]

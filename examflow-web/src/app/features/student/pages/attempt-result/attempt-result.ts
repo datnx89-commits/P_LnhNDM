@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -10,7 +11,7 @@ import {
 
 @Component({
   selector: 'ef-student-attempt-result', standalone: true,
-  imports: [FormsModule, RouterLink, EfIcon],
+  imports: [DatePipe, FormsModule, RouterLink, EfIcon],
   templateUrl: './attempt-result.html', styleUrl: './attempt-result.css',
 })
 export class StudentAttemptResultPage implements OnInit {
