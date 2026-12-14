@@ -1,7 +1,6 @@
 <div class="page-header">
   <div>
-    <div class="type-eyebrow type-eyebrow--fuchsia">A-05 · UC52 · BR-18</div>
-    <h1 class="type-heading h1-s1">Báo cáo vi phạm &amp; lỗi hệ thống.</h1>
+    <h1 class="type-heading h1-s1">Báo cáo vi phạm &amp; lỗi hệ thống</h1>
   </div>
 </div>
 
@@ -91,13 +90,16 @@
                   @if (report.examId) {
                     <a routerLink="/admin/public-exams" class="btn btn-secondary btn-xs">Kiểm tra đề</a>
                   }
-                  <button
-                    type="button"
-                    class="btn btn-xs"
-                    [class]="report.status === 'PENDING' ? 'btn-primary' : 'btn-secondary'"
-                    (click)="openResolveModal(report)">
-                    {{ report.status === 'PENDING' ? 'Xử lý' : 'Cập nhật' }}
-                  </button>
+                  @if (report.status === 'PENDING') {
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-xs"
+                      (click)="openResolveModal(report)">
+                      Xử lý
+                    </button>
+                  } @else {
+                    <span class="type-body-sm">Đã đóng</span>
+                  }
                 </div>
               </td>
             </tr>
@@ -118,7 +120,7 @@
   <div class="modal-backdrop" (click)="closeModal()">
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 class="modal-title">Xử lý báo cáo hệ thống (UC52)</h3>
+        <h3 class="modal-title">Xử lý báo cáo hệ thống</h3>
         <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModal()" [disabled]="submitting()">
           <ef-icon name="close" [size]="16" />
         </button>
