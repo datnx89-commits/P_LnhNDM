@@ -3,6 +3,7 @@ import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { ApiProblemDetails } from '@core/models/session.model';
 import { SessionService } from '@core/services/session';
 import { ToastService } from '@core/services/toast';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';

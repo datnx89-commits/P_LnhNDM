@@ -1,13 +1,11 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
 import { ToastService } from '@core/services/toast';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
-import {
-  AdminGradeLevel,
-  AdminSubject,
-  INITIAL_ADMIN_GRADES,
-  INITIAL_ADMIN_SUBJECTS,
-} from '../../models/admin.mock';
+import { AdminGradeLevel, AdminSubject, extractApiError } from '../../models/admin.model';
+import { AdminApiService } from '../../services/admin-api';
 
 type CategoryTab = 'subjects' | 'grades';
 type CategoryKind = 'SUBJECT' | 'GRADE';
@@ -22,13 +20,18 @@ type CategoryKind = 'SUBJECT' | 'GRADE';
   templateUrl: './categories.html',
   styleUrl: './categories.css',
 })
-export class AdminCategoriesPage {
+export class AdminCategoriesPage implements OnInit {
+  private readonly adminApi = inject(AdminApiService);
   private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly activeTab = signal<CategoryTab>('subjects');
   protected readonly query = signal('');
-  protected readonly subjects = signal<AdminSubject[]>(INITIAL_ADMIN_SUBJECTS);
-  protected readonly grades = signal<AdminGradeLevel[]>(INITIAL_ADMIN_GRADES);
+  protected readonly subjects = signal<AdminSubject[]>([]);
+  protected readonly grades = signal<AdminGradeLevel[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly loadError = signal('');
+  protected readonly submitting = signal(false);
 
   protected readonly modalOpen = signal(false);
   protected readonly editingId = signal<number | null>(null);
@@ -38,31 +41,58 @@ export class AdminCategoriesPage {
     categoryType: 'SUBJECT' as CategoryKind,
     code: '',
     name: '',
+    sortOrder: 1,
   };
 
   protected readonly filteredSubjects = computed(() => {
     const q = this.query().trim().toLowerCase();
     if (!q) return this.subjects();
     return this.subjects().filter(
-      (s) => s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q),
+      (s) => s.name.toLowerCase().includes(q) || (s.code ?? '').toLowerCase().includes(q),
     );
   });
 
   protected readonly filteredGrades = computed(() => {
     const q = this.query().trim().toLowerCase();
     if (!q) return this.grades();
-    return this.grades().filter(
-      (g) => g.name.toLowerCase().includes(q) || g.code.toLowerCase().includes(q),
-    );
+    return this.grades().filter((g) => g.name.toLowerCase().includes(q));
   });
+
+  ngOnInit(): void {
+    this.loadCategories();
+  }
+
+  protected loadCategories(): void {
+    this.loading.set(true);
+    this.loadError.set('');
+
+    forkJoin({
+      subjects: this.adminApi.getSubjects(),
+      grades: this.adminApi.getGradeLevels(),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ subjects, grades }) => {
+          this.subjects.set(subjects);
+          this.grades.set(grades);
+          this.loading.set(false);
+        },
+        error: (err) => {
+          this.loading.set(false);
+          this.loadError.set(extractApiError(err, 'Không thể tải danh mục môn học và lớp/khối.'));
+        },
+      });
+  }
 
   protected openAddModal(): void {
     this.editingId.set(null);
     this.formError.set('');
+    const nextOrder = Math.max(0, ...this.grades().map((g) => g.sortOrder)) + 1;
     this.form = {
       categoryType: this.activeTab() === 'subjects' ? 'SUBJECT' : 'GRADE',
       code: '',
       name: '',
+      sortOrder: nextOrder,
     };
     this.modalOpen.set(true);
   }
@@ -70,45 +100,80 @@ export class AdminCategoriesPage {
   protected openEditSubject(subject: AdminSubject): void {
     this.editingId.set(subject.id);
     this.formError.set('');
-    this.form = { categoryType: 'SUBJECT', code: subject.code, name: subject.name };
+    this.form = {
+      categoryType: 'SUBJECT',
+      code: subject.code ?? '',
+      name: subject.name,
+      sortOrder: 1,
+    };
     this.modalOpen.set(true);
   }
 
   protected openEditGrade(grade: AdminGradeLevel): void {
     this.editingId.set(grade.id);
     this.formError.set('');
-    this.form = { categoryType: 'GRADE', code: grade.code, name: grade.name };
+    this.form = {
+      categoryType: 'GRADE',
+      code: '',
+      name: grade.name,
+      sortOrder: grade.sortOrder,
+    };
     this.modalOpen.set(true);
   }
 
   protected closeModal(): void {
+    if (this.submitting()) return;
     this.modalOpen.set(false);
     this.editingId.set(null);
     this.formError.set('');
   }
 
   protected toggleSubjectVisibility(subject: AdminSubject): void {
-    this.subjects.update((list) =>
-      list.map((s) => (s.id === subject.id ? { ...s, isHidden: !s.isHidden } : s)),
-    );
-    this.toast.show(
-      subject.isHidden
-        ? `Đã hiện môn học "${subject.name}" (BR-17).`
-        : `Đã ẩn môn học "${subject.name}" (BR-17).`,
-      'info',
-    );
+    const nextHidden = !subject.isHidden;
+    this.submitting.set(true);
+    this.adminApi
+      .updateSubject(subject.id, { isHidden: nextHidden })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.submitting.set(false);
+          this.subjects.update((list) => list.map((s) => (s.id === updated.id ? updated : s)));
+          this.toast.show(
+            updated.isHidden
+              ? `Đã ẩn môn học "${updated.name}" (BR-17).`
+              : `Đã hiện môn học "${updated.name}" (BR-17).`,
+            'info',
+          );
+        },
+        error: (err) => {
+          this.submitting.set(false);
+          this.toast.show(extractApiError(err, 'Không thể đổi trạng thái môn học.'), 'danger');
+        },
+      });
   }
 
   protected toggleGradeVisibility(grade: AdminGradeLevel): void {
-    this.grades.update((list) =>
-      list.map((g) => (g.id === grade.id ? { ...g, isHidden: !g.isHidden } : g)),
-    );
-    this.toast.show(
-      grade.isHidden
-        ? `Đã hiện lớp/khối "${grade.name}" (BR-17).`
-        : `Đã ẩn lớp/khối "${grade.name}" (BR-17).`,
-      'info',
-    );
+    const nextHidden = !grade.isHidden;
+    this.submitting.set(true);
+    this.adminApi
+      .updateGradeLevel(grade.id, { isHidden: nextHidden })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.submitting.set(false);
+          this.grades.update((list) => list.map((g) => (g.id === updated.id ? updated : g)));
+          this.toast.show(
+            updated.isHidden
+              ? `Đã ẩn lớp/khối "${updated.name}" (BR-17).`
+              : `Đã hiện lớp/khối "${updated.name}" (BR-17).`,
+            'info',
+          );
+        },
+        error: (err) => {
+          this.submitting.set(false);
+          this.toast.show(extractApiError(err, 'Không thể đổi trạng thái lớp/khối.'), 'danger');
+        },
+      });
   }
 
   protected submitCategory(): void {
@@ -117,44 +182,107 @@ export class AdminCategoriesPage {
       this.formError.set('Tên danh mục không được để trống.');
       return;
     }
-    const code = this.form.code.trim().toUpperCase() || this.generateCode(name);
+
     const editId = this.editingId();
+    this.submitting.set(true);
+    this.formError.set('');
 
     if (this.form.categoryType === 'SUBJECT') {
+      const trimmedCode = this.form.code.trim().toUpperCase();
       if (editId !== null) {
-        this.subjects.update((list) =>
-          list.map((s) => (s.id === editId ? { ...s, code, name } : s)),
-        );
-        this.toast.show(`Đã cập nhật môn học "${name}".`, 'success');
+        this.adminApi
+          .updateSubject(editId, {
+            name,
+            code: trimmedCode || null,
+            clearCode: !trimmedCode,
+          })
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (updated) => {
+              this.submitting.set(false);
+              this.modalOpen.set(false);
+              this.editingId.set(null);
+              this.subjects.update((list) => list.map((s) => (s.id === updated.id ? updated : s)));
+              this.toast.show(`Đã cập nhật môn học "${updated.name}" & ghi Audit Log.`, 'success');
+            },
+            error: (err) => {
+              this.submitting.set(false);
+              this.formError.set(extractApiError(err, 'Không thể cập nhật môn học.'));
+            },
+          });
       } else {
-        const nextId = Math.max(0, ...this.subjects().map((s) => s.id)) + 1;
-        this.subjects.update((list) => [
-          ...list,
-          { id: nextId, code, name, folderCount: 0, isHidden: false },
-        ]);
-        this.activeTab.set('subjects');
-        this.toast.show(`Đã thêm môn học "${name}".`, 'success');
+        this.adminApi
+          .createSubject({
+            name,
+            code: trimmedCode || null,
+          })
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (created) => {
+              this.submitting.set(false);
+              this.modalOpen.set(false);
+              this.subjects.update((list) =>
+                [...list, created].sort((a, b) => a.name.localeCompare(b.name)),
+              );
+              this.activeTab.set('subjects');
+              this.toast.show(`Đã thêm môn học "${created.name}" & ghi Audit Log.`, 'success');
+            },
+            error: (err) => {
+              this.submitting.set(false);
+              this.formError.set(extractApiError(err, 'Không thể thêm môn học.'));
+            },
+          });
       }
-    } else {
-      if (editId !== null) {
-        this.grades.update((list) => list.map((g) => (g.id === editId ? { ...g, code, name } : g)));
-        this.toast.show(`Đã cập nhật lớp/khối "${name}".`, 'success');
-      } else {
-        const nextId = Math.max(0, ...this.grades().map((g) => g.id)) + 1;
-        const nextOrder = Math.max(0, ...this.grades().map((g) => g.sortOrder)) + 1;
-        this.grades.update((list) => [
-          ...list,
-          { id: nextId, sortOrder: nextOrder, code, name, isHidden: false },
-        ]);
-        this.activeTab.set('grades');
-        this.toast.show(`Đã thêm lớp/khối "${name}".`, 'success');
-      }
+      return;
     }
-    this.closeModal();
-  }
 
-  private generateCode(name: string): string {
-    const clean = name.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-    return (clean.slice(0, 5) || 'CAT') + String(Date.now()).slice(-2);
+    const sortOrder = Number(this.form.sortOrder);
+    if (Number.isNaN(sortOrder) || sortOrder < 0) {
+      this.submitting.set(false);
+      this.formError.set('Thứ tự sắp xếp phải là số không âm.');
+      return;
+    }
+
+    if (editId !== null) {
+      this.adminApi
+        .updateGradeLevel(editId, { name, sortOrder })
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (updated) => {
+            this.submitting.set(false);
+            this.modalOpen.set(false);
+            this.editingId.set(null);
+            this.grades.update((list) =>
+              list
+                .map((g) => (g.id === updated.id ? updated : g))
+                .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id),
+            );
+            this.toast.show(`Đã cập nhật lớp/khối "${updated.name}" & ghi Audit Log.`, 'success');
+          },
+          error: (err) => {
+            this.submitting.set(false);
+            this.formError.set(extractApiError(err, 'Không thể cập nhật lớp/khối.'));
+          },
+        });
+    } else {
+      this.adminApi
+        .createGradeLevel({ name, sortOrder })
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (created) => {
+            this.submitting.set(false);
+            this.modalOpen.set(false);
+            this.grades.update((list) =>
+              [...list, created].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id),
+            );
+            this.activeTab.set('grades');
+            this.toast.show(`Đã thêm lớp/khối "${created.name}" & ghi Audit Log.`, 'success');
+          },
+          error: (err) => {
+            this.submitting.set(false);
+            this.formError.set(extractApiError(err, 'Không thể thêm lớp/khối.'));
+          },
+        });
+    }
   }
 }
