@@ -3,6 +3,7 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ApiProblemDetails } from '@core/models/session.model';
 import { ToastService } from '@core/services/toast';
 import { extractApiError } from '@shared/utils/http-error';
 import { AuthApiService } from '../../services/auth-api';
