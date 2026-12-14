@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ExamFlow.API.Controllers;
 
 [ApiController]
-[Route("api/student")]
+[Route("api/mock/student")]
 public sealed class MockStudentController : ControllerBase
 {
     [HttpGet("dashboard")]

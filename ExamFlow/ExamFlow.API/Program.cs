@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
+using System.Threading.RateLimiting;
 using ExamFlow.API.Middleware;
 using ExamFlow.Application.Interfaces.IRepositories;
 using ExamFlow.Application.Interfaces.IServices;
@@ -9,6 +11,7 @@ using ExamFlow.Infrastructure.Implement.Repositories;
 using ExamFlow.Infrastructure.Implement.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -34,6 +37,9 @@ builder.Services.AddHttpClient<IGoogleTokenValidator, GoogleTokenValidator>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+
+// Dependency Injection: Student (TV4)
+builder.Services.AddStudentServices();
 
 // Authentication (JWT Bearer + kiểm tra BR-04: tài khoản ACTIVE và khớp TokenVersion)
 string jwtKey = builder.Configuration["Jwt:Key"]
@@ -83,6 +89,20 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("StudentPdf", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? context.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
 
 builder.Services.AddCors(options =>
 {
@@ -106,11 +126,18 @@ builder.Services.AddControllers()
                 .FirstOrDefault(error => !string.IsNullOrWhiteSpace(error))
                 ?? "Dữ liệu đầu vào không hợp lệ.";
 
-            return new ContentResult
+            var problem = new ProblemDetails
             {
-                StatusCode = StatusCodes.Status400BadRequest,
-                ContentType = "text/plain; charset=utf-8",
-                Content = message
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Bad Request",
+                Detail = message,
+                Instance = context.HttpContext.Request.Path
+            };
+            problem.Extensions["code"] = "VALIDATION_ERROR";
+            problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+            return new BadRequestObjectResult(problem)
+            {
+                ContentTypes = { "application/problem+json" }
             };
         };
     });
@@ -142,6 +169,31 @@ builder.Services.AddSwaggerGen(options =>
 var app = builder.Build();
 
 app.UseMiddleware<GlobalExceptionMiddleware>();
+app.UseStatusCodePages(async statusContext =>
+{
+    var http = statusContext.HttpContext;
+    var status = http.Response.StatusCode;
+    if (status is not (401 or 403 or 404 or 429))
+        return;
+
+    var problem = new ProblemDetails
+    {
+        Status = status,
+        Title = status switch
+        {
+            401 => "Unauthorized",
+            403 => "Forbidden",
+            404 => "Not Found",
+            _ => "Too Many Requests"
+        },
+        Instance = http.Request.Path
+    };
+    problem.Extensions["code"] = $"HTTP_{status}";
+    problem.Extensions["traceId"] = http.TraceIdentifier;
+    http.Response.ContentType = "application/problem+json";
+    await http.Response.WriteAsync(JsonSerializer.Serialize(problem,
+        new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
+});
 
 if (app.Environment.IsDevelopment())
 {
@@ -150,6 +202,7 @@ if (app.Environment.IsDevelopment())
     app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
 }
 
+app.UseRouting();
 app.UseCors("AngularClient");
 if (!app.Environment.IsDevelopment())
 {
@@ -157,6 +210,7 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 
 app.Run();

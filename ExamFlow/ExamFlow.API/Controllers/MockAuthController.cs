@@ -8,7 +8,7 @@ namespace ExamFlow.API.Controllers;
 /// No accounts or tokens are persisted.
 /// </summary>
 [ApiController]
-[Route("api/auth")]
+[Route("api/mock/auth")]
 public sealed class MockAuthController : ControllerBase
 {
     [HttpPost("register")]

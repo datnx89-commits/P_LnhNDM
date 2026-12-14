@@ -1,0 +1,73 @@
+using ExamFlow.Application.Common;
+using ExamFlow.Application.DTOs.Student;
+using ExamFlow.Application.Interfaces.IRepositories;
+using ExamFlow.Application.Interfaces.IServices;
+using ExamFlow.Domain.Entities;
+
+namespace ExamFlow.Infrastructure.Implement.Services;
+
+public sealed class StudentErrorReportsService(IStudentErrorReportsRepository repository) : IStudentErrorReportsService
+{
+    public async Task<StudentErrorReportDto> CreateAsync(
+        long studentId, CreateStudentErrorReportDto request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Description)
+            || request.Description.Length > 4000
+            || string.IsNullOrWhiteSpace(request.Category)
+            || request.Category.Length > 30)
+            throw new AppException(400, "Nội dung hoặc loại báo cáo không hợp lệ.");
+
+        if (request.ReportScope == "EXAM_CONTENT")
+        {
+            if (request.ExamId is null || request.QuestionId is null)
+                throw new AppException(400, "Báo lỗi nội dung cần examId và questionId.");
+
+            var questionIsPublic = await repository.IsPublicQuestionAvailableAsync(
+                request.ExamId.Value, request.QuestionId.Value, cancellationToken);
+            if (!questionIsPublic)
+                throw new AppException(404, "Câu hỏi hoặc đề không còn khả dụng.");
+
+            var pending = await repository.HasPendingReportAsync(
+                studentId, request.ExamId.Value, request.QuestionId.Value, cancellationToken);
+            if (pending)
+                throw Duplicate();
+        }
+        else if (request.ReportScope == "VIOLATION_OR_SYSTEM")
+        {
+            if (request.QuestionId is not null)
+                throw new AppException(400, "Báo cáo hệ thống không dùng questionId.");
+            if (request.ExamId is long examId
+                && !await repository.IsPublicExamAvailableAsync(examId, cancellationToken))
+                throw new AppException(404, "Đề không còn khả dụng.");
+        }
+        else
+        {
+            throw new AppException(400, "ReportScope không được hỗ trợ.");
+        }
+
+        var now = DateTime.UtcNow;
+        var report = new ExamErrorReport
+        {
+            ReporterId = studentId,
+            ExamId = request.ExamId,
+            QuestionId = request.QuestionId,
+            ReportScope = request.ReportScope,
+            Category = request.Category.Trim(),
+            Description = request.Description.Trim(),
+            Status = "PENDING",
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+
+        if (!await repository.TryAddReportAsync(report, cancellationToken))
+            throw Duplicate();
+
+        return new StudentErrorReportDto(
+            report.Id, report.ExamId, report.QuestionId,
+            report.ReportScope, report.Category, report.Description,
+            report.Status, report.CreatedAt);
+    }
+
+    private static AppException Duplicate() =>
+        new(409, "Báo cáo đang chờ xử lý đã tồn tại.", code: "BR16_DUPLICATE_PENDING_REPORT");
+}

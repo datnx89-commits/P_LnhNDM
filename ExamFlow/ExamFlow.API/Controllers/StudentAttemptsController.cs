@@ -1,0 +1,42 @@
+using System.Security.Claims;
+using ExamFlow.Application.Common;
+using ExamFlow.Application.DTOs.Student;
+using ExamFlow.Application.Interfaces.IServices;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ExamFlow.API.Controllers;
+
+[ApiController]
+[Authorize(Roles = "STUDENT")]
+[Route("api/student/attempts")]
+public sealed class StudentAttemptsController(
+    IStudentInsightsService insights, IStudentExamActionService actions) : ControllerBase
+{
+    private long StudentId => long.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    [HttpGet]
+    public Task<PagedResultDto<StudentAttemptSummaryDto>> Get(
+        [FromQuery] long? subjectId, [FromQuery] string? mode,
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default) =>
+        insights.GetAttemptsAsync(StudentId, subjectId, mode, page, pageSize, cancellationToken);
+
+    [HttpGet("{attemptId:long}")]
+    public Task<StudentAttemptDetailDto> GetOne(long attemptId, CancellationToken cancellationToken) =>
+        insights.GetAttemptAsync(StudentId, attemptId, cancellationToken);
+
+    [HttpPost]
+    public async Task<ActionResult<StudentAttemptStartedDto>> Start(
+        [FromBody] StartStudentAttemptDto request, CancellationToken cancellationToken)
+    {
+        var result = await actions.StartAsync(StudentId, request, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, result);
+    }
+
+    [HttpPost("{attemptId:long}/submit")]
+    public Task<StudentSubmissionDto> Submit(
+        long attemptId, [FromHeader(Name = "Idempotency-Key")] string idempotencyKey,
+        [FromBody] SubmitStudentAttemptDto request, CancellationToken cancellationToken) =>
+        actions.SubmitAsync(StudentId, attemptId, idempotencyKey, request, cancellationToken);
+}
