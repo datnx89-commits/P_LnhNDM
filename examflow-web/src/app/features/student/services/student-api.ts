@@ -122,7 +122,11 @@ export interface ErrorReport {
   examTitle: string | null;
 }
 export const REPORT_CATEGORIES = [
-  'Sai đáp án', 'Lỗi hiển thị', 'Thiếu dữ kiện', 'Vi phạm quy định',
+  { value: 'WRONG_ANSWER', label: 'Sai đáp án' },
+  { value: 'DISPLAY_ERROR', label: 'Lỗi hiển thị' },
+  { value: 'MISSING_DATA', label: 'Thiếu dữ kiện' },
+  { value: 'POLICY_VIOLATION', label: 'Vi phạm quy định' },
+  { value: 'SYSTEM_BUG', label: 'Lỗi kỹ thuật hệ thống' },
 ] as const;
 export interface LibraryQuery {
   q?: string;

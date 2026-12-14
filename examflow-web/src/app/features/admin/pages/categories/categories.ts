@@ -140,8 +140,8 @@ export class AdminCategoriesPage implements OnInit {
           this.subjects.update((list) => list.map((s) => (s.id === updated.id ? updated : s)));
           this.toast.show(
             updated.isHidden
-              ? `Đã ẩn môn học "${updated.name}" (BR-17).`
-              : `Đã hiện môn học "${updated.name}" (BR-17).`,
+              ? `Đã ẩn môn học "${updated.name}".`
+              : `Đã hiện môn học "${updated.name}".`,
             'info',
           );
         },
@@ -164,8 +164,8 @@ export class AdminCategoriesPage implements OnInit {
           this.grades.update((list) => list.map((g) => (g.id === updated.id ? updated : g)));
           this.toast.show(
             updated.isHidden
-              ? `Đã ẩn lớp/khối "${updated.name}" (BR-17).`
-              : `Đã hiện lớp/khối "${updated.name}" (BR-17).`,
+              ? `Đã ẩn lớp/khối "${updated.name}".`
+              : `Đã hiện lớp/khối "${updated.name}".`,
             'info',
           );
         },

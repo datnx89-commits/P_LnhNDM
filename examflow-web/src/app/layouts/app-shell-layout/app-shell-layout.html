@@ -79,6 +79,9 @@
                 <ef-icon name="alert" />
                 <span>Báo cáo lỗi đề</span>
               </span>
+              @if (pendingReportCount() > 0) {
+                <span class="badge badge-amber">{{ pendingReportCount() }}</span>
+              }
             </a>
             <a routerLink="/lecturer/trash" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
               <span class="sidebar-item__left">

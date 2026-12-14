@@ -1,6 +1,6 @@
 <div class="page-header">
   <div>
-    <div class="type-eyebrow type-eyebrow--fuchsia">A-02 · UC45–UC48 · BR-04</div>
+    <div class="type-eyebrow type-eyebrow--fuchsia">QUẢN LÝ NGƯỜI DÙNG</div>
     <h1 class="type-heading h1-s1">Quản lý người dùng &amp; Phân quyền.</h1>
   </div>
   <button type="button" class="btn btn-primary btn-sm" (click)="openCreateModal()">+ Tạo tài khoản mới</button>
@@ -120,7 +120,7 @@
   <div class="modal-backdrop" (click)="closeModals()">
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 class="modal-title">Tạo tài khoản mới (UC46)</h3>
+        <h3 class="modal-title">Tạo tài khoản mới</h3>
         <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModals()" [disabled]="submitting()">
           <ef-icon name="close" [size]="16" />
         </button>
@@ -170,7 +170,7 @@
   <div class="modal-backdrop" (click)="closeModals()">
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 class="modal-title">Chỉnh sửa &amp; Phân quyền (UC47)</h3>
+        <h3 class="modal-title">Chỉnh sửa &amp; Phân quyền</h3>
         <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModals()" [disabled]="submitting()">
           <ef-icon name="close" [size]="16" />
         </button>
@@ -190,7 +190,7 @@
             <input id="adm-edit-phone" type="text" name="editPhone" class="text-input" [(ngModel)]="editForm.phone" />
           </div>
           <div class="form-field">
-            <label class="field-label" for="adm-edit-role">Vai trò (BR-03)</label>
+            <label class="field-label" for="adm-edit-role">Vai trò</label>
             <select id="adm-edit-role" name="editRole" class="select-input" [(ngModel)]="editForm.role" [disabled]="isSelf(target)">
               <option value="LECTURER">Giảng viên</option>
               <option value="STUDENT">Sinh viên</option>
@@ -219,7 +219,7 @@
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h3 class="modal-title">
-          {{ target.status === 'ACTIVE' ? 'Xác nhận khóa tài khoản (UC48)' : 'Xác nhận mở khóa tài khoản (UC48)' }}
+          {{ target.status === 'ACTIVE' ? 'Xác nhận khóa tài khoản' : 'Xác nhận mở khóa tài khoản' }}
         </h3>
         <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModals()" [disabled]="submitting()">
           <ef-icon name="close" [size]="16" />
@@ -233,7 +233,7 @@
                 Khóa tài khoản
                 <strong>{{ target.fullName }}</strong>
                 ({{ target.email }}) sẽ thu hồi toàn bộ phiên đăng nhập hiện tại (tăng Token Ver. lên v{{ target.tokenVersion + 1 }}
-                theo BR-04) và ghi Audit Log.
+                ) và ghi nhật ký hệ thống.
               </span>
             } @else {
               <span>

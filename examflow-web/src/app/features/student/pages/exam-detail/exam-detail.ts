@@ -26,8 +26,17 @@ export class StudentExamDetailPage implements OnInit {
   protected selectedPaperSize = 'A4';
   protected shufflePdf = false;
   protected shuffleOnline = false;
-  protected reportCategory: string = REPORT_CATEGORIES[0];
+  protected reportCategory: string = REPORT_CATEGORIES[0].value;
+  protected reportQuestionId = 0;
   protected reportDescription = '';
+
+  protected isContentReport(): boolean {
+    return (
+      this.reportCategory === 'WRONG_ANSWER'
+      || this.reportCategory === 'DISPLAY_ERROR'
+      || this.reportCategory === 'MISSING_DATA'
+    );
+  }
 
   ngOnInit(): void { void this.load(); }
   protected async load(): Promise<void> {
@@ -44,6 +53,7 @@ export class StudentExamDetailPage implements OnInit {
       ]);
       this.detail.set(detail);
       this.selectedPaperSize = detail.exam.defaultPaperSize;
+      this.reportQuestionId = detail.questions[0]?.id ?? 0;
       this.examAttempts.set(attempts.items.filter(item => item.examId === id));
     } catch { this.error.set('Không tìm thấy đề hoặc không thể tải dữ liệu.'); }
   }
@@ -80,13 +90,29 @@ export class StudentExamDetailPage implements OnInit {
       return;
     }
     try {
-      await firstValueFrom(this.api.report({
-        reportScope: 'VIOLATION_OR_SYSTEM', examId: id,
-        category: this.reportCategory, description,
-      }));
+      const sendToLecturer = this.isContentReport() && this.reportQuestionId > 0;
+      await firstValueFrom(this.api.report(
+        sendToLecturer
+          ? {
+              reportScope: 'EXAM_CONTENT',
+              examId: id,
+              questionId: this.reportQuestionId,
+              category: this.reportCategory,
+              description,
+            }
+          : {
+              reportScope: 'VIOLATION_OR_SYSTEM',
+              examId: id,
+              category: this.reportCategory,
+              description,
+            },
+      ));
       this.reportDescription = '';
       this.reportModalOpen.set(false);
-      this.toast.show('Đã gửi báo cáo lỗi.', 'success');
+      this.toast.show(
+        sendToLecturer ? 'Đã gửi báo cáo lỗi nội dung tới Giảng viên.' : 'Đã gửi báo cáo vi phạm/hệ thống tới Admin.',
+        'success',
+      );
     } catch { this.toast.show('Không gửi được báo cáo lỗi.', 'warning'); }
   }
 }

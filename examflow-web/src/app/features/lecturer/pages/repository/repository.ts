@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -18,7 +19,7 @@ import { LecturerWorkspaceApiService } from '../../services/lecturer-workspace-a
 @Component({
   selector: 'ef-lecturer-repository',
   standalone: true,
-  imports: [RouterLink, FormsModule, EfIcon],
+  imports: [DatePipe, RouterLink, FormsModule, EfIcon],
   templateUrl: './repository.html',
   styleUrl: './repository.css',
 })
@@ -34,6 +35,7 @@ export class LecturerRepositoryPage implements OnInit {
   protected readonly gradeLevels = signal<GradeLevelOption[]>([]);
 
   protected readonly activeFolderId = signal<number | null>(null);
+  protected readonly collapsedFolderIds = signal<Set<number>>(new Set());
   protected readonly searchQuery = signal('');
   protected readonly visibilityFilter = signal<'' | VisibilityMode>('');
 
@@ -42,6 +44,7 @@ export class LecturerRepositoryPage implements OnInit {
   protected readonly newFolderSubjectId = signal('');
   protected readonly newFolderGradeId = signal('');
   protected readonly newFolderName = signal('');
+  protected readonly newFolderSortOrder = signal(0);
 
   protected readonly publishTarget = signal<LecturerExamSummary | null>(null);
   protected readonly publishVisibility = signal<VisibilityMode>('PUBLIC');
@@ -52,21 +55,105 @@ export class LecturerRepositoryPage implements OnInit {
 
   protected readonly folderActionTarget = signal<FolderNode | null>(null);
   protected readonly folderRenameText = signal('');
+  protected readonly folderEditSortOrder = signal(0);
+  protected readonly folderEditSubjectId = signal('');
+  protected readonly folderEditGradeId = signal('');
+  protected readonly folderEditParentId = signal('');
 
   protected readonly confirmDeleteExamTarget = signal<LecturerExamSummary | null>(null);
   protected readonly confirmDeleteFolderTarget = signal<FolderNode | null>(null);
+
+  protected readonly parentFolderIds = computed(() => {
+    const ids = new Set<number>();
+    for (const f of this.folders()) {
+      if (f.parentId !== null) ids.add(f.parentId);
+    }
+    return ids;
+  });
+
+  protected readonly visibleFolders = computed(() => {
+    const all = this.folders();
+    const collapsed = this.collapsedFolderIds();
+    if (collapsed.size === 0) return all;
+
+    const byId = new Map(all.map((f) => [f.id, f]));
+    return all.filter((f) => {
+      let parentId = f.parentId;
+      while (parentId !== null) {
+        if (collapsed.has(parentId)) return false;
+        parentId = byId.get(parentId)?.parentId ?? null;
+      }
+      return true;
+    });
+  });
+
+  protected readonly breadcrumbFolders = computed(() => {
+    const id = this.activeFolderId();
+    if (id === null) return [];
+    const byId = new Map(this.folders().map((f) => [f.id, f]));
+    const trail: FolderNode[] = [];
+    let current = byId.get(id) ?? null;
+    while (current) {
+      trail.unshift(current);
+      current = current.parentId !== null ? byId.get(current.parentId) ?? null : null;
+    }
+    return trail;
+  });
+
+  protected readonly displayedFolders = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    const all = this.folders();
+    if (q) {
+      return all.filter((f) =>
+        `${f.name} ${f.subjectName ?? ''} ${f.gradeLevelName ?? ''}`.toLowerCase().includes(q),
+      );
+    }
+    const activeId = this.activeFolderId();
+    return all.filter((f) => f.parentId === activeId);
+  });
+
+  protected folderPathLabel(folder: FolderNode): string {
+    const byId = new Map(this.folders().map((f) => [f.id, f]));
+    const parts: string[] = [];
+    let parentId = folder.parentId;
+    while (parentId !== null) {
+      const parent = byId.get(parentId);
+      if (!parent) break;
+      parts.unshift(parent.name);
+      parentId = parent.parentId;
+    }
+    return parts.length > 0 ? parts.join(' › ') : 'Kho của tôi';
+  }
 
   protected readonly selectedParentFolder = computed(() => {
     const id = Number(this.newFolderParentId());
     return id ? this.folders().find((f) => f.id === id) ?? null : null;
   });
 
+  protected readonly validEditParents = computed(() => {
+    const target = this.folderActionTarget();
+    if (!target || target.level === 1) return [];
+    const all = this.folders();
+    if (target.level === 2) {
+      return all.filter((f) => f.level === 1);
+    }
+    const blocked = this.collectFolderIds(target.id, all);
+    return all.filter((f) => f.level >= 2 && !blocked.has(f.id));
+  });
+
   protected readonly filteredExams = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
     const vis = this.visibilityFilter();
     const folderId = this.activeFolderId();
-    const descendantIds = folderId === null ? null : this.collectFolderIds(folderId, this.folders());
+    const isSearching = Boolean(q || vis);
 
+    if (!isSearching) {
+      // Giống Google Drive: chỉ hiện đề nằm trực tiếp trong thư mục đang mở.
+      if (folderId === null) return [];
+      return this.exams().filter((exam) => exam.folderId === folderId);
+    }
+
+    const descendantIds = folderId === null ? null : this.collectFolderIds(folderId, this.folders());
     return this.exams().filter((exam) => {
       if (descendantIds && !descendantIds.has(exam.folderId)) return false;
       if (vis && exam.visibility !== vis) return false;
@@ -97,9 +184,44 @@ export class LecturerRepositoryPage implements OnInit {
     return 'Đề trắc nghiệm';
   }
 
+  protected openFolder(folderId: number): void {
+    this.activeFolderId.set(folderId);
+    const byId = new Map(this.folders().map((f) => [f.id, f]));
+    this.collapsedFolderIds.update((prev) => {
+      const next = new Set(prev);
+      let current = byId.get(folderId) ?? null;
+      while (current && current.parentId !== null) {
+        next.delete(current.parentId);
+        current = byId.get(current.parentId) ?? null;
+      }
+      return next;
+    });
+  }
+
+  protected goUpFolder(): void {
+    const trail = this.breadcrumbFolders();
+    const current = trail[trail.length - 1];
+    this.activeFolderId.set(current?.parentId ?? null);
+  }
+
+  protected subfolderCount(folderId: number): number {
+    return this.folders().filter((f) => f.parentId === folderId).length;
+  }
+
+  protected toggleFolderCollapse(folderId: number, event: Event): void {
+    event.stopPropagation();
+    this.collapsedFolderIds.update((prev) => {
+      const next = new Set(prev);
+      if (next.has(folderId)) next.delete(folderId);
+      else next.add(folderId);
+      return next;
+    });
+  }
+
   protected openNewFolder(): void {
     this.newFolderName.set('');
-    this.newFolderParentId.set('');
+    this.newFolderSortOrder.set(0);
+    this.newFolderParentId.set(this.activeFolderId() ? String(this.activeFolderId()) : '');
     this.newFolderSubjectId.set(this.subjects()[0]?.id ? String(this.subjects()[0].id) : '');
     this.newFolderGradeId.set(this.gradeLevels()[0]?.id ? String(this.gradeLevels()[0].id) : '');
     this.showNewFolderModal.set(true);
@@ -108,12 +230,49 @@ export class LecturerRepositoryPage implements OnInit {
   protected createFolder(): void {
     const parentId = this.newFolderParentId() ? Number(this.newFolderParentId()) : null;
     const parent = this.selectedParentFolder();
+    const name = this.newFolderName().trim();
+    const sortOrder = Number(this.newFolderSortOrder());
+
+    if (!parentId && !this.newFolderSubjectId()) {
+      this.toast.show('Vui lòng chọn Môn học cho thư mục cấp 1.', 'warning');
+      return;
+    }
+
+    if (parent?.level === 1 && !this.newFolderGradeId()) {
+      this.toast.show('Vui lòng chọn Khối / Lớp chuẩn cho thư mục cấp 2.', 'warning');
+      return;
+    }
+
+    if (parent && parent.level >= 2 && !name) {
+      this.toast.show('Vui lòng nhập tên thư mục con (VD: Chương 1...).', 'warning');
+      return;
+    }
+
+    if (Number.isNaN(sortOrder) || sortOrder < 0) {
+      this.toast.show('Thứ tự sắp xếp phải lớn hơn hoặc bằng 0.', 'warning');
+      return;
+    }
+
+    const fallbackName = !parentId
+      ? this.subjects().find((s) => s.id === Number(this.newFolderSubjectId()))?.name ?? ''
+      : parent?.level === 1
+        ? this.gradeLevels().find((g) => g.id === Number(this.newFolderGradeId()))?.name ?? ''
+        : '';
+    const effectiveName = (name || fallbackName).trim().toLowerCase();
+    if (
+      effectiveName &&
+      this.folders().some((f) => f.parentId === parentId && f.name.trim().toLowerCase() === effectiveName)
+    ) {
+      this.toast.show(`Thư mục "${name || fallbackName}" đã tồn tại trong cùng vị trí này.`, 'warning');
+      return;
+    }
 
     const payload = {
       parentId,
       subjectId: !parentId && this.newFolderSubjectId() ? Number(this.newFolderSubjectId()) : null,
       gradeLevelId: parent?.level === 1 && this.newFolderGradeId() ? Number(this.newFolderGradeId()) : null,
-      name: this.newFolderName().trim() || null,
+      name: name || null,
+      sortOrder,
     };
 
     this.api
@@ -122,8 +281,15 @@ export class LecturerRepositoryPage implements OnInit {
       .subscribe({
         next: (created) => {
           this.showNewFolderModal.set(false);
+          if (parentId !== null) {
+            this.collapsedFolderIds.update((prev) => {
+              const next = new Set(prev);
+              next.delete(parentId);
+              return next;
+            });
+          }
           this.loadFolders();
-          this.toast.show(`Đã tạo thư mục "${created.name}" (C${created.level}).`, 'success');
+          this.toast.show(`Đã tạo thư mục "${created.name}".`, 'success');
         },
         error: (err: HttpErrorResponse) => {
           this.toast.show(extractApiError(err, 'Không thể tạo thư mục.'), 'danger');
@@ -224,24 +390,65 @@ export class LecturerRepositoryPage implements OnInit {
   protected openFolderActions(folder: FolderNode): void {
     this.folderActionTarget.set(folder);
     this.folderRenameText.set(folder.name);
+    this.folderEditSortOrder.set(folder.sortOrder);
+    this.folderEditSubjectId.set(folder.subjectId ? String(folder.subjectId) : '');
+    this.folderEditGradeId.set(folder.gradeLevelId ? String(folder.gradeLevelId) : '');
+    this.folderEditParentId.set(folder.parentId ? String(folder.parentId) : '');
   }
 
-  protected renameFolder(target: FolderNode): void {
+  protected saveFolderChanges(target: FolderNode): void {
     const name = this.folderRenameText().trim();
-    if (!name) return;
+    const sortOrder = Number(this.folderEditSortOrder());
+    if (!name) {
+      this.toast.show('Tên thư mục không được để trống.', 'warning');
+      return;
+    }
+    if (Number.isNaN(sortOrder) || sortOrder < 0) {
+      this.toast.show('Thứ tự sắp xếp phải lớn hơn hoặc bằng 0.', 'warning');
+      return;
+    }
+
+    const nextParentId =
+      target.level >= 2 && this.folderEditParentId() ? Number(this.folderEditParentId()) : target.parentId;
+    if (
+      this.folders().some(
+        (f) => f.id !== target.id && f.parentId === nextParentId && f.name.trim().toLowerCase() === name.toLowerCase(),
+      )
+    ) {
+      this.toast.show(`Thư mục "${name}" đã tồn tại trong cùng vị trí này.`, 'warning');
+      return;
+    }
+
+    const payload: {
+      name: string;
+      sortOrder: number;
+      subjectId?: number;
+      gradeLevelId?: number;
+      parentId?: number;
+    } = { name, sortOrder };
+
+    if (target.level === 1 && this.folderEditSubjectId()) {
+      payload.subjectId = Number(this.folderEditSubjectId());
+    }
+    if (target.level === 2 && this.folderEditGradeId()) {
+      payload.gradeLevelId = Number(this.folderEditGradeId());
+    }
+    if (target.level >= 2 && this.folderEditParentId()) {
+      payload.parentId = Number(this.folderEditParentId());
+    }
 
     this.api
-      .updateFolder(target.id, { name })
+      .updateFolder(target.id, payload)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.folderActionTarget.set(null);
           this.loadFolders();
           this.loadExams();
-          this.toast.show('Đã đổi tên thư mục.', 'success');
+          this.toast.show('Đã cập nhật thông tin thư mục.', 'success');
         },
         error: (err: HttpErrorResponse) => {
-          this.toast.show(extractApiError(err, 'Không thể đổi tên thư mục.'), 'danger');
+          this.toast.show(extractApiError(err, 'Không thể cập nhật thư mục.'), 'danger');
         },
       });
   }

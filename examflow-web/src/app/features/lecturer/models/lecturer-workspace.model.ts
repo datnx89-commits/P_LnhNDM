@@ -12,6 +12,8 @@ export interface FolderNode {
   name: string;
   sortOrder: number;
   examCount: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface LecturerExamSummary {

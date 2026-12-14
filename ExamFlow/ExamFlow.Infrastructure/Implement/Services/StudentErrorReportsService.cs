@@ -6,7 +6,9 @@ using ExamFlow.Domain.Entities;
 
 namespace ExamFlow.Infrastructure.Implement.Services;
 
-public sealed class StudentErrorReportsService(IStudentErrorReportsRepository repository) : IStudentErrorReportsService
+public sealed class StudentErrorReportsService(
+    IStudentErrorReportsRepository repository,
+    INotificationService? notifications = null) : IStudentErrorReportsService
 {
     public async Task<IReadOnlyList<StudentErrorReportDto>> GetAsync(
         long studentId, CancellationToken cancellationToken)
@@ -71,6 +73,37 @@ public sealed class StudentErrorReportsService(IStudentErrorReportsRepository re
 
         if (!await repository.TryAddReportAsync(report, cancellationToken))
             throw Duplicate();
+
+        if (report.ReportScope == "EXAM_CONTENT" && report.ExamId.HasValue && notifications is not null)
+        {
+            var owner = await repository.GetExamOwnerAsync(report.ExamId.Value, cancellationToken);
+            if (owner is not null)
+            {
+                await notifications.CreateAsync(
+                    owner.Value.OwnerId,
+                    "EXAM_ERROR_REPORTED",
+                    "Có báo cáo lỗi đề mới",
+                    $"Sinh viên vừa báo lỗi cho đề \"{owner.Value.Title}\": {report.Description}",
+                    "EXAM_ERROR_REPORT",
+                    report.Id,
+                    cancellationToken);
+            }
+        }
+        else if (report.ReportScope == "VIOLATION_OR_SYSTEM" && notifications is not null)
+        {
+            List<long> adminIds = await repository.GetActiveAdminIdsAsync(cancellationToken);
+            foreach (long adminId in adminIds)
+            {
+                await notifications.CreateAsync(
+                    adminId,
+                    "SYSTEM",
+                    "Có báo cáo vi phạm / lỗi hệ thống mới",
+                    $"Sinh viên vừa gửi báo cáo ({report.Category}): {report.Description}",
+                    "EXAM_ERROR_REPORT",
+                    report.Id,
+                    cancellationToken);
+            }
+        }
 
         return new StudentErrorReportDto(
             report.Id, report.ExamId, report.QuestionId,

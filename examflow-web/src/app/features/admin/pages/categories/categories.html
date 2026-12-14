@@ -1,13 +1,13 @@
 <div class="page-header">
   <div>
-    <div class="type-eyebrow type-eyebrow--fuchsia">A-03 · UC49 · UC50 · BR-17</div>
+    <div class="type-eyebrow type-eyebrow--fuchsia">DANH MỤC CHUẨN</div>
     <h1 class="type-heading h1-s1">Chuẩn hóa danh mục Môn &amp; Lớp.</h1>
   </div>
   <button type="button" class="btn btn-primary btn-sm" (click)="openAddModal()">+ Thêm danh mục</button>
 </div>
 
 <div class="alert alert--sky">
-  <strong>BR-17:</strong>
+  <strong>Lưu ý:</strong>
   Không xóa cứng danh mục đã có thư mục hoặc bài kiểm tra gắn vào; chỉ chuyển sang trạng thái Ẩn (nhãn lịch sử vẫn giữ nguyên, danh mục ẩn sẽ không xuất hiện trong bộ lọc hoặc tạo thư mục mới).
 </div>
 
@@ -123,7 +123,7 @@
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h3 class="modal-title">
-          {{ editingId() ? 'Cập nhật danh mục chuẩn (UC49–50)' : 'Thêm danh mục chuẩn (UC49–50)' }}
+          {{ editingId() ? 'Cập nhật danh mục chuẩn' : 'Thêm danh mục chuẩn' }}
         </h3>
         <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModal()" [disabled]="submitting()">
           <ef-icon name="close" [size]="16" />

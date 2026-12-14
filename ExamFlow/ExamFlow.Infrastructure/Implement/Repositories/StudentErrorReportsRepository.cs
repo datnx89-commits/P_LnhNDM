@@ -56,6 +56,21 @@ public sealed class StudentErrorReportsRepository(ExamFlowDbContext db) : IStude
         }
     }
 
+    public async Task<(long OwnerId, string Title)?> GetExamOwnerAsync(long examId, CancellationToken cancellationToken = default)
+    {
+        var info = await db.Exams.AsNoTracking()
+            .Where(e => e.Id == examId)
+            .Select(e => new { e.OwnerId, e.Title })
+            .FirstOrDefaultAsync(cancellationToken);
+        return info is null ? null : (info.OwnerId, info.Title);
+    }
+
+    public Task<List<long>> GetActiveAdminIdsAsync(CancellationToken cancellationToken = default) =>
+        db.Users.AsNoTracking()
+            .Where(u => u.Role == "ADMIN" && u.Status == "ACTIVE")
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken);
+
     private static bool IsUniqueConstraintViolation(DbUpdateException ex) =>
         ex.InnerException is SqlException { Number: 2601 or 2627 }
         || (ex.InnerException?.Message.Contains("UNIQUE constraint failed", StringComparison.OrdinalIgnoreCase) ?? false);
