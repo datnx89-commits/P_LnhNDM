@@ -9,32 +9,48 @@
   </div>
 </div>
 
+@if (errorMessage()) {
+  <div class="card">
+    <p class="type-body-sm">{{ errorMessage() }}</p>
+    <button type="button" class="btn btn-secondary btn-xs" (click)="loadAll()">Thử lại</button>
+  </div>
+}
+
 @if (activeTab() === 'headers') {
   <div class="card">
     <div class="card__header">
       <div class="card__title">Danh sách Mẫu đầu đề</div>
       <button type="button" class="btn btn-primary btn-xs" (click)="openHeaderModal()">+ Tạo mẫu đầu đề</button>
     </div>
-    <div class="grid-2col">
-      @for (tpl of headers(); track tpl.id) {
-        <div class="card">
-          <div class="flex justify-between items-center">
-            <strong>{{ tpl.name }}</strong>
-            @if (tpl.isDefault) {
-              <span class="badge badge-sky">Mặc định</span>
-            }
+    @if (loading()) {
+      <div class="type-body-sm">Đang tải danh sách mẫu đầu đề...</div>
+    } @else if (headers().length === 0) {
+      <div class="type-body-sm">Chưa có mẫu đầu đề nào. Tạo mẫu đầu tiên để gắn tự động khi xuất PDF.</div>
+    } @else {
+      <div class="grid-2col">
+        @for (tpl of headers(); track tpl.id) {
+          <div class="card">
+            <div class="flex justify-between items-center">
+              <strong>{{ tpl.name }}</strong>
+              @if (tpl.isDefault) {
+                <span class="badge badge-sky">Mặc định</span>
+              }
+            </div>
+            <div class="type-body-sm div-s1">
+              Trường: {{ tpl.schoolName || '—' }} · Tổ: {{ tpl.departmentName || '—' }}
+            </div>
+            <div class="type-body-sm">Hiện dòng Họ tên / Lớp / Mã đề: {{ tpl.showStudentFields ? 'Có' : 'Không' }}</div>
+            <div class="flex gap-xxs div-s2">
+              <button type="button" class="btn btn-secondary btn-xs" (click)="openHeaderModal(tpl)">Sửa</button>
+              @if (!tpl.isDefault) {
+                <button type="button" class="btn btn-ghost btn-xs" (click)="setDefaultHeader(tpl)">Đặt mặc định</button>
+              }
+              <button type="button" class="btn btn-danger btn-xs" (click)="deleteHeader(tpl)">Xóa</button>
+            </div>
           </div>
-          <div class="type-body-sm div-s1">Trường: {{ tpl.schoolName }} · Tổ: {{ tpl.departmentName }}</div>
-          <div class="type-body-sm">Hiện dòng Họ tên / Lớp / Mã đề: {{ tpl.showStudentInfo ? 'Có' : 'Không' }}</div>
-          <div class="flex gap-xxs div-s2">
-            <button type="button" class="btn btn-secondary btn-xs" (click)="openHeaderModal(tpl)">Sửa</button>
-            @if (!tpl.isDefault) {
-              <button type="button" class="btn btn-ghost btn-xs" (click)="setDefaultHeader(tpl.id)">Đặt mặc định</button>
-            }
-          </div>
-        </div>
-      }
-    </div>
+        }
+      </div>
+    }
   </div>
 } @else {
   <div class="card">
@@ -42,42 +58,51 @@
       <div class="card__title">Danh sách Mẫu bố cục in</div>
       <button type="button" class="btn btn-primary btn-xs" (click)="openPresetModal()">+ Tạo bố cục in</button>
     </div>
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Tên mẫu bố cục</th>
-            <th>Khổ giấy</th>
-            <th>Số cột</th>
-            <th>Cỡ chữ</th>
-            <th>Lề (T/D/T/P mm)</th>
-            <th>Trạng thái</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (preset of presets(); track preset.id) {
+    @if (loading()) {
+      <div class="type-body-sm">Đang tải danh sách bố cục in...</div>
+    } @else if (presets().length === 0) {
+      <div class="type-body-sm">Chưa có mẫu bố cục nào. Nhấn "+ Tạo bố cục in" để thêm mới.</div>
+    } @else {
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
             <tr>
-              <td>
-                <strong>{{ preset.name }}</strong>
-              </td>
-              <td>
-                <span class="badge badge-grey">{{ preset.paperSize }}</span>
-              </td>
-              <td>{{ preset.columns }} cột</td>
-              <td>{{ preset.fontSizePt.toFixed(1) }} pt</td>
-              <td>{{ preset.marginsMm }}</td>
-              <td>
-                @if (preset.isDefault) {
-                  <span class="badge badge-sky">Mặc định</span>
-                } @else {
-                  <button type="button" class="btn btn-ghost btn-xs" (click)="setDefaultPreset(preset.id)">Đặt mặc định</button>
-                }
-              </td>
+              <th>Tên mẫu bố cục</th>
+              <th>Khổ giấy</th>
+              <th>Số cột</th>
+              <th>Cỡ chữ</th>
+              <th>Lề (T/D/T/P mm)</th>
+              <th>Thao tác</th>
             </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            @for (preset of presets(); track preset.id) {
+              <tr>
+                <td>
+                  <strong>{{ preset.name }}</strong>
+                  @if (preset.isDefault) {
+                    <span class="badge badge-sky">Mặc định</span>
+                  }
+                </td>
+                <td><span class="badge badge-grey">{{ preset.paperSize }}</span></td>
+                <td>{{ preset.columnCount }} cột</td>
+                <td>{{ preset.fontSize.toFixed(1) }} pt</td>
+                <td>{{ preset.marginTopMm }}/{{ preset.marginBottomMm }}/{{ preset.marginLeftMm }}/{{ preset.marginRightMm }}</td>
+                <td>
+                  <div class="flex gap-xxs">
+                    <button type="button" class="btn btn-secondary btn-xs" (click)="openPresetModal(preset)">Sửa</button>
+                    @if (!preset.isDefault) {
+                      <button type="button" class="btn btn-ghost btn-xs" (click)="setDefaultPreset(preset)">Đặt mặc định</button>
+                    }
+                    <button type="button" class="btn btn-danger btn-xs" (click)="deletePreset(preset)">Xóa</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
   </div>
 }
 
@@ -103,14 +128,28 @@
           <label class="field-label">Khoa / Tổ bộ môn</label>
           <input type="text" class="text-input" placeholder="Tổ..." [ngModel]="headerDept()" (ngModelChange)="headerDept.set($event)" />
         </div>
+        <div class="form-field">
+          <label class="field-label">Nhãn kỳ thi / môn</label>
+          <input type="text" class="text-input" placeholder="VD: Đề kiểm tra 45 phút" [ngModel]="headerSubjectLabel()" (ngModelChange)="headerSubjectLabel.set($event)" />
+        </div>
+        <div class="form-field">
+          <label class="field-label">Ghi chú thí sinh</label>
+          <input type="text" class="text-input" placeholder="VD: Không sử dụng tài liệu" [ngModel]="headerCustomNote()" (ngModelChange)="headerCustomNote.set($event)" />
+        </div>
         <label class="type-body-sm">
           <input type="checkbox" [ngModel]="headerShowInfo()" (ngModelChange)="headerShowInfo.set($event)" />
           Hiển thị dòng điền Họ tên, Lớp, Mã đề
         </label>
+        <label class="type-body-sm">
+          <input type="checkbox" [ngModel]="headerIsDefault()" (ngModelChange)="headerIsDefault.set($event)" />
+          Đặt làm mẫu mặc định
+        </label>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" (click)="showHeaderModal.set(false)">Hủy</button>
-        <button type="button" class="btn btn-primary" (click)="saveHeader()">Lưu mẫu</button>
+        <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="saveHeader()">
+          {{ saving() ? 'Đang lưu...' : 'Lưu mẫu' }}
+        </button>
       </div>
     </div>
   </div>
@@ -148,10 +187,42 @@
             </select>
           </div>
         </div>
+        <div class="field-row-2">
+          <div class="form-field">
+            <label class="field-label">Cỡ chữ (pt)</label>
+            <input type="number" step="0.5" min="6" max="36" class="text-input" [ngModel]="presetFontSize()" (ngModelChange)="presetFontSize.set(+$event)" />
+          </div>
+          <div class="form-field">
+            <label class="field-label">Dòng trống tự luận</label>
+            <input type="number" min="0" max="20" class="text-input" [ngModel]="presetAnswerLines()" (ngModelChange)="presetAnswerLines.set(+$event)" />
+          </div>
+        </div>
+        <div class="field-row-2">
+          <div class="form-field">
+            <label class="field-label">Lề trên / dưới (mm)</label>
+            <div class="flex gap-xxs">
+              <input type="number" min="0" class="text-input" [ngModel]="presetMarginTop()" (ngModelChange)="presetMarginTop.set(+$event)" />
+              <input type="number" min="0" class="text-input" [ngModel]="presetMarginBottom()" (ngModelChange)="presetMarginBottom.set(+$event)" />
+            </div>
+          </div>
+          <div class="form-field">
+            <label class="field-label">Lề trái / phải (mm)</label>
+            <div class="flex gap-xxs">
+              <input type="number" min="0" class="text-input" [ngModel]="presetMarginLeft()" (ngModelChange)="presetMarginLeft.set(+$event)" />
+              <input type="number" min="0" class="text-input" [ngModel]="presetMarginRight()" (ngModelChange)="presetMarginRight.set(+$event)" />
+            </div>
+          </div>
+        </div>
+        <label class="type-body-sm">
+          <input type="checkbox" [ngModel]="presetIsDefault()" (ngModelChange)="presetIsDefault.set($event)" />
+          Đặt làm bố cục mặc định
+        </label>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" (click)="showPresetModal.set(false)">Hủy</button>
-        <button type="button" class="btn btn-primary" (click)="savePreset()">Lưu preset</button>
+        <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="savePreset()">
+          {{ saving() ? 'Đang lưu...' : 'Lưu preset' }}
+        </button>
       </div>
     </div>
   </div>

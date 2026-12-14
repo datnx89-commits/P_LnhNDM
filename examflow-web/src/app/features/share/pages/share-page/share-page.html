@@ -2,21 +2,64 @@
   <div class="card card--xl div-s2">
     <div class="type-eyebrow type-eyebrow--sky">C-03 · UC20 · LINK &amp; MÃ QR CHIA SẺ</div>
     <div class="type-mono div-s3">/share/{{ slug() }}</div>
-    <h1 class="h1-s1">{{ meta().title }}</h1>
-    <div class="flex gap-xs flex-wrap div-s4">
-      <span class="badge badge-sky">{{ meta().subject }}</span>
-      <span class="badge badge-grey">{{ meta().grade }}</span>
-      <span class="badge badge-emerald">Kèm đáp án</span>
-    </div>
-    <p class="type-body-sm p-s1">
-      Giảng viên:
-      <strong>{{ meta().lecturer }}</strong>
-      · {{ meta().questionCount }} câu hỏi
-    </p>
-    <div class="flex gap-sm flex-wrap div-s5">
-      <a [routerLink]="['/student/exams', meta().examId]" class="btn btn-primary">Mở trang ôn tập Sinh viên →</a>
-      <a [routerLink]="['/student/exams', meta().examId, 'offline-check']" class="btn btn-secondary">Đối chiếu đáp án ngay (QR)</a>
-      <a routerLink="/" class="btn btn-ghost">← Về trang chủ</a>
-    </div>
+
+    @if (loading()) {
+      <p class="type-body-sm">Đang tải thông tin tài liệu chia sẻ...</p>
+    } @else if (errorMessage()) {
+      <p class="type-body-sm">{{ errorMessage() }}</p>
+      <div class="flex gap-sm flex-wrap div-s5">
+        <button type="button" class="btn btn-secondary" (click)="loadShare(slug())">Thử lại</button>
+        <a routerLink="/" class="btn btn-ghost">← Về trang chủ</a>
+      </div>
+    } @else if (data(); as item) {
+      <h1 class="h1-s1">{{ item.title }}</h1>
+      <div class="flex gap-xs flex-wrap div-s4">
+        @if (item.subjectName) {
+          <span class="badge badge-sky">{{ item.subjectName }}</span>
+        }
+        @if (item.gradeLevelName) {
+          <span class="badge badge-grey">{{ item.gradeLevelName }}</span>
+        }
+        @if (item.resourceType === 'EXAM') {
+          <span class="badge" [class]="item.hasAnswerKey ? 'badge-emerald' : 'badge-grey'">
+            {{ item.hasAnswerKey ? 'Kèm đáp án' : 'Chỉ công khai đề' }}
+          </span>
+        } @else {
+          <span class="badge badge-sky">Bộ đề ({{ item.exams.length }} bài)</span>
+        }
+      </div>
+
+      <p class="type-body-sm p-s1">
+        Giảng viên:
+        <strong>{{ item.lecturerName }}</strong>
+        · {{ item.questionCount }} câu hỏi
+      </p>
+
+      @if (item.resourceType === 'EXAM') {
+        <div class="flex gap-sm flex-wrap div-s5">
+          <a [routerLink]="['/student/exams', item.resourceId]" class="btn btn-primary">Mở trang ôn tập Sinh viên →</a>
+          @if (item.hasAnswerKey) {
+            <a [routerLink]="['/student/exams', item.resourceId, 'offline-check']" class="btn btn-secondary">Đối chiếu đáp án ngay (QR)</a>
+          }
+          <a routerLink="/" class="btn btn-ghost">← Về trang chủ</a>
+        </div>
+      } @else {
+        @if (item.description) {
+          <p class="type-body-sm">{{ item.description }}</p>
+        }
+        <div class="flex-col gap-xs div-s4">
+          @for (ex of item.exams; track ex.examId) {
+            <div class="flex justify-between items-center card">
+              <span>{{ ex.itemOrder }}. {{ ex.title }} ({{ ex.questionCount }} câu)</span>
+              <a [routerLink]="['/student/exams', ex.examId]" class="btn btn-secondary btn-xs">Mở đề →</a>
+            </div>
+          }
+        </div>
+        <div class="flex gap-sm flex-wrap div-s5">
+          <a [routerLink]="['/student/collections', item.resourceId]" class="btn btn-primary">Xem Bộ đề ôn tập →</a>
+          <a routerLink="/" class="btn btn-ghost">← Về trang chủ</a>
+        </div>
+      }
+    }
   </div>
 </div>

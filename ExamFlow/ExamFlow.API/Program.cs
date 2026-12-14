@@ -25,6 +25,11 @@ builder.Services.AddScoped<IVerificationTokenRepository, VerificationTokenReposi
 builder.Services.AddScoped<IUserOauthAccountRepository, UserOauthAccountRepository>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 
+// Dependency Injection: Repositories (TV2)
+builder.Services.AddScoped<IExamAuthoringRepository, ExamAuthoringRepository>();
+builder.Services.AddScoped<IHeaderTemplateRepository, HeaderTemplateRepository>();
+builder.Services.AddScoped<IPrintLayoutPresetRepository, PrintLayoutPresetRepository>();
+
 // Dependency Injection: Repositories (TV3 + Catalog)
 builder.Services.AddScoped<ICatalogRepository, CatalogRepository>();
 builder.Services.AddScoped<ILecturerDashboardRepository, LecturerDashboardRepository>();
@@ -51,6 +56,13 @@ builder.Services.AddHttpClient<IGoogleTokenValidator, GoogleTokenValidator>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+
+// Dependency Injection: Services (TV2)
+builder.Services.AddScoped<IExamTextParserService, ExamTextParserService>();
+builder.Services.AddScoped<IExamPdfGeneratorService, ExamPdfGeneratorService>();
+builder.Services.AddScoped<IExamAuthoringService, ExamAuthoringService>();
+builder.Services.AddScoped<IPrintTemplateService, PrintTemplateService>();
+builder.Services.AddScoped<IShareService, ShareService>();
 
 // Dependency Injection: Services (TV3 + Catalog)
 builder.Services.AddScoped<ICatalogService, CatalogService>();
