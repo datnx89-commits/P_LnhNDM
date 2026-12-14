@@ -1,20 +1,25 @@
-import { Component, computed, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { STUDENT_SUBJECT_STATS } from '../../models/student.mock';
+import { firstValueFrom } from 'rxjs';
+import { StudentApi, SubjectStats } from '../../services/student-api';
 
 @Component({
-  selector: 'ef-student-statistics',
-  standalone: true,
-  imports: [FormsModule, RouterLink],
-  templateUrl: './statistics.html',
-  styleUrl: './statistics.css',
+  selector: 'ef-student-statistics', standalone: true,
+  imports: [RouterLink],
+  templateUrl: './statistics.html', styleUrl: './statistics.css',
 })
-export class StudentStatisticsPage {
-  protected readonly selectedRange = signal<'all' | '7d' | '30d'>('all');
+export class StudentStatisticsPage implements OnInit {
+  private readonly api = inject(StudentApi);
+  protected readonly stats = signal<SubjectStats[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly error = signal('');
 
-  protected readonly stats = computed(() => {
-    const range = this.selectedRange();
-    return STUDENT_SUBJECT_STATS.filter((s) => s.range === range);
-  });
+  ngOnInit(): void { void this.load(); }
+  protected async load(): Promise<void> {
+    this.loading.set(true);
+    this.error.set('');
+    try { this.stats.set(await firstValueFrom(this.api.stats())); }
+    catch { this.error.set('Không tải được thống kê.'); }
+    finally { this.loading.set(false); }
+  }
 }

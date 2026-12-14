@@ -2,9 +2,9 @@
 
 **ExamFlow** là nền tảng web EdTech quản lý nguyên đề thi, phiếu bài tập và kho ôn luyện cho Giảng viên, Sinh viên và Quản trị viên.
 
-- **Backend:** `.NET 8` Web API — **Layered Architecture (4 tầng) + Dependency Inversion + Type-based** (`ExamFlow/`).
+- **API hiện tại:** `.NET 8` Web API với controller trả dữ liệu mẫu cho Swagger và FE Angular (`ExamFlow/ExamFlow.API`).
 - **Frontend:** `Angular 22` (Standalone Components) — **Feature-based Architecture + Lazy Loading** (`examflow-web/`).
-- **Database:** SQL Server (Database-First, EF Core 8).
+- **Backend thật dự kiến:** các tầng Domain, Application, Infrastructure và SQL Server. API mẫu hiện không kết nối database.
 
 ---
 
@@ -39,7 +39,8 @@ P_LnhNDM/
 
 ## 2. Kiến trúc & Quy trình code chuẩn
 
-### Backend (`ExamFlow/`)
+### Backend thật dự kiến (`ExamFlow/`)
+- API hiện tại chỉ có `Mock...Controller`; mỗi controller tự trả JSON mẫu, không gọi service hay database. Các request ghi không lưu thay đổi.
 - **Luồng gọi:** `API (Controller)` → `I*Service` → `Implement/Services` → `I*Repository` → `Implement/Repositories` → `ExamFlowDbContext` → `SQL Server`.
 - **Quy trình code 1 tính năng (từ trong ra ngoài):**
   `Entity` → `DTO` → `IRepository` → `Repository` → `IService` → `Service` → `Controller` → `DI (Program.cs)`
@@ -65,7 +66,7 @@ P_LnhNDM/
 - **Node.js LTS** (đã kèm `npm`)
 - **Visual Studio 2022** / Rider / VS Code
 
-### Bước 1: Chạy Backend (`ExamFlow.API`)
+### Bước 1: Chạy Mock API (`ExamFlow.API`)
 Mở terminal tại thư mục gốc repository (`P_LnhNDM/`):
 
 ```powershell

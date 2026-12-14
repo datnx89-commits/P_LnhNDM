@@ -6,6 +6,9 @@
     </div>
   </div>
 
+  @if (loading()) { <div class="card type-body-sm">Đang tải báo cáo...</div> }
+  @if (error()) { <div class="alert alert--amber">{{ error() }} <button class="btn btn-secondary btn-xs" (click)="load()">Thử lại</button></div> }
+  @if (!loading() && !error()) {
   <div class="card">
     <div class="table-wrap">
       <table class="data-table">
@@ -27,10 +30,9 @@
             @for (rep of reports(); track rep.id) {
               <tr>
                 <td>
-                  <a class="a-s1" [routerLink]="['/student/exams', rep.examId]">
-                    {{ rep.examTitle }}
-                  </a>
-                  <div class="type-body-sm div-s1">{{ rep.questionLabel }}</div>
+                  @if (rep.examId) { <a class="a-s1" [routerLink]="['/student/exams', rep.examId]">{{ rep.examTitle || 'Đề #' + rep.examId }}</a> }
+                  @else { <span>Báo cáo hệ thống</span> }
+                  <div class="type-body-sm div-s1">{{ rep.questionId ? 'Câu #' + rep.questionId : 'Toàn đề' }}</div>
                 </td>
                 <td>
                   <span class="badge" [class]="rep.category === 'Sai đáp án' ? 'badge-rose' : 'badge-amber'">
@@ -43,7 +45,7 @@
                     {{ rep.status === 'RESOLVED' ? 'Đã xử lý' : 'Chờ xử lý' }}
                   </span>
                 </td>
-                <td>{{ rep.response ?? '—' }}</td>
+                <td>{{ rep.handlerNote ?? '—' }}</td>
               </tr>
             }
           }
@@ -51,4 +53,5 @@
       </table>
     </div>
   </div>
+  }
 </div>

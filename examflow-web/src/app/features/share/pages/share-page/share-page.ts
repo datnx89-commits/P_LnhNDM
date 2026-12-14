@@ -1,35 +1,7 @@
-import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
-
-interface SharedExamMeta {
-  examId: number;
-  title: string;
-  subject: string;
-  grade: string;
-  lecturer: string;
-  questionCount: number;
-}
-
-const SHARED_EXAMS_BY_SLUG: Record<string, SharedExamMeta> = {
-  'ham-so-bac-hai-10a': {
-    examId: 1,
-    title: 'Kiểm tra 15 phút — Hàm số bậc hai',
-    subject: 'Toán học',
-    grade: 'Lớp 10A',
-    lecturer: 'TS. Nguyễn Minh Tuấn',
-    questionCount: 15,
-  },
-  'dong-luc-hoc-10a': {
-    examId: 2,
-    title: 'Đề kiểm tra 45 phút — Động lực học chất điểm',
-    subject: 'Vật lý',
-    grade: 'Lớp 10A',
-    lecturer: 'ThS. Phạm Đức Huy',
-    questionCount: 30,
-  },
-};
+import { ShareApiService, ShareResolveResponse } from '../../services/share-api';
 
 @Component({
   selector: 'ef-share-page',
@@ -38,15 +10,48 @@ const SHARED_EXAMS_BY_SLUG: Record<string, SharedExamMeta> = {
   templateUrl: './share-page.html',
   styleUrl: './share-page.css',
 })
-export class SharePage {
+export class SharePage implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly api = inject(ShareApiService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly slug = toSignal(
-    this.route.paramMap.pipe(map((p) => p.get('slug') || 'ham-so-bac-hai-10a')),
-    { initialValue: 'ham-so-bac-hai-10a' },
-  );
+  protected readonly slug = signal('');
+  protected readonly loading = signal(true);
+  protected readonly errorMessage = signal<string | null>(null);
+  protected readonly data = signal<ShareResolveResponse | null>(null);
 
-  protected readonly meta = computed(
-    () => SHARED_EXAMS_BY_SLUG[this.slug()] ?? SHARED_EXAMS_BY_SLUG['ham-so-bac-hai-10a'],
-  );
+  ngOnInit(): void {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const slugValue = params.get('slug') ?? '';
+      this.slug.set(slugValue);
+      this.loadShare(slugValue);
+    });
+  }
+
+  protected loadShare(slugValue: string): void {
+    if (!slugValue) {
+      this.loading.set(false);
+      this.errorMessage.set('Liên kết chia sẻ không hợp lệ.');
+      return;
+    }
+
+    this.loading.set(true);
+    this.errorMessage.set(null);
+    this.api
+      .resolveSlug(slugValue)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.data.set(res);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.data.set(null);
+          this.loading.set(false);
+          this.errorMessage.set(
+            'Liên kết chia sẻ không tồn tại hoặc tài liệu đã chuyển về chế độ riêng tư.',
+          );
+        },
+      });
+  }
 }
