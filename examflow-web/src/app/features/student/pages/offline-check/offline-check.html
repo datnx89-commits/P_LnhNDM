@@ -1,7 +1,7 @@
 <div class="flex-col gap-md">
   <div class="page-header">
     <div>
-      <a [routerLink]="['/student/exams', selectedExam().id]" class="back-link">
+      <a [routerLink]="selectedExamId() ? ['/student/exams', selectedExamId()] : ['/student/library']" class="back-link">
         <ef-icon name="arrow-left" [size]="14" />
         <span>Quay lại chi tiết đề</span>
       </a>
@@ -10,7 +10,7 @@
     </div>
     <div class="tab-bar">
       <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'check'" (click)="activeTab.set('check')">Nhập nhanh đáp án đã làm</button>
-      <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'key'" (click)="activeTab.set('key')">Xem bảng đáp án chuẩn</button>
+      <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'key'" (click)="showAnswerKey()">Xem bảng đáp án chuẩn</button>
     </div>
   </div>
 
@@ -25,58 +25,61 @@
       <div class="form-field div-s3">
         <label class="field-label">Chọn đề cần đối chiếu đáp án</label>
         <select class="select-input" [ngModel]="selectedExamId()" (ngModelChange)="onExamChange(+$event)">
-          @for (ex of exams; track ex.id) {
-            <option [value]="ex.id">{{ ex.title }} ({{ ex.questions.length }} câu)</option>
+          @for (ex of exams(); track ex.id) {
+            <option [value]="ex.id">{{ ex.title }} ({{ ex.questionCount }} câu)</option>
           }
         </select>
       </div>
       <div class="type-body-sm div-s4">
         Đã nhập:
-        <strong>{{ answeredCount() }} / {{ selectedExam().questions.length }}</strong>
+        <strong>{{ answeredCount() }} / {{ selectedExam()?.questions?.length ?? 0 }}</strong>
         câu
       </div>
     </div>
   </div>
 
+  @if (error()) { <div class="alert alert--amber">{{ error() }}</div> }
+  @if (!selectedExam() && !error()) { <div class="card type-body-sm">Đang tải đề...</div> }
+  @if (selectedExam(); as detail) {
   @if (activeTab() === 'check') {
-    @if (checked()) {
+    @if (result(); as graded) {
       <div class="stat-grid">
         <div class="stat-card">
           <div class="stat-card__label">Tỷ lệ chính xác</div>
-          <div class="stat-card__value">{{ scorePercent() }}%</div>
+          <div class="stat-card__value">{{ graded.scorePercentage?.toFixed(1) }}%</div>
         </div>
         <div class="stat-card">
           <div class="stat-card__label">Số câu đúng</div>
-          <div class="stat-card__value">{{ correctCount() }} / {{ selectedExam().questions.length }}</div>
+          <div class="stat-card__value">{{ graded.correctCount }} / {{ graded.totalQuestions }}</div>
         </div>
         <div class="stat-card">
           <div class="stat-card__label">Số câu sai / bỏ trống</div>
           <div class="stat-card__value">
-            {{ selectedExam().questions.length - correctCount() }}
+            {{ graded.totalQuestions - (graded.correctCount ?? 0) }}
           </div>
         </div>
       </div>
     }
 
     <div class="div-s5">
-      @for (q of selectedExam().questions; track q.id) {
+      @for (q of detail.questions; track q.id) {
         <div class="card div-s6">
           <div class="flex justify-between items-center">
-            <strong>Câu {{ q.number }}</strong>
+            <strong>Câu {{ q.order }}</strong>
             <div class="flex gap-xxs">
-              @for (opt of optionLabels; track opt) {
-                <button type="button" class="btn-filter" [class.is-active]="selectedAnswers()[q.id] === opt" (click)="pickAnswer(q.id, opt)">
-                  {{ opt }}
+              @for (opt of q.options; track opt.id) {
+                <button type="button" class="btn-filter" [class.is-active]="isSelected(q.id, opt.id)" [disabled]="pending()" (click)="pickAnswer(q, opt.id)">
+                  {{ opt.label }}
                 </button>
               }
             </div>
           </div>
-          @if (checked()) {
+          @if (resultFor(q.id); as item) {
             <div class="flex justify-between items-center type-body-sm div-s7">
-              @if (selectedAnswers()[q.id] === q.correctAnswer) {
+              @if (item.isCorrect) {
                 <span class="badge badge-emerald">Đúng ✓</span>
               } @else {
-                <span class="badge badge-rose">Sai · Đáp án đúng: {{ q.correctAnswer }}</span>
+                <span class="badge badge-rose">Sai · Xem đáp án chuẩn ở tab bên cạnh</span>
               }
             </div>
           }
@@ -85,23 +88,24 @@
     </div>
 
     <div class="flex gap-xs flex-wrap">
-      <button type="button" class="btn btn-primary" (click)="gradeNow()">Dò đáp án &amp; Chấm điểm ngay →</button>
+      <button type="button" class="btn btn-primary" [disabled]="busy() || !!result()" (click)="gradeNow()">{{ pending() ? 'Thử lại yêu cầu đối chiếu' : 'Dò đáp án & Chấm điểm ngay →' }}</button>
       <button type="button" class="btn btn-secondary" (click)="resetAnswers()">Nhập lại từ đầu</button>
     </div>
   } @else {
     <div class="flex-col gap-sm">
-      @for (q of selectedExam().questions; track q.id) {
+      @for (q of detail.questions; track q.id) {
         <div class="card">
           <div class="flex justify-between items-center">
-            <strong>Câu {{ q.number }}</strong>
-            <span class="badge badge-emerald">Đáp án chuẩn: {{ q.correctAnswer }}</span>
+            <strong>Câu {{ q.order }}</strong>
+            <span class="badge badge-emerald">Đáp án chuẩn: {{ correctOptions(q) }}</span>
           </div>
           <p class="type-body-sm p-s1">{{ q.content }}</p>
-          @if (q.explanation) {
-            <div class="type-body-sm div-s8">Giải thích: {{ q.explanation }}</div>
+          @if (answerKey()?.answers?.[$index]?.explanation) {
+            <div class="type-body-sm div-s8">Giải thích: {{ answerKey()?.answers?.[$index]?.explanation }}</div>
           }
         </div>
       }
     </div>
+  }
   }
 </div>

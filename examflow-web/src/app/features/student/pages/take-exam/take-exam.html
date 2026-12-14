@@ -1,24 +1,27 @@
 <div class="flex-col gap-md">
+  @if (error()) { <div class="alert alert--amber">{{ error() }}</div> }
+  @if (!started() && !error()) { <div class="card type-body-sm">Đang bắt đầu lượt làm...</div> }
+  @if (started(); as current) {
   <div class="page-header">
     <div>
       <div class="type-eyebrow type-eyebrow--sky">S-06 · UC38 · BR-08 · BR-12</div>
-      <h1 class="type-heading h1-s1">{{ exam().title }}</h1>
+      <h1 class="type-heading h1-s1">{{ exam()?.title }}</h1>
     </div>
     <div class="flex gap-xs items-center flex-wrap">
       <span class="badge badge-sky">Làm Online</span>
-      <span class="badge badge-grey">Đã làm {{ answeredCount() }}/{{ exam().questions.length }}</span>
-      <button type="button" class="btn btn-secondary btn-sm" (click)="saveDraft()">Lưu nháp</button>
-      <button type="button" class="btn btn-primary btn-sm" (click)="submitModalOpen.set(true)">Nộp bài →</button>
+      <span class="badge badge-grey">Đã làm {{ answeredCount() }}/{{ current.questions.length }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" [disabled]="submissionPending()" (click)="saveDraft()">Lưu nháp</button>
+      <button type="button" class="btn btn-primary btn-sm" [disabled]="submitting()" (click)="submitModalOpen.set(true)">Nộp bài →</button>
     </div>
   </div>
 
   <div class="split-2col div-s1">
     <div class="flex-col gap-md">
-      @for (q of exam().questions; track q.id) {
-        <div class="card" [id]="'take-q-' + q.number">
+      @for (q of current.questions; track q.id) {
+        <div class="card" [id]="'take-q-' + q.order">
           <div class="card__header">
             <div class="card__title">
-              <span>Câu {{ q.number }}</span>
+              <span>Câu {{ q.order }}</span>
               @if (isFlagged(q.id)) {
                 <span class="badge badge-amber">Đánh dấu xem lại</span>
               }
@@ -27,20 +30,21 @@
               <button type="button" class="btn-filter" [class.is-active]="isFlagged(q.id)" (click)="toggleFlag(q.id)">
                 {{ isFlagged(q.id) ? 'Bỏ xem lại' : 'Xem lại' }}
               </button>
-              <button type="button" class="btn btn-ghost btn-xs" (click)="openFlagReport(q.number)">Báo lỗi câu này</button>
+              <button type="button" class="btn btn-ghost btn-xs" (click)="openFlagReport(q)">Báo lỗi câu này</button>
             </div>
           </div>
 
           <p class="p-s1">{{ q.content }}</p>
+          @if (q.questionType === 'MULTIPLE_CHOICE') { <div class="type-body-sm">Chọn tất cả đáp án đúng</div> }
 
           <div class="flex-col gap-xs">
-            @for (opt of q.options; track opt.label) {
+            @for (opt of q.options; track opt.id) {
               <label
                 class="label-s1"
-                [style.border-color]="selectedAnswer(q.id) === opt.label ? 'var(--color-sky)' : 'var(--color-hairline)'"
-                [style.background]="selectedAnswer(q.id) === opt.label ? 'var(--color-sky-tint)' : 'transparent'"
+                [style.border-color]="selectedAnswer(q.id, opt.id) ? 'var(--color-sky)' : 'var(--color-hairline)'"
+                [style.background]="selectedAnswer(q.id, opt.id) ? 'var(--color-sky-tint)' : 'transparent'"
               >
-                <input type="radio" [name]="'q_' + q.id" [checked]="selectedAnswer(q.id) === opt.label" (change)="selectAnswer(q.id, opt.label)" />
+                <input [type]="q.questionType === 'MULTIPLE_CHOICE' ? 'checkbox' : 'radio'" [name]="'q_' + q.id" [checked]="selectedAnswer(q.id, opt.id)" [disabled]="submissionPending()" (change)="selectAnswer(q, opt.id)" />
                 <span>
                   <strong>{{ opt.label }}.</strong>
                   {{ opt.content }}
@@ -58,16 +62,16 @@
       </div>
 
       <div class="flex gap-xs flex-wrap div-s3">
-        @for (q of exam().questions; track q.id) {
+        @for (q of current.questions; track q.id) {
           <button
             type="button"
             class="btn btn-secondary btn-xs button-s1"
-            [style.background]="selectedAnswer(q.id) ? 'var(--color-ink)' : isFlagged(q.id) ? 'var(--color-amber-tint)' : ''"
-            [style.color]="selectedAnswer(q.id) ? '#fff' : ''"
+            [style.background]="hasAnswer(q.id) ? 'var(--color-ink)' : isFlagged(q.id) ? 'var(--color-amber-tint)' : ''"
+            [style.color]="hasAnswer(q.id) ? '#fff' : ''"
             [style.border-color]="isFlagged(q.id) ? 'var(--color-amber)' : ''"
-            (click)="jumpToQuestion(q.number)"
+            (click)="jumpToQuestion(q.order)"
           >
-            {{ q.number }}
+            {{ q.order }}
           </button>
         }
       </div>
@@ -75,7 +79,7 @@
       <div class="flex-col gap-xxs type-body-sm div-s4">
         <div>
           Đã trả lời:
-          <strong>{{ answeredCount() }} / {{ exam().questions.length }}</strong>
+          <strong>{{ answeredCount() }} / {{ current.questions.length }}</strong>
         </div>
         <div>
           Đánh dấu xem lại:
@@ -99,7 +103,7 @@
         <div class="modal-body flex-col gap-sm">
           <p class="type-body-sm">
             Bạn đã trả lời
-            <strong>{{ answeredCount() }}/{{ exam().questions.length }}</strong>
+            <strong>{{ answeredCount() }}/{{ current.questions.length }}</strong>
             câu hỏi.
           </p>
           @if (unansweredCount() > 0) {
@@ -115,7 +119,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" (click)="submitModalOpen.set(false)">Tiếp tục làm bài</button>
-          <button type="button" class="btn btn-primary" (click)="confirmSubmit()">Xác nhận nộp bài →</button>
+          <button type="button" class="btn btn-primary" [disabled]="submitting()" (click)="confirmSubmit()">{{ submitting() ? 'Đang nộp...' : 'Xác nhận nộp bài →' }}</button>
         </div>
       </div>
     </div>
@@ -125,7 +129,7 @@
     <div class="modal-backdrop" (click)="reportModalOpen.set(false)">
       <div class="modal-panel" (click)="$event.stopPropagation()">
         <div class="modal-header">
-          <h3 class="modal-title">Báo lỗi Câu {{ reportQuestionNumber() }} (BR-16)</h3>
+          <h3 class="modal-title">Báo lỗi Câu {{ reportQuestion()?.order }} (BR-16)</h3>
           <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="reportModalOpen.set(false)">
             <ef-icon name="close" [size]="16" />
           </button>
@@ -150,5 +154,6 @@
         </div>
       </div>
     </div>
+  }
   }
 </div>

@@ -29,7 +29,7 @@ public class GlobalExceptionMiddleware
         }
         catch (AppException ex)
         {
-            await WriteProblemDetailsAsync(context, ex.StatusCode, ex.Title, ex.Message);
+            await WriteProblemDetailsAsync(context, ex.StatusCode, ex.Title, ex.Message, ex.Code);
         }
         catch (Exception ex)
         {
@@ -37,11 +37,11 @@ public class GlobalExceptionMiddleware
             string detail = _environment.IsDevelopment()
                 ? (ex.InnerException?.Message ?? ex.Message)
                 : "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.";
-            await WriteProblemDetailsAsync(context, 500, "Internal Server Error", detail);
+            await WriteProblemDetailsAsync(context, 500, "Internal Server Error", detail, "INTERNAL_ERROR");
         }
     }
 
-    private static async Task WriteProblemDetailsAsync(HttpContext context, int statusCode, string title, string detail)
+    private static async Task WriteProblemDetailsAsync(HttpContext context, int statusCode, string title, string detail, string? code)
     {
         context.Response.StatusCode = statusCode;
         context.Response.ContentType = "application/problem+json; charset=utf-8";
@@ -53,6 +53,8 @@ public class GlobalExceptionMiddleware
             Detail = detail,
             Instance = context.Request.Path
         };
+        problem.Extensions["code"] = code ?? $"HTTP_{statusCode}";
+        problem.Extensions["traceId"] = context.TraceIdentifier;
 
         string json = JsonSerializer.Serialize(problem, new JsonSerializerOptions
         {
