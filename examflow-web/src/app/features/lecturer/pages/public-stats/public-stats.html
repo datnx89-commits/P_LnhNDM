@@ -1,6 +1,6 @@
 <div class="page-header">
   <div>
-    <div class="type-eyebrow type-eyebrow--sky">L-11 · UC30</div>
+    <div class="type-eyebrow type-eyebrow--sky">THỐNG KÊ</div>
     <h1 class="type-heading h1-s1">Thống kê đề đang công khai.</h1>
   </div>
 </div>
@@ -38,25 +38,31 @@
         </tr>
       </thead>
       <tbody>
-        @for (exam of publicExams(); track exam.id) {
+        @if (publicExams().length === 0) {
           <tr>
-            <td>
-              <a class="a-s1" [routerLink]="['/lecturer/exams', exam.id]">
-                {{ exam.title }}
-              </a>
-            </td>
-            <td>
-              <span class="badge" [class]="exam.answerMode === 'WITH_ANSWERS' ? 'badge-emerald' : 'badge-grey'">
-                {{ exam.answerMode === 'WITH_ANSWERS' ? 'Kèm đáp án' : 'Không đáp án' }}
-              </span>
-            </td>
-            <td class="text-center">{{ exam.pdfDownloads }}</td>
-            <td class="text-center">{{ exam.onlineAttempts }}</td>
-            <td class="text-center">{{ exam.avgScore.toFixed(1) }}%</td>
-            <td class="th-s1">
-              <button type="button" class="btn btn-secondary btn-xs" (click)="selectedExam.set(exam)">Xem câu hay sai</button>
-            </td>
+            <td colspan="6" class="text-center type-body-sm">Bạn chưa có bài kiểm tra nào đang công khai.</td>
           </tr>
+        } @else {
+          @for (exam of publicExams(); track exam.id) {
+            <tr>
+              <td>
+                <a class="a-s1" [routerLink]="['/lecturer/exams', exam.id]">
+                  {{ exam.title }}
+                </a>
+              </td>
+              <td>
+                <span class="badge" [class]="exam.answerVisibility === 'WITH_ANSWERS' ? 'badge-emerald' : 'badge-grey'">
+                  {{ exam.answerVisibility === 'WITH_ANSWERS' ? 'Kèm đáp án' : 'Không đáp án' }}
+                </span>
+              </td>
+              <td class="text-center">{{ exam.pdfDownloadCount }}</td>
+              <td class="text-center">{{ exam.onlineAttemptCount }}</td>
+              <td class="text-center">{{ exam.averageScore.toFixed(1) }}%</td>
+              <td class="th-s1">
+                <button type="button" class="btn btn-secondary btn-xs" (click)="openAnalytics(exam)">Xem câu hay sai</button>
+              </td>
+            </tr>
+          }
         }
       </tbody>
     </table>
@@ -67,7 +73,7 @@
   <div class="modal-backdrop" (click)="selectedExam.set(null)">
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 class="modal-title">Câu hỏi Sinh viên hay làm sai (UC30)</h3>
+        <h3 class="modal-title">Câu hỏi Sinh viên hay làm sai</h3>
         <button type="button" class="btn btn-ghost btn-icon" (click)="selectedExam.set(null)">
           <ef-icon name="close" [size]="16" />
         </button>
@@ -76,20 +82,23 @@
         <div class="type-body-sm">
           <strong>{{ exam.title }}</strong>
         </div>
-        <div class="card div-s1">
-          <div class="flex justify-between items-center">
-            <strong>Câu 3</strong>
-            <span class="badge badge-rose">Sai 64.5% (31/48 lượt)</span>
-          </div>
-          <p class="type-body-sm p-s1">Tìm tham số m để hàm số đồng biến trên khoảng (1; +∞)...</p>
-        </div>
-        <div class="card div-s1">
-          <div class="flex justify-between items-center">
-            <strong>Câu 9</strong>
-            <span class="badge badge-amber">Sai 41.7% (20/48 lượt)</span>
-          </div>
-          <p class="type-body-sm p-s1">Xác định tọa độ giao điểm của parabol với đường thẳng d...</p>
-        </div>
+        @if (loadingAnalytics()) {
+          <p class="type-body-sm">Đang tải thống kê câu hỏi...</p>
+        } @else if (analytics().length === 0) {
+          <p class="type-body-sm">Chưa có dữ liệu làm bài cho đề này.</p>
+        } @else {
+          @for (q of analytics(); track q.questionId) {
+            <div class="card div-s1">
+              <div class="flex justify-between items-center">
+                <strong>Câu {{ q.questionOrder }}</strong>
+                <span class="badge" [class]="q.wrongRate >= 50 ? 'badge-rose' : 'badge-amber'">
+                  Sai {{ q.wrongRate }}% ({{ q.wrongCount }}/{{ q.totalAnswers }} lượt)
+                </span>
+              </div>
+              <p class="type-body-sm p-s1">{{ q.content }}</p>
+            </div>
+          }
+        }
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" (click)="selectedExam.set(null)">Đóng</button>

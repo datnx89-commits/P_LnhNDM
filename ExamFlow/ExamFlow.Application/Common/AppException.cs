@@ -21,7 +21,6 @@ public class AppException : Exception
         403 => "Forbidden",
         404 => "Not Found",
         409 => "Conflict",
-        422 => "Unprocessable Entity",
         429 => "Too Many Requests",
         _ => "Application Error"
     };

@@ -1,7 +1,9 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
-import { LecturerExam, MOCK_EXAMS } from '../../models/lecturer.mock';
+import { PublicExamStat, QuestionAnalytics } from '../../models/lecturer-workspace.model';
+import { LecturerWorkspaceApiService } from '../../services/lecturer-workspace-api';
 
 @Component({
   selector: 'ef-lecturer-public-stats',
@@ -10,21 +12,50 @@ import { LecturerExam, MOCK_EXAMS } from '../../models/lecturer.mock';
   templateUrl: './public-stats.html',
   styleUrl: './public-stats.css',
 })
-export class LecturerPublicStatsPage {
-  protected readonly publicExams = signal<LecturerExam[]>(
-    MOCK_EXAMS.filter((e) => e.visibility === 'PUBLIC'),
-  );
-  protected readonly selectedExam = signal<LecturerExam | null>(null);
+export class LecturerPublicStatsPage implements OnInit {
+  private readonly api = inject(LecturerWorkspaceApiService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly publicExams = signal<PublicExamStat[]>([]);
+  protected readonly selectedExam = signal<PublicExamStat | null>(null);
+  protected readonly analytics = signal<QuestionAnalytics[]>([]);
+  protected readonly loadingAnalytics = signal(false);
 
   protected readonly totalDownloads = computed(() =>
-    this.publicExams().reduce((sum, e) => sum + e.pdfDownloads, 0),
+    this.publicExams().reduce((sum, e) => sum + e.pdfDownloadCount, 0),
   );
   protected readonly totalAttempts = computed(() =>
-    this.publicExams().reduce((sum, e) => sum + e.onlineAttempts, 0),
+    this.publicExams().reduce((sum, e) => sum + e.onlineAttemptCount, 0),
   );
   protected readonly overallAvgScore = computed(() => {
     const list = this.publicExams();
     if (list.length === 0) return '0.0';
-    return (list.reduce((sum, e) => sum + e.avgScore, 0) / list.length).toFixed(1);
+    return (list.reduce((sum, e) => sum + e.averageScore, 0) / list.length).toFixed(1);
   });
+
+  ngOnInit(): void {
+    this.api
+      .getPublicStats()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (list) => this.publicExams.set(list) });
+  }
+
+  protected openAnalytics(exam: PublicExamStat): void {
+    this.selectedExam.set(exam);
+    this.analytics.set([]);
+    this.loadingAnalytics.set(true);
+
+    this.api
+      .getExamAnalytics(exam.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (rows) => {
+          this.loadingAnalytics.set(false);
+          this.analytics.set(rows);
+        },
+        error: () => {
+          this.loadingAnalytics.set(false);
+        },
+      });
+  }
 }
