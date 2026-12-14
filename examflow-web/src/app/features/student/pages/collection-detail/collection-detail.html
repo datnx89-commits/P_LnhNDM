@@ -6,16 +6,17 @@
         <span>Quay lại Thư viện đề</span>
       </a>
       <div class="type-eyebrow type-eyebrow--sky div-s1">S-03 · UC34 · UC35 · BR-15</div>
-      <h1 class="type-heading h1-s1">{{ collection().title }}</h1>
+      <h1 class="type-heading h1-s1">{{ detail()?.collection?.title || 'Bộ đề ôn tập' }}</h1>
       <p class="type-body-sm p-s1">
-        Giảng viên:
-        <strong>{{ collection().lecturerName }}</strong>
-        · {{ collection().subjectName }} ·
-        {{ collection().gradeLevelName }}
+        {{ detail()?.collection?.subjectName || 'Nhiều môn' }} ·
+        {{ detail()?.collection?.gradeLevelName || 'Nhiều khối' }}
       </p>
     </div>
   </div>
 
+  @if (error()) { <div class="alert alert--amber">{{ error() }} <button class="btn btn-secondary btn-xs" (click)="load()">Thử lại</button></div> }
+  @if (!detail() && !error()) { <div class="card type-body-sm">Đang tải bộ đề...</div> }
+  @if (detail(); as data) {
   <div class="card">
     <div class="table-wrap">
       <table class="data-table">
@@ -29,7 +30,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (exam of exams(); track exam.id; let idx = $index) {
+          @for (exam of data.exams; track exam.id; let idx = $index) {
             <tr>
               <td class="text-center">{{ idx + 1 }}</td>
               <td>
@@ -48,8 +49,10 @@
               </td>
             </tr>
           }
+          @if (data.exams.length === 0) { <tr><td colspan="5" class="text-center">Bộ đề chưa có đề công khai.</td></tr> }
         </tbody>
       </table>
     </div>
   </div>
+  }
 </div>

@@ -1,8 +1,12 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ToastService } from '@core/services/toast';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
-import { MOCK_COLLECTIONS, MOCK_EXAMS } from '../../models/lecturer.mock';
+import { extractApiError } from '@shared/utils/http-error';
+import { ExamCollectionDetail, LecturerExamSummary } from '../../models/lecturer-workspace.model';
+import { LecturerWorkspaceApiService } from '../../services/lecturer-workspace-api';
 
 @Component({
   selector: 'ef-lecturer-collection-detail',
@@ -11,33 +15,50 @@ import { MOCK_COLLECTIONS, MOCK_EXAMS } from '../../models/lecturer.mock';
   templateUrl: './collection-detail.html',
   styleUrl: './collection-detail.css',
 })
-export class LecturerCollectionDetailPage {
+export class LecturerCollectionDetailPage implements OnInit {
+  private readonly api = inject(LecturerWorkspaceApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  private readonly colId = Number(this.route.snapshot.paramMap.get('id') || 1);
-  private readonly initial =
-    MOCK_COLLECTIONS.find((c) => c.id === this.colId) ?? MOCK_COLLECTIONS[0];
+  private readonly collectionId = Number(this.route.snapshot.paramMap.get('id'));
 
-  protected readonly collection = signal(this.initial);
-  protected readonly examIds = signal<number[]>([...this.initial.examIds]);
+  protected readonly collection = signal<ExamCollectionDetail | null>(null);
+  protected readonly publicExams = signal<LecturerExamSummary[]>([]);
   protected readonly showAddModal = signal(false);
-  protected readonly selectedToAdd = signal<Set<number>>(new Set(this.initial.examIds));
+  protected readonly confirmRemoveExamTarget = signal<LecturerExamSummary | null>(null);
+  protected readonly selectedToAdd = signal<Set<number>>(new Set());
 
-  protected readonly publicExams = signal(MOCK_EXAMS.filter((e) => e.visibility === 'PUBLIC'));
-  protected readonly collectionExams = computed(() => {
-    const ids = this.examIds();
-    return ids
-      .map((id) => MOCK_EXAMS.find((e) => e.id === id))
-      .filter((e): e is (typeof MOCK_EXAMS)[number] => Boolean(e));
-  });
+  protected readonly collectionExams = computed(() => this.collection()?.exams ?? []);
+
+  ngOnInit(): void {
+    if (!this.collectionId) return;
+    this.loadDetail();
+    this.api
+      .getExams({ visibility: 'PUBLIC', page: 1, pageSize: 100 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (res) => this.publicExams.set(res.items) });
+  }
 
   protected copyShareLink(): void {
-    this.toast.show('Đã sao chép Link & Mã QR bộ đề.', 'info');
+    if (!this.collectionId) return;
+    this.api
+      .shareCollection(this.collectionId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          const url = `${window.location.origin}/share/${res.shareSlug}`;
+          navigator.clipboard?.writeText(url).catch(() => undefined);
+          this.toast.show(`Đã sao chép link chia sẻ: ${url}`, 'success');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.toast.show(extractApiError(err, 'Không thể tạo link chia sẻ.'), 'danger');
+        },
+      });
   }
 
   protected openAddModal(): void {
-    this.selectedToAdd.set(new Set(this.examIds()));
+    this.selectedToAdd.set(new Set(this.collectionExams().map((e) => e.id)));
     this.showAddModal.set(true);
   }
 
@@ -51,13 +72,54 @@ export class LecturerCollectionDetailPage {
   }
 
   protected confirmAddExams(): void {
-    this.examIds.set(Array.from(this.selectedToAdd()));
+    this.saveExamIds(Array.from(this.selectedToAdd()), 'Đã cập nhật danh sách đề trong bộ.');
     this.showAddModal.set(false);
-    this.toast.show('Đã cập nhật danh sách đề trong bộ.', 'success');
   }
 
-  protected removeExam(id: number): void {
-    this.examIds.update((list) => list.filter((item) => item !== id));
-    this.toast.show('Đã gỡ đề khỏi bộ.', 'info');
+  protected requestRemoveExam(exam: LecturerExamSummary): void {
+    this.confirmRemoveExamTarget.set(exam);
+  }
+
+  protected confirmRemoveExam(): void {
+    const exam = this.confirmRemoveExamTarget();
+    if (!exam) return;
+
+    this.confirmRemoveExamTarget.set(null);
+    const remaining = this.collectionExams()
+      .map((e) => e.id)
+      .filter((x) => x !== exam.id);
+    this.saveExamIds(remaining, `Đã gỡ "${exam.title}" khỏi bộ đề.`);
+  }
+
+  private saveExamIds(examIds: number[], successMessage: string): void {
+    const col = this.collection();
+    if (!col) return;
+
+    this.api
+      .updateCollection(col.id, {
+        title: col.title,
+        description: col.description,
+        subjectId: col.subjectId,
+        gradeLevelId: col.gradeLevelId,
+        visibility: col.visibility,
+        examIds,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.collection.set(updated);
+          this.toast.show(successMessage, 'success');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.toast.show(extractApiError(err, 'Không thể cập nhật bộ đề.'), 'danger');
+        },
+      });
+  }
+
+  private loadDetail(): void {
+    this.api
+      .getCollectionDetail(this.collectionId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (detail) => this.collection.set(detail) });
   }
 }

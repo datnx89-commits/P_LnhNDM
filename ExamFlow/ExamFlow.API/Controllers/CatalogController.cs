@@ -18,10 +18,8 @@ public class CatalogController : ControllerBase
     }
 
     [HttpGet("metadata")]
-    [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any)]
-    public async Task<ActionResult<CatalogMetadataDto>> GetMetadata(CancellationToken cancellationToken)
+    public async Task<ActionResult<CatalogMetadataResponseDto>> GetMetadata(CancellationToken cancellationToken)
     {
-        CatalogMetadataDto result = await _catalogService.GetMetadataAsync(cancellationToken);
-        return Ok(result);
+        return Ok(await _catalogService.GetMetadataAsync(cancellationToken));
     }
 }

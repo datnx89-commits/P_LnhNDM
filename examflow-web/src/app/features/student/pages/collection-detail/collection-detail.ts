@@ -1,28 +1,31 @@
-import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
-import { STUDENT_EXAMS, findStudentCollection } from '../../models/student.mock';
+import { CollectionDetail, StudentApi } from '../../services/student-api';
 
 @Component({
-  selector: 'ef-student-collection-detail',
-  standalone: true,
+  selector: 'ef-student-collection-detail', standalone: true,
   imports: [RouterLink, EfIcon],
-  templateUrl: './collection-detail.html',
-  styleUrl: './collection-detail.css',
+  templateUrl: './collection-detail.html', styleUrl: './collection-detail.css',
 })
-export class StudentCollectionDetailPage {
+export class StudentCollectionDetailPage implements OnInit {
+  private readonly api = inject(StudentApi);
   private readonly route = inject(ActivatedRoute);
+  protected readonly detail = signal<CollectionDetail | null>(null);
+  protected readonly error = signal('');
 
-  private readonly collectionId = toSignal(
-    this.route.paramMap.pipe(map((p) => Number(p.get('id')) || 1)),
-    { initialValue: 1 },
-  );
+  ngOnInit(): void { void this.load(); }
 
-  protected readonly collection = computed(() => findStudentCollection(this.collectionId()));
-  protected readonly exams = computed(() => {
-    const ids = this.collection().examIds;
-    return STUDENT_EXAMS.filter((e) => ids.includes(e.id));
-  });
+  protected async load(): Promise<void> {
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (!Number.isInteger(id) || id <= 0) {
+      this.error.set('Mã bộ đề không hợp lệ.');
+      return;
+    }
+    try {
+      this.error.set('');
+      this.detail.set(await firstValueFrom(this.api.collection(id)));
+    } catch { this.error.set('Không tìm thấy bộ đề hoặc không thể tải dữ liệu.'); }
+  }
 }

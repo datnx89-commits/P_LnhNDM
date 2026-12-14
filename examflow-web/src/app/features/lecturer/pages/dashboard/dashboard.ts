@@ -1,7 +1,13 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
-import { MOCK_ERROR_REPORTS, MOCK_EXAMS, MOCK_FOLDERS } from '../../models/lecturer.mock';
+import {
+  PendingErrorReportSummary,
+  RecentExamItem,
+  SubjectDistributionItem,
+} from '../../models/lecturer-dashboard.model';
+import { LecturerDashboardApiService } from '../../services/lecturer-dashboard-api';
 
 @Component({
   selector: 'ef-lecturer-dashboard',
@@ -10,24 +16,48 @@ import { MOCK_ERROR_REPORTS, MOCK_EXAMS, MOCK_FOLDERS } from '../../models/lectu
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
-export class LecturerDashboardPage {
-  private readonly folders = signal(MOCK_FOLDERS);
-  private readonly exams = signal(MOCK_EXAMS);
-  private readonly reports = signal(MOCK_ERROR_REPORTS);
+export class LecturerDashboardPage implements OnInit {
+  private readonly dashboardApi = inject(LecturerDashboardApiService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly totalFolders = computed(() => this.folders().length);
-  protected readonly totalExams = computed(() => this.exams().length);
-  protected readonly publicExams = computed(
-    () => this.exams().filter((e) => e.visibility === 'PUBLIC').length,
-  );
-  protected readonly openReports = computed(() =>
-    this.reports().filter((r) => r.status === 'OPEN'),
-  );
-  protected readonly recentExams = computed(() => this.exams().slice(0, 4));
+  protected readonly loading = signal(false);
+  protected readonly totalFolders = signal(0);
+  protected readonly totalExams = signal(0);
+  protected readonly publicExams = signal(0);
+  protected readonly pendingReportsCount = signal(0);
+  protected readonly subjectDistribution = signal<SubjectDistributionItem[]>([]);
+  protected readonly openReports = signal<PendingErrorReportSummary[]>([]);
+  protected readonly recentExams = signal<RecentExamItem[]>([]);
 
-  protected readonly subjectDistribution = [
-    { subject: 'Toán học', count: 6, pct: 100, color: 'var(--color-sky)' },
-    { subject: 'Vật lý', count: 4, pct: 66, color: 'var(--color-ink)' },
-    { subject: 'Tiếng Anh', count: 2, pct: 33, color: 'var(--color-sky)' },
-  ];
+  ngOnInit(): void {
+    this.loading.set(true);
+    this.dashboardApi
+      .getDashboard()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          this.loading.set(false);
+          this.totalFolders.set(data.totalFolders);
+          this.totalExams.set(data.totalExams);
+          this.publicExams.set(data.publicExams);
+          this.pendingReportsCount.set(data.pendingReportsCount);
+          this.subjectDistribution.set(data.subjectDistribution);
+          this.openReports.set(data.pendingReports);
+          this.recentExams.set(
+            data.recentExams.map((e) => ({
+              ...e,
+              updatedAt: this.formatDate(e.updatedAt),
+            })),
+          );
+        },
+        error: () => {
+          this.loading.set(false);
+        },
+      });
+  }
+
+  private formatDate(iso: string): string {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('vi-VN');
+  }
 }

@@ -7,11 +7,14 @@ public class AppException : Exception
 
     public string Title { get; }
 
-    public AppException(int statusCode, string message, string? title = null)
+    public string? Code { get; }
+
+    public AppException(int statusCode, string message, string? title = null, string? code = null)
         : base(message)
     {
         StatusCode = statusCode;
         Title = title ?? GetDefaultTitle(statusCode);
+        Code = code;
     }
 
     private static string GetDefaultTitle(int statusCode) => statusCode switch
