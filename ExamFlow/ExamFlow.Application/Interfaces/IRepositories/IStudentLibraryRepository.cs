@@ -4,6 +4,9 @@ namespace ExamFlow.Application.Interfaces.IRepositories;
 
 public interface IStudentLibraryRepository
 {
+    Task<StudentLibraryMetaDto> GetPublicExamFacetsAsync(
+        CancellationToken cancellationToken = default);
+
     Task<(IReadOnlyList<StudentExamSummaryDto> Items, int Total)> GetPublicExamsAsync(
         long studentId, StudentLibraryQueryDto query, CancellationToken cancellationToken = default);
 
@@ -21,5 +24,8 @@ public interface IStudentLibraryRepository
 
     Task<StudentExamSummaryDto?> GetPublicExamByIdAsync(
         long studentId, long examId, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<StudentQuestionDto>> GetPublicExamQuestionsAsync(
+        long examId, CancellationToken cancellationToken = default);
 
 }

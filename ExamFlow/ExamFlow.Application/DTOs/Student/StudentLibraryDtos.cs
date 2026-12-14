@@ -35,7 +35,14 @@ public sealed record StudentCollectionDetailDto(
     StudentCollectionSummaryDto Collection,
     IReadOnlyList<StudentExamSummaryDto> Exams);
 
-public sealed record StudentExamDetailDto(StudentExamSummaryDto Exam);
+public sealed record StudentExamDetailDto(
+    StudentExamSummaryDto Exam, IReadOnlyList<StudentQuestionDto> Questions);
+
+public sealed record StudentLibraryFacetDto(long Id, string Name);
+
+public sealed record StudentLibraryMetaDto(
+    IReadOnlyList<StudentLibraryFacetDto> Subjects,
+    IReadOnlyList<StudentLibraryFacetDto> GradeLevels);
 
 public sealed class StudentLibraryQueryDto
 {

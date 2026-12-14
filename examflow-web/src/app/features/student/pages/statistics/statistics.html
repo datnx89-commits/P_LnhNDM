@@ -4,11 +4,7 @@
       <div class="type-eyebrow type-eyebrow--sky">S-10 · UC42 · BR-14</div>
       <h1 class="type-heading h1-s1">Thống kê ôn tập theo môn học.</h1>
     </div>
-    <select class="select-input select-s1" [ngModel]="selectedRange()" (ngModelChange)="selectedRange.set($event)">
-      <option value="all">Tất cả thời gian</option>
-      <option value="7d">7 ngày qua</option>
-      <option value="30d">30 ngày qua</option>
-    </select>
+    <span class="badge badge-sky">Tất cả thời gian</span>
   </div>
 
   <div class="alert alert--sky">
@@ -16,6 +12,9 @@
     Chỉ ghi nhận điểm số từ các lượt làm bài Online (đề có đáp án) đã nộp thành công.
   </div>
 
+  @if (loading()) { <div class="card type-body-sm">Đang tải thống kê...</div> }
+  @if (error()) { <div class="alert alert--amber">{{ error() }} <button class="btn btn-secondary btn-xs" (click)="load()">Thử lại</button></div> }
+  @if (!loading() && !error()) {
   <div class="card">
     <div class="card__header">
       <div class="card__title">Bảng chi tiết theo môn học</div>
@@ -27,7 +26,7 @@
             <th>Môn học</th>
             <th class="text-center">Số lượt làm</th>
             <th class="text-center">Điểm TB</th>
-            <th class="text-center">Điểm cao nhất</th>
+            <th class="text-center">Tỷ lệ câu đúng</th>
             <th class="th-s1">Ôn thêm</th>
           </tr>
         </thead>
@@ -37,18 +36,20 @@
               <td>
                 <strong>{{ stat.subjectName }}</strong>
               </td>
-              <td class="text-center">{{ stat.attempts }}</td>
+              <td class="text-center">{{ stat.gradedAttempts }}</td>
               <td class="text-center">
-                <strong>{{ stat.averagePercent.toFixed(1) }}%</strong>
+                <strong>{{ stat.averageScore.toFixed(1) }}%</strong>
               </td>
-              <td class="text-center">{{ stat.highestPercent.toFixed(1) }}%</td>
+              <td class="text-center">{{ stat.correctRate.toFixed(1) }}%</td>
               <td class="th-s1">
                 <a routerLink="/student/library" class="btn btn-secondary btn-xs">Tìm đề {{ stat.subjectName }} →</a>
               </td>
             </tr>
           }
+          @if (stats().length === 0) { <tr><td colspan="5" class="text-center">Chưa có kết quả được chấm.</td></tr> }
         </tbody>
       </table>
     </div>
   </div>
+  }
 </div>

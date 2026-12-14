@@ -16,23 +16,26 @@
     </div>
   </div>
 
+  @if (error()) { <div class="alert alert--amber">{{ error() }} <button class="btn btn-secondary btn-xs" (click)="load()">Thử lại</button></div> }
+  @if (!dashboard() && !error()) { <div class="card type-body-sm">Đang tải tổng quan...</div> }
+  @if (dashboard(); as data) {
   <div class="stat-grid">
     <a routerLink="/student/history" class="stat-card">
       <div class="stat-card__label">Tổng lượt ôn tập</div>
-      <div class="stat-card__value">{{ completedAttempts }}</div>
+      <div class="stat-card__value">{{ data.completedAttempts }}</div>
     </a>
     <a routerLink="/student/statistics" class="stat-card">
       <div class="stat-card__label">Điểm TB Online</div>
-      <div class="stat-card__value">{{ averageScore }}%</div>
+      <div class="stat-card__value">{{ data.averageScore === null ? '—' : data.averageScore.toFixed(1) + '%' }}</div>
       <div class="stat-card__sub">Chỉ tính đề có đáp án (BR-14)</div>
     </a>
     <a routerLink="/student/bookmarks" class="stat-card">
       <div class="stat-card__label">Đề yêu thích</div>
-      <div class="stat-card__value">{{ bookmarkedExams().length }}</div>
+      <div class="stat-card__value">{{ bookmarksCount() }}</div>
     </a>
     <a routerLink="/student/library" class="stat-card">
       <div class="stat-card__label">Đề công khai</div>
-      <div class="stat-card__value">{{ publicExamsCount }}</div>
+      <div class="stat-card__value">{{ publicExamsCount() }}</div>
     </a>
   </div>
 
@@ -45,14 +48,14 @@
         </div>
       </div>
       <div class="bar-chart">
-        @for (stat of subjectStats; track stat.subjectId) {
+        @for (stat of subjectStats(); track stat.subjectId) {
           <div class="bar-row">
             <div class="bar-row__head">
               <span>{{ stat.subjectName }}</span>
-              <strong>{{ stat.averagePercent.toFixed(1) }}% ({{ stat.attempts }} lượt)</strong>
+              <strong>{{ stat.averageScore.toFixed(1) }}% ({{ stat.gradedAttempts }} lượt)</strong>
             </div>
             <div class="bar-row__track">
-              <div class="bar-row__fill div-s1" [style.width.%]="stat.averagePercent"></div>
+              <div class="bar-row__fill div-s1" [style.width.%]="stat.averageScore"></div>
             </div>
           </div>
         }
@@ -68,10 +71,10 @@
         <a routerLink="/student/bookmarks" class="btn btn-ghost btn-xs">Xem tất cả →</a>
       </div>
 
-      @if (bookmarkedExams().length === 0) {
+      @if (data.recentBookmarks.length === 0) {
         <div class="type-body-sm div-s2">Bạn chưa lưu đề yêu thích nào.</div>
       } @else {
-        @for (exam of bookmarkedExams().slice(0, 4); track exam.id; let last = $last) {
+        @for (exam of data.recentBookmarks.slice(0, 4); track exam.id; let last = $last) {
           <div class="div-s3" [style.border-bottom]="last ? 'none' : '1px solid var(--color-hairline-subtle)'">
             <a class="a-s1" [routerLink]="['/student/exams', exam.id]">
               {{ exam.title }}
@@ -82,4 +85,5 @@
       }
     </div>
   </div>
+  }
 </div>

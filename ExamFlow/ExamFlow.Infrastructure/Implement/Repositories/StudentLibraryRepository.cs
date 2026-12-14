@@ -15,6 +15,25 @@ public sealed class StudentLibraryRepository(ExamFlowDbContext db) : IStudentLib
             && !exam.IsModeratedHidden
             && exam.DeletedAt == null));
 
+    public async Task<StudentLibraryMetaDto> GetPublicExamFacetsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var subjects = await PublicExams
+            .Select(e => new { Id = e.SubjectId, Name = e.SubjectName })
+            .Distinct()
+            .OrderBy(e => e.Name)
+            .ToListAsync(cancellationToken);
+        var grades = await PublicExams
+            .Where(e => e.GradeLevelId != null && e.GradeLevelName != null)
+            .Select(e => new { Id = e.GradeLevelId, Name = e.GradeLevelName })
+            .Distinct()
+            .OrderBy(e => e.Name)
+            .ToListAsync(cancellationToken);
+        return new StudentLibraryMetaDto(
+            subjects.Select(s => new StudentLibraryFacetDto(s.Id, s.Name)).ToList(),
+            grades.Select(g => new StudentLibraryFacetDto(g.Id!.Value, g.Name!)).ToList());
+    }
+
     public async Task<(IReadOnlyList<StudentExamSummaryDto> Items, int Total)> GetPublicExamsAsync(
         long studentId, StudentLibraryQueryDto query, CancellationToken cancellationToken = default)
     {
@@ -110,6 +129,23 @@ public sealed class StudentLibraryRepository(ExamFlowDbContext db) : IStudentLib
 
         var mapped = await MapExamsAsync(studentId, [exam], cancellationToken);
         return mapped[0];
+    }
+
+    public async Task<IReadOnlyList<StudentQuestionDto>> GetPublicExamQuestionsAsync(
+        long examId, CancellationToken cancellationToken = default)
+    {
+        var questions = await db.ExamQuestions.AsNoTracking()
+            .Where(q => q.ExamId == examId)
+            .OrderBy(q => q.QuestionOrder)
+            .ThenBy(q => q.Id)
+            .Include(q => q.QuestionOptions)
+            .ToListAsync(cancellationToken);
+
+        return questions.Select((q, index) => new StudentQuestionDto(
+            q.Id, index + 1, q.QuestionType, q.Content,
+            q.QuestionOptions.OrderBy(o => o.OptionOrder)
+                .Select(o => new StudentQuestionOptionDto(o.Id, o.OptionLabel, o.Content))
+                .ToList())).ToList();
     }
 
     private IQueryable<VPublicLibraryExam> FilterExams(StudentLibraryQueryDto query)

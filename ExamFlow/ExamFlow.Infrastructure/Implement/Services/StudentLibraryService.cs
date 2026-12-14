@@ -13,7 +13,9 @@ public sealed class StudentLibraryService(IStudentLibraryRepository repository) 
         ValidatePage(query);
         ValidateExamSort(query.Sort);
         var (items, total) = await repository.GetPublicExamsAsync(studentId, query, cancellationToken);
-        return Page(items.ToList(), query, total);
+        var page = Page(items.ToList(), query, total);
+        page.Meta = await repository.GetPublicExamFacetsAsync(cancellationToken);
+        return page;
     }
 
     public async Task<PagedResultDto<StudentCollectionSummaryDto>> GetCollectionsAsync(
@@ -44,7 +46,8 @@ public sealed class StudentLibraryService(IStudentLibraryRepository repository) 
     {
         var exam = await repository.GetPublicExamByIdAsync(studentId, id, cancellationToken)
             ?? throw new AppException(404, "Đề không còn khả dụng.");
-        return new StudentExamDetailDto(exam);
+        var questions = await repository.GetPublicExamQuestionsAsync(id, cancellationToken);
+        return new StudentExamDetailDto(exam, questions);
     }
 
     private static void ValidatePage(StudentLibraryQueryDto query)
