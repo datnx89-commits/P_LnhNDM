@@ -34,15 +34,5 @@ public class CatalogService : ICatalogService
                 SortOrder = g.SortOrder
             }).ToList()
         };
-    private readonly IAdminCategoryRepository _categoryRepository;
-
-    public CatalogService(IAdminCategoryRepository categoryRepository)
-    {
-        _categoryRepository = categoryRepository;
-    }
-
-    public Task<CatalogMetadataDto> GetMetadataAsync(CancellationToken cancellationToken = default)
-    {
-        return _categoryRepository.GetVisibleCatalogMetadataAsync(cancellationToken);
     }
 }

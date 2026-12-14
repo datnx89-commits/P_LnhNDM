@@ -25,6 +25,15 @@ builder.Services.AddScoped<IVerificationTokenRepository, VerificationTokenReposi
 builder.Services.AddScoped<IUserOauthAccountRepository, UserOauthAccountRepository>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 
+// Dependency Injection: Repositories (TV3 + Catalog)
+builder.Services.AddScoped<ICatalogRepository, CatalogRepository>();
+builder.Services.AddScoped<ILecturerDashboardRepository, LecturerDashboardRepository>();
+builder.Services.AddScoped<IFolderRepository, FolderRepository>();
+builder.Services.AddScoped<ILecturerExamRepository, LecturerExamRepository>();
+builder.Services.AddScoped<IExamCollectionRepository, ExamCollectionRepository>();
+builder.Services.AddScoped<ITrashRepository, TrashRepository>();
+builder.Services.AddScoped<ILecturerErrorReportRepository, LecturerErrorReportRepository>();
+
 // Dependency Injection: Repositories (TV5 - Admin & Catalog)
 builder.Services.AddScoped<IAdminUnitOfWork, AdminUnitOfWork>();
 builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
@@ -43,8 +52,16 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 
-// Dependency Injection: Services (TV5 - Admin & Catalog)
+// Dependency Injection: Services (TV3 + Catalog)
 builder.Services.AddScoped<ICatalogService, CatalogService>();
+builder.Services.AddScoped<ILecturerDashboardService, LecturerDashboardService>();
+builder.Services.AddScoped<IFolderService, FolderService>();
+builder.Services.AddScoped<ILecturerExamService, LecturerExamService>();
+builder.Services.AddScoped<IExamCollectionService, ExamCollectionService>();
+builder.Services.AddScoped<ITrashService, TrashService>();
+builder.Services.AddScoped<ILecturerErrorReportService, LecturerErrorReportService>();
+
+// Dependency Injection: Services (TV5 - Admin)
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IAdminCategoryService, AdminCategoryService>();
@@ -148,6 +165,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseStaticFiles();
 app.UseCors("AngularClient");
 if (!app.Environment.IsDevelopment())
 {
