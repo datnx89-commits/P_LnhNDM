@@ -5,14 +5,35 @@
   </div>
 </div>
 
+@if (loadError()) {
+  <div class="alert alert--rose flex justify-between items-center gap-sm" style="margin-bottom: 14px;">
+    <span>{{ loadError() }}</span>
+    <button type="button" class="btn btn-secondary btn-xs" (click)="loadExams()">Thử lại</button>
+  </div>
+}
+
 <div class="card">
   <div class="flex gap-xs flex-wrap items-center div-s1">
-    <input type="text" class="text-input input-s1" placeholder="Tìm tên đề, môn học, giảng viên..." [ngModel]="query()" (ngModelChange)="query.set($event)" />
-    <select class="select-input select-s1" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)" aria-label="Lọc theo trạng thái kiểm duyệt">
+    <input
+      type="text"
+      class="text-input input-s1"
+      placeholder="Tìm tên đề, môn học, giảng viên..."
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+      (keyup.enter)="applyFilters()" />
+    <select
+      class="select-input select-s1"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event); applyFilters()"
+      aria-label="Lọc theo trạng thái kiểm duyệt">
       <option value="">Mọi trạng thái</option>
       <option value="VISIBLE">Đang hiển thị</option>
       <option value="HIDDEN">Đã ẩn vi phạm</option>
     </select>
+    <button type="button" class="btn btn-secondary btn-xs" (click)="applyFilters()" [disabled]="loading()">Tìm kiếm</button>
+    @if (query().trim() || statusFilter()) {
+      <button type="button" class="btn btn-ghost btn-xs" (click)="resetFilters()" [disabled]="loading()">Xóa bộ lọc</button>
+    }
   </div>
 
   <div class="table-wrap">
@@ -27,69 +48,98 @@
         </tr>
       </thead>
       <tbody>
-        @for (exam of filteredExams(); track exam.id) {
+        @if (loading()) {
           <tr>
-            <td>
-              <strong>{{ exam.title }}</strong>
-              <div class="type-body-sm div-s2">{{ exam.subjectName }} / {{ exam.gradeName }}</div>
-              @if (exam.isModeratedHidden && exam.moderationReason) {
-                <div class="type-body-sm div-s3">Lý do ẩn: {{ exam.moderationReason }}</div>
-              }
-            </td>
-            <td>{{ exam.lecturerName }}</td>
-            <td class="type-mono th-s1">{{ exam.questionCount }}</td>
-            <td>
-              <span class="badge" [class]="exam.isModeratedHidden ? 'badge-rose' : 'badge-emerald'">
-                {{ exam.isModeratedHidden ? 'Đã ẩn vi phạm' : 'Đang hiển thị' }}
-              </span>
-            </td>
-            <td class="th-s1">
-              <div class="flex gap-xxs div-s4">
-                @if (!exam.isModeratedHidden) {
-                  <button type="button" class="btn btn-danger btn-xs" (click)="openModerateModal(exam)">Ẩn đề vi phạm</button>
-                } @else {
-                  <button type="button" class="btn btn-secondary btn-xs" (click)="restoreExam(exam)">Khôi phục hiển thị</button>
+            <td colspan="5" class="text-center type-body-sm td-s1">Đang tải danh sách đề công khai...</td>
+          </tr>
+        } @else {
+          @for (exam of exams(); track exam.id) {
+            <tr>
+              <td>
+                <strong>{{ exam.title }}</strong>
+                <div class="type-body-sm div-s2">
+                  {{ exam.subjectName }}@if (exam.gradeLevelName) { / {{ exam.gradeLevelName }} }
+                </div>
+                @if (exam.isModeratedHidden && exam.moderationReason) {
+                  <div class="type-body-sm div-s3">Lý do ẩn: {{ exam.moderationReason }}</div>
                 }
-              </div>
-            </td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="5" class="text-center type-body-sm td-s1">Không có đề công khai nào phù hợp bộ lọc.</td>
-          </tr>
+              </td>
+              <td>{{ exam.lecturerName }}</td>
+              <td class="type-mono th-s1">{{ exam.questionCount }}</td>
+              <td>
+                <span class="badge" [class]="exam.isModeratedHidden ? 'badge-rose' : 'badge-emerald'">
+                  {{ exam.isModeratedHidden ? 'Đã ẩn vi phạm' : 'Đang hiển thị' }}
+                </span>
+              </td>
+              <td class="th-s1">
+                <div class="flex gap-xxs div-s4">
+                  @if (!exam.isModeratedHidden) {
+                    <button type="button" class="btn btn-danger btn-xs" (click)="openModerateModal(exam, true)">Ẩn đề vi phạm</button>
+                  } @else {
+                    <button type="button" class="btn btn-secondary btn-xs" (click)="openModerateModal(exam, false)">Khôi phục hiển thị</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="text-center type-body-sm td-s1">Không có đề công khai nào phù hợp bộ lọc.</td>
+            </tr>
+          }
         }
       </tbody>
     </table>
   </div>
+
+  <ef-admin-pagination [pagination]="pagination()" [disabled]="loading()" (pageChange)="loadExams($event)" />
 </div>
 
 @if (moderatingExam(); as exam) {
   <div class="modal-backdrop" (click)="closeModal()">
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 class="modal-title">Ẩn / Gỡ đề công khai vi phạm (UC51)</h3>
-        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModal()">
+        <h3 class="modal-title">
+          {{ targetHideState() ? 'Ẩn / Gỡ đề công khai vi phạm (UC51)' : 'Khôi phục hiển thị đề công khai (UC51)' }}
+        </h3>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModal()" [disabled]="submitting()">
           <ef-icon name="close" [size]="16" />
         </button>
       </div>
-      <form (ngSubmit)="confirmHideExam()">
+      <form (ngSubmit)="confirmModeration()">
         <div class="modal-body flex-col gap-sm">
-          <div class="alert alert--rose">
-            Đề
-            <strong>{{ exam.title }}</strong>
-            (GV: {{ exam.lecturerName }}) sẽ bị gỡ khỏi thư viện công khai, gửi thông báo tới giảng viên và lưu Audit Log (BR-18).
+          <div class="alert" [class]="targetHideState() ? 'alert--rose' : 'alert--sky'">
+            @if (targetHideState()) {
+              <span>
+                Đề <strong>{{ exam.title }}</strong> (GV: {{ exam.lecturerName }}) sẽ bị gỡ khỏi thư viện công khai, gửi thông báo tới giảng viên và lưu Audit Log (BR-18).
+              </span>
+            } @else {
+              <span>
+                Đề <strong>{{ exam.title }}</strong> (GV: {{ exam.lecturerName }}) sẽ được hiển thị trở lại trên thư viện công khai, gửi thông báo tới giảng viên và lưu Audit Log (BR-18).
+              </span>
+            }
           </div>
           @if (formError()) {
             <div class="alert alert--rose">{{ formError() }}</div>
           }
           <div class="form-field">
-            <label class="field-label" for="adm-mod-reason">Lý do kiểm duyệt (moderation_reason)</label>
-            <textarea id="adm-mod-reason" name="moderationReason" class="textarea-input" rows="3" placeholder="Nhập lý do gửi giảng viên & lưu Audit Log..." [(ngModel)]="moderationReason" required></textarea>
+            <label class="field-label" for="adm-mod-reason">
+              {{ targetHideState() ? 'Lý do kiểm duyệt (bắt buộc)' : 'Ghi chú khôi phục (tùy chọn)' }}
+            </label>
+            <textarea
+              id="adm-mod-reason"
+              name="moderationReason"
+              class="textarea-input"
+              rows="3"
+              placeholder="Nhập lý do/ghi chú gửi giảng viên & lưu Audit Log..."
+              [(ngModel)]="moderationReason"
+              [required]="targetHideState()"></textarea>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" (click)="closeModal()">Hủy</button>
-          <button type="submit" class="btn btn-danger">Xác nhận ẩn đề</button>
+          <button type="button" class="btn btn-secondary" (click)="closeModal()" [disabled]="submitting()">Hủy</button>
+          <button type="submit" class="btn" [class]="targetHideState() ? 'btn-danger' : 'btn-primary'" [disabled]="submitting()">
+            {{ submitting() ? 'Đang xử lý...' : (targetHideState() ? 'Xác nhận ẩn đề' : 'Xác nhận khôi phục') }}
+          </button>
         </div>
       </form>
     </div>

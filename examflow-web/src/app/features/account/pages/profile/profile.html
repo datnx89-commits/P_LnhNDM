@@ -4,7 +4,7 @@
       <ef-icon name="arrow-left" [size]="14" />
       <span>Quay lại không gian làm việc</span>
     </a>
-    <div class="type-eyebrow type-eyebrow--sky div-s1">C-01 · UC08 · UC09 · UC10</div>
+    <div class="type-eyebrow type-eyebrow--sky div-s1">TÀI KHOẢN CÁ NHÂN</div>
     <h1 class="type-heading h1-s1">Hồ sơ cá nhân &amp; Bảo mật</h1>
   </div>
   <div class="tab-bar">
@@ -17,14 +17,18 @@
   <div class="card">
     <div class="card__header">
       <div>
-        <div class="card__title">Thông tin cá nhân (UC08 · UC09)</div>
-        <div class="card__subtitle">Dữ liệu bảng dbo.users</div>
+        <div class="card__title">Thông tin cá nhân</div>
+        <div class="card__subtitle">Quản lý thông tin hiển thị của tài khoản</div>
       </div>
     </div>
     <form (ngSubmit)="saveProfile()" class="flex-col gap-md">
       <div class="flex items-center gap-md flex-wrap">
         <div class="div-s2">
-          {{ initials() }}
+          @if (avatarUrl()) {
+            <img [src]="avatarUrl()" [alt]="fullName()" class="avatar-img" />
+          } @else {
+            {{ initials() }}
+          }
         </div>
         <div>
           <div class="div-s3">{{ fullName() }}</div>
@@ -47,8 +51,18 @@
       </div>
 
       <div class="form-field">
-        <label class="field-label" for="prof-avatar">Đường dẫn ảnh đại diện (avatar_url)</label>
-        <input id="prof-avatar" name="avatarUrl" type="text" class="text-input" placeholder="https://..." [ngModel]="avatarUrl()" (ngModelChange)="avatarUrl.set($event)" />
+        <label class="field-label" for="prof-avatar-file">Ảnh đại diện (JPG, PNG, WEBP, GIF — tối đa 2MB)</label>
+        <input
+          id="prof-avatar-file"
+          type="file"
+          class="text-input"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          [disabled]="uploadingAvatar()"
+          (change)="onAvatarSelected($event)"
+        />
+        @if (uploadingAvatar()) {
+          <span class="type-body-sm">Đang tải ảnh lên...</span>
+        }
       </div>
 
       <div class="form-field">
@@ -74,8 +88,8 @@
   <div class="card">
     <div class="card__header">
       <div>
-        <div class="card__title">Bảo mật &amp; Đổi mật khẩu (UC10)</div>
-        <div class="card__subtitle">Tăng token_version để làm mới phiên đăng nhập</div>
+        <div class="card__title">Bảo mật &amp; Đổi mật khẩu</div>
+        <div class="card__subtitle">Cập nhật mật khẩu và làm mới phiên đăng nhập trên các thiết bị khác</div>
       </div>
     </div>
 
@@ -115,7 +129,6 @@
       <div class="alert alert--sky div-s6">
         Đã liên kết tài khoản Google:
         <strong>{{ googleEmail() }}</strong>
-        (BR-01)
       </div>
     }
   </div>

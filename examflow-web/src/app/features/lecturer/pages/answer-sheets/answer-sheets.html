@@ -3,9 +3,9 @@
     <div class="type-eyebrow type-eyebrow--sky">L-07 · UC19</div>
     <h1 class="type-heading h1-s1">Phiếu trả lời trắc nghiệm (OMR).</h1>
   </div>
-  <button type="button" class="btn btn-primary btn-sm" (click)="exportOmrPdf()">
+  <button type="button" class="btn btn-primary btn-sm" [disabled]="exporting()" (click)="exportOmrPdf()">
     <ef-icon name="download" [size]="15" />
-    <span>Xuất PDF Phiếu tô</span>
+    <span>{{ exporting() ? 'Đang xuất...' : 'Xuất PDF Phiếu tô' }}</span>
   </button>
 </div>
 
@@ -33,10 +33,12 @@
         </select>
       </div>
       <div class="form-field">
-        <label class="field-label">Mẫu đầu đề đính kèm</label>
-        <select class="select-input" [ngModel]="headerName()" (ngModelChange)="headerName.set($event)">
-          <option value="Mẫu chuẩn THPT Chu Văn An">Mẫu chuẩn THPT Chu Văn An</option>
-          <option value="Không gắn đầu đề">Không gắn đầu đề</option>
+        <label class="field-label" for="omr-header">Mẫu đầu đề đính kèm</label>
+        <select id="omr-header" class="select-input" [ngModel]="headerTemplateId()" (ngModelChange)="headerTemplateId.set($event ? +$event : null)">
+          <option [ngValue]="null">Không gắn đầu đề</option>
+          @for (h of headers(); track h.id) {
+            <option [ngValue]="h.id">{{ h.name }}</option>
+          }
         </select>
       </div>
       <label class="type-body-sm">
@@ -56,8 +58,8 @@
         <div>
           <div class="div-s2">
             PHIẾU TRẢ LỜI TRẮC NGHIỆM
-            @if (headerName() !== 'Không gắn đầu đề') {
-              · {{ headerName() }}
+            @if (selectedHeaderName()) {
+              · {{ selectedHeaderName() }}
             }
           </div>
           <div class="div-s3">Họ và tên: ........................................ Lớp: ............ Mã đề: .........</div>
@@ -76,9 +78,7 @@
             <span class="type-mono span-s1">{{ num }}.</span>
             <div class="flex gap-xxs">
               @for (opt of options; track opt) {
-                <span class="span-s2">
-                  {{ opt }}
-                </span>
+                <span class="span-s2">{{ opt }}</span>
               }
             </div>
           </div>

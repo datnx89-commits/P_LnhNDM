@@ -15,60 +15,112 @@
   </div>
 </div>
 
-<div class="stat-grid">
-  <a routerLink="/admin/users" class="stat-card is-clickable">
-    <div class="stat-card__label">Tổng tài khoản</div>
-    <div class="stat-card__value">{{ stats.totalUsers }}</div>
-  </a>
-  <a routerLink="/admin/public-exams" class="stat-card is-clickable">
-    <div class="stat-card__label">Tổng đề</div>
-    <div class="stat-card__value">{{ stats.totalExams }}</div>
-  </a>
-  <a routerLink="/admin/public-exams" class="stat-card is-clickable">
-    <div class="stat-card__label">Đề công khai</div>
-    <div class="stat-card__value">{{ stats.publicExams }}</div>
-  </a>
-  <a routerLink="/admin/reports" class="stat-card is-clickable">
-    <div class="stat-card__label">Báo cáo chờ xử lý</div>
-    <div class="stat-card__value">{{ stats.openReports }}</div>
-  </a>
-</div>
+@if (loadError()) {
+  <div class="alert alert--rose flex justify-between items-center gap-sm" style="margin-bottom: 16px;">
+    <span>{{ loadError() }}</span>
+    <button type="button" class="btn btn-secondary btn-xs" (click)="loadDashboard()">Thử lại</button>
+  </div>
+}
 
-<div class="grid-2col">
-  <div class="card">
-    <div class="card__header">
-      <div class="card__title">
-        <ef-icon name="chart" [size]="15" />
-        <span>Phân bố học liệu toàn hệ thống</span>
+@if (loading()) {
+  <div class="card type-body-sm" style="padding: 24px; margin-bottom: 16px;">Đang tải thống kê hệ thống...</div>
+} @else if (data(); as stats) {
+  <div class="stat-grid">
+    <a routerLink="/admin/users" class="stat-card is-clickable">
+      <div class="stat-card__label">Tổng tài khoản</div>
+      <div class="stat-card__value">{{ stats.totalUsers }}</div>
+      <div class="type-body-sm">{{ stats.totalLecturers }} GV · {{ stats.totalStudents }} SV</div>
+    </a>
+    <a routerLink="/admin/public-exams" class="stat-card is-clickable">
+      <div class="stat-card__label">Tổng đề</div>
+      <div class="stat-card__value">{{ stats.totalExams }}</div>
+    </a>
+    <a routerLink="/admin/public-exams" class="stat-card is-clickable">
+      <div class="stat-card__label">Đề công khai</div>
+      <div class="stat-card__value">{{ stats.publicExams }}</div>
+    </a>
+    <a routerLink="/admin/reports" class="stat-card is-clickable">
+      <div class="stat-card__label">Báo cáo chờ xử lý</div>
+      <div class="stat-card__value">{{ stats.pendingReports }}</div>
+    </a>
+  </div>
+
+  <div class="grid-2col">
+    <div class="card">
+      <div class="card__header">
+        <div class="card__title">
+          <ef-icon name="chart" [size]="15" />
+          <span>Phân bố học liệu toàn hệ thống</span>
+        </div>
       </div>
-    </div>
-    <div class="bar-chart">
-      @for (item of distribution; track item.name) {
-        <div class="bar-row">
-          <div class="bar-row__head">
-            <span>{{ item.name }}</span>
-            <strong>{{ item.examCount }} đề</strong>
-          </div>
-          <div class="bar-row__track">
-            <div class="bar-row__fill" [style.width.%]="item.percent" [style.background]="item.barColor"></div>
-          </div>
+      @if (distribution().length === 0) {
+        <div class="type-body-sm">Chưa có đề kiểm tra nào được gắn môn học.</div>
+      } @else {
+        <div class="bar-chart">
+          @for (item of distribution(); track item.subjectId) {
+            <div class="bar-row">
+              <div class="bar-row__head">
+                <span>{{ item.name }}</span>
+                <strong>{{ item.examCount }} đề</strong>
+              </div>
+              <div class="bar-row__track">
+                <div class="bar-row__fill" [style.width.%]="item.percent" [style.background]="item.barColor"></div>
+              </div>
+            </div>
+          }
         </div>
       }
     </div>
-  </div>
 
-  <div class="card">
-    <div class="card__header">
-      <div class="card__title">
-        <ef-icon name="shield" [size]="15" />
-        <span>Thao tác quản trị nhanh</span>
+    <div class="card">
+      <div class="card__header">
+        <div class="card__title">
+          <ef-icon name="shield" [size]="15" />
+          <span>Thao tác quản trị nhanh</span>
+        </div>
+      </div>
+      <div class="flex-col gap-sm">
+        <a routerLink="/admin/users" class="btn btn-secondary">Tạo / Phân quyền tài khoản (UC46–48)</a>
+        <a routerLink="/admin/categories" class="btn btn-secondary">Chuẩn hóa Môn học &amp; Lớp/Khối (UC49–50)</a>
+        <a routerLink="/admin/public-exams" class="btn btn-secondary">Kiểm duyệt đề công khai (UC51)</a>
+        <a routerLink="/admin/audit-logs" class="btn btn-secondary">Tra cứu Nhật ký Audit Logs (UC53)</a>
       </div>
     </div>
-    <div class="flex-col gap-sm">
-      <a routerLink="/admin/users" class="btn btn-secondary">Tạo / Phân quyền tài khoản (UC46–48)</a>
-      <a routerLink="/admin/categories" class="btn btn-secondary">Chuẩn hóa Môn học &amp; Lớp/Khối (UC49–50)</a>
-      <a routerLink="/admin/public-exams" class="btn btn-secondary">Kiểm duyệt đề công khai (UC51)</a>
-      <a routerLink="/admin/audit-logs" class="btn btn-secondary">Tra cứu Nhật ký Audit Logs (UC53)</a>
-    </div>
   </div>
-</div>
+
+  <div class="card" style="margin-top: 16px;">
+    <div class="card__header">
+      <div class="card__title">
+        <ef-icon name="clock" [size]="15" />
+        <span>Hoạt động quản trị gần nhất</span>
+      </div>
+      <a routerLink="/admin/audit-logs" class="btn btn-ghost btn-xs">Xem tất cả →</a>
+    </div>
+    @if (stats.recentAuditLogs.length === 0) {
+      <div class="type-body-sm">Chưa có bản ghi nhật ký nào.</div>
+    } @else {
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Thời gian</th>
+              <th>Quản trị viên</th>
+              <th>Hành động</th>
+              <th>Đối tượng</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (log of stats.recentAuditLogs; track log.id) {
+              <tr>
+                <td class="type-mono">{{ formatDateTime(log.createdAt) }}</td>
+                <td>{{ log.actorName }}</td>
+                <td><span class="badge badge-ink">{{ log.action }}</span></td>
+                <td class="type-mono">{{ log.targetType }} #{{ log.targetId }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+}

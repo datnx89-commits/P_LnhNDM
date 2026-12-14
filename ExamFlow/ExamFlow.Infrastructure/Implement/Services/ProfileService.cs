@@ -66,6 +66,25 @@ public class ProfileService : IProfileService
         return MapToProfileDto(user, googleAccount?.ProviderEmail);
     }
 
+    public async Task<UserProfileResponseDto> UpdateAvatarAsync(
+        long userId,
+        string avatarUrl,
+        CancellationToken cancellationToken = default)
+    {
+        User? user = await _userRepository.GetByIdAsync(userId, cancellationToken);
+        if (user is null)
+        {
+            throw new AppException(404, "Không tìm thấy thông tin người dùng.");
+        }
+
+        user.AvatarUrl = avatarUrl;
+        user.UpdatedAt = DateTime.UtcNow;
+        await _userRepository.SaveChangesAsync(cancellationToken);
+
+        UserOauthAccount? googleAccount = await _oauthRepository.GetByUserIdAndProviderAsync(userId, "GOOGLE", cancellationToken);
+        return MapToProfileDto(user, googleAccount?.ProviderEmail);
+    }
+
     public async Task<MessageResponseDto> ChangePasswordAsync(
         long userId,
         ChangePasswordRequestDto request,
