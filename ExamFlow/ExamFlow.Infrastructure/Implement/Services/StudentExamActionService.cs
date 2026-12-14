@@ -389,9 +389,10 @@ public sealed class StudentExamActionService(
         var questions = await repository.GetExamQuestionsWithOptionsReadOnlyAsync(attempt.ExamId, cancellationToken);
         var snapshot = ParseSnapshot(attempt.QuestionOrderSnapshot);
         var answerRows = await repository.GetAttemptAnswersWithOptionsReadOnlyAsync(attempt.Id, cancellationToken);
-        var answers = answerRows.ToDictionary(
-            a => a.QuestionId,
-            a => a.AttemptAnswerOptions.Select(o => o.SelectedOptionId).ToList());
+        var answerByQuestion = answerRows.ToDictionary(a => a.QuestionId);
+        var answers = answerByQuestion.ToDictionary(
+            row => row.Key,
+            row => row.Value.AttemptAnswerOptions.Select(o => o.SelectedOptionId).ToList());
         foreach (var id in snapshot.Order)
             answers.TryAdd(id, []);
 
@@ -404,7 +405,7 @@ public sealed class StudentExamActionService(
         var results = snapshot.Order.Select(id =>
         {
             var selected = answers.GetValueOrDefault(id) ?? [];
-            var stored = answerRows.SingleOrDefault(a => a.QuestionId == id);
+            answerByQuestion.TryGetValue(id, out var stored);
             var question = byId.GetValueOrDefault(id);
             var showKey = reveal && contentUnchanged && question is not null;
             return new StudentQuestionResultDto(
