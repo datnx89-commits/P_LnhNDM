@@ -3,8 +3,8 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ApiProblemDetails } from '@core/models/session.model';
 import { ToastService } from '@core/services/toast';
+import { extractApiError } from '@shared/utils/http-error';
 import { AuthApiService } from '../../services/auth-api';
 
 @Component({
@@ -65,8 +65,7 @@ export class RegisterPage {
         },
         error: (err: HttpErrorResponse) => {
           this.submitting.set(false);
-          const problem = err.error as ApiProblemDetails | null;
-          this.errorMessage.set(problem?.detail || 'Đăng ký tài khoản thất bại.');
+          this.errorMessage.set(extractApiError(err, 'Đăng ký tài khoản thất bại.'));
         },
       });
   }

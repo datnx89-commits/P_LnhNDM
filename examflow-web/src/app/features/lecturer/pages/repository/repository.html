@@ -1,6 +1,6 @@
 <div class="page-header">
   <div>
-    <div class="type-eyebrow type-eyebrow--sky">L-02 · UC23–UC26 · UC28 · UC29</div>
+    <div class="type-eyebrow type-eyebrow--sky">KHO TÀI LIỆU</div>
     <h1 class="type-heading h1-s1">Kho tài liệu &amp; Cây thư mục.</h1>
   </div>
   <div class="flex gap-xs flex-wrap">
@@ -20,7 +20,7 @@
     <div class="card__header">
       <div class="card__title">
         <ef-icon name="folder" [size]="15" />
-        <span>Cây thư mục (BR-06)</span>
+        <span>Cây thư mục</span>
       </div>
       <button type="button" class="btn btn-secondary btn-xs" (click)="openNewFolder()">+ Thư mục</button>
     </div>
@@ -34,12 +34,17 @@
 
       @for (folder of folders(); track folder.id) {
         <div class="div-s2">
-          <button type="button" class="sidebar-item button-s1" [class.is-active]="activeFolderId() === folder.id" [style.padding-left.px]="10 + (folder.level - 1) * 14" (click)="activeFolderId.set(folder.id)">
+          <button type="button" class="sidebar-item button-s1" [class.is-active]="activeFolderId() === folder.id" [style.padding-left.px]="10 + (folder.level - 1) * 14" [title]="folder.level === 1 && folder.subjectName ? folder.name + ' (' + folder.subjectName + ')' : folder.name" (click)="activeFolderId.set(folder.id)">
             <span class="sidebar-item__left">
               <ef-icon name="folder" [size]="15" />
               <span class="truncate">{{ folder.name }}</span>
             </span>
-            <span class="type-mono span-s1">C{{ folder.level }}</span>
+            <span class="type-mono span-s1">
+              @if (folder.level === 1 && folder.subjectName && folder.subjectName !== folder.name) {
+                {{ folder.subjectName }} ·
+              }
+              C{{ folder.level }}
+            </span>
           </button>
           <button type="button" class="btn btn-ghost btn-icon button-s2" aria-label="Quản lý thư mục" (click)="openFolderActions(folder)">⋯</button>
         </div>
@@ -94,7 +99,7 @@
                   <span class="badge" [class]="exam.materialType === 'WORKSHEET' ? 'badge-pink' : 'badge-sky'">
                     {{ materialLabel(exam.materialType) }}
                   </span>
-                  <span class="badge badge-grey">{{ exam.paperSize }}</span>
+                  <span class="badge badge-grey">{{ exam.defaultPaperSize }}</span>
                 </td>
                 <td>
                   <span class="badge" [class]="exam.visibility === 'PUBLIC' ? 'badge-sky' : 'badge-grey'">
@@ -124,7 +129,7 @@
   <div class="modal-backdrop" (click)="showNewFolderModal.set(false)">
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 class="modal-title">Tạo thư mục mới (UC23 · BR-06)</h3>
+        <h3 class="modal-title">Tạo thư mục mới</h3>
         <button type="button" class="btn btn-ghost btn-icon" (click)="showNewFolderModal.set(false)">
           <ef-icon name="close" [size]="16" />
         </button>
@@ -139,18 +144,44 @@
             }
           </select>
         </div>
+        @if (!newFolderParentId()) {
+          <div class="form-field">
+            <label class="field-label">Môn học chuẩn (Cấp 1)</label>
+            <select class="select-input" [ngModel]="newFolderSubjectId()" (ngModelChange)="newFolderSubjectId.set($event)">
+              <option value="">-- Chọn Môn học --</option>
+              @for (s of subjects(); track s.id) {
+                <option [value]="s.id">{{ s.name }}</option>
+              }
+            </select>
+          </div>
+        } @else if (selectedParentFolder()?.level === 1) {
+          <div class="form-field">
+            <label class="field-label">Lớp / Khối chuẩn (Cấp 2)</label>
+            <select class="select-input" [ngModel]="newFolderGradeId()" (ngModelChange)="newFolderGradeId.set($event)">
+              <option value="">-- Chọn Lớp / Khối --</option>
+              @for (g of gradeLevels(); track g.id) {
+                <option [value]="g.id">{{ g.name }}</option>
+              }
+            </select>
+          </div>
+        }
         <div class="form-field">
-          <label class="field-label">Môn học chuẩn</label>
-          <select class="select-input" [ngModel]="newFolderSubject()" (ngModelChange)="newFolderSubject.set($event)">
-            <option value="Toán học">Toán học</option>
-            <option value="Vật lý">Vật lý</option>
-            <option value="Hóa học">Hóa học</option>
-            <option value="Tiếng Anh">Tiếng Anh</option>
-          </select>
-        </div>
-        <div class="form-field">
-          <label class="field-label">Tên thư mục</label>
-          <input type="text" class="text-input" placeholder="VD: Chương 2 - Vectơ" [ngModel]="newFolderName()" (ngModelChange)="newFolderName.set($event)" />
+          <label class="field-label">
+            @if (!newFolderParentId()) {
+              Tên thư mục (tự đặt, để trống sẽ lấy tên Môn học)
+            } @else if (selectedParentFolder()?.level === 1) {
+              Tên thư mục (tự đặt, để trống sẽ lấy tên Lớp / Khối)
+            } @else {
+              Tên thư mục con
+            }
+          </label>
+          <input
+            type="text"
+            class="text-input"
+            [placeholder]="!newFolderParentId() ? 'VD: Hóa học - HK1 2026' : selectedParentFolder()?.level === 1 ? 'VD: Lớp 10A1' : 'VD: Chương 2 - Vectơ'"
+            [ngModel]="newFolderName()"
+            (ngModelChange)="newFolderName.set($event)"
+          />
         </div>
       </div>
       <div class="modal-footer">
@@ -165,7 +196,7 @@
   <div class="modal-backdrop" (click)="publishTarget.set(null)">
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 class="modal-title">Cài đặt công khai đề (UC28 · BR-12)</h3>
+        <h3 class="modal-title">Cài đặt công khai đề</h3>
         <button type="button" class="btn btn-ghost btn-icon" (click)="publishTarget.set(null)">
           <ef-icon name="close" [size]="16" />
         </button>
@@ -201,7 +232,7 @@
   <div class="modal-backdrop" (click)="moveTarget.set(null)">
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 class="modal-title">Di chuyển bài kiểm tra (UC24)</h3>
+        <h3 class="modal-title">Di chuyển bài kiểm tra</h3>
         <button type="button" class="btn btn-ghost btn-icon" (click)="moveTarget.set(null)">
           <ef-icon name="close" [size]="16" />
         </button>

@@ -9,5 +9,7 @@ public interface IProfileService
 
     Task<UserProfileResponseDto> UpdateProfileAsync(long userId, UpdateProfileRequestDto request, CancellationToken cancellationToken = default);
 
+    Task<UserProfileResponseDto> UpdateAvatarAsync(long userId, string avatarUrl, CancellationToken cancellationToken = default);
+
     Task<MessageResponseDto> ChangePasswordAsync(long userId, ChangePasswordRequestDto request, CancellationToken cancellationToken = default);
 }

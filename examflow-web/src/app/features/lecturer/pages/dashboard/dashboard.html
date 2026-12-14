@@ -1,6 +1,6 @@
 <div class="page-header">
   <div>
-    <div class="type-eyebrow type-eyebrow--sky">L-01 · UC22</div>
+    <div class="type-eyebrow type-eyebrow--sky">KHÔNG GIAN GIẢNG VIÊN</div>
     <h1 class="type-heading h1-s1">Tổng quan Giảng viên</h1>
   </div>
   <div class="flex gap-xs flex-wrap">
@@ -33,7 +33,7 @@
   </a>
   <a routerLink="/lecturer/error-reports" class="stat-card is-clickable">
     <div class="stat-card__label">Báo cáo lỗi chờ xử lý</div>
-    <div class="stat-card__value">{{ openReports().length }}</div>
+    <div class="stat-card__value">{{ pendingReportsCount() }}</div>
     <div class="stat-card__sub">Cần rà soát</div>
   </a>
 </div>
@@ -46,19 +46,27 @@
         <span>Phân bố đề theo Môn học</span>
       </div>
     </div>
-    <div class="bar-chart">
-      @for (item of subjectDistribution; track item.subject) {
-        <div class="bar-row">
-          <div class="bar-row__head">
-            <span>{{ item.subject }}</span>
-            <strong>{{ item.count }} đề</strong>
+    @if (subjectDistribution().length === 0) {
+      <p class="type-body-sm">Chưa có bài kiểm tra nào trong kho.</p>
+    } @else {
+      <div class="bar-chart">
+        @for (item of subjectDistribution(); track item.subjectName; let idx = $index) {
+          <div class="bar-row">
+            <div class="bar-row__head">
+              <span>{{ item.subjectName }}</span>
+              <strong>{{ item.examCount }} đề</strong>
+            </div>
+            <div class="bar-row__track">
+              <div
+                class="bar-row__fill"
+                [style.width.%]="item.percentage"
+                [style.background]="idx % 2 === 0 ? 'var(--color-sky)' : 'var(--color-ink)'"
+              ></div>
+            </div>
           </div>
-          <div class="bar-row__track">
-            <div class="bar-row__fill" [style.width.%]="item.pct" [style.background]="item.color"></div>
-          </div>
-        </div>
-      }
-    </div>
+        }
+      </div>
+    }
   </div>
 
   <div class="card">
@@ -69,14 +77,18 @@
       </div>
       <a routerLink="/lecturer/error-reports" class="btn btn-ghost btn-xs">Xem tất cả →</a>
     </div>
-    @for (report of openReports(); track report.id; let last = $last) {
-      <div class="div-s1" [style.border-bottom]="last ? 'none' : '1px solid var(--color-hairline)'">
-        <div class="div-s2">
-          <div class="truncate div-s3">{{ report.examTitle }}</div>
-          <div class="type-body-sm truncate div-s4">{{ report.description }}</div>
+    @if (openReports().length === 0) {
+      <p class="type-body-sm">Không có báo cáo lỗi nào đang chờ xử lý.</p>
+    } @else {
+      @for (report of openReports(); track report.id; let last = $last) {
+        <div class="div-s1" [style.border-bottom]="last ? 'none' : '1px solid var(--color-hairline)'">
+          <div class="div-s2">
+            <div class="truncate div-s3">{{ report.examTitle }}</div>
+            <div class="type-body-sm truncate div-s4">{{ report.description }}</div>
+          </div>
+          <a routerLink="/lecturer/error-reports" class="btn btn-secondary btn-xs">Xử lý</a>
         </div>
-        <a routerLink="/lecturer/error-reports" class="btn btn-secondary btn-xs">Xử lý</a>
-      </div>
+      }
     }
   </div>
 </div>
@@ -89,49 +101,53 @@
     </div>
     <a routerLink="/lecturer/exams/new" class="btn btn-ghost btn-xs">+ Soạn đề mới</a>
   </div>
-  <div class="table-wrap">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Tiêu đề đề</th>
-          <th>Thư mục</th>
-          <th class="text-center">Số câu</th>
-          <th>Trạng thái</th>
-          <th>Cập nhật</th>
-          <th class="th-s1">Thao tác</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (exam of recentExams(); track exam.id) {
+  @if (recentExams().length === 0) {
+    <p class="type-body-sm">Bạn chưa tạo bài kiểm tra nào.</p>
+  } @else {
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
           <tr>
-            <td>
-              <a class="a-s1" [routerLink]="['/lecturer/exams', exam.id]">
-                {{ exam.title }}
-              </a>
-            </td>
-            <td>
-              <span class="type-body-sm">{{ exam.folderPath }}</span>
-            </td>
-            <td class="text-center">
-              <span class="badge badge-grey">{{ exam.questionCount }} câu</span>
-            </td>
-            <td>
-              <span class="badge" [class]="exam.visibility === 'PUBLIC' ? 'badge-sky' : 'badge-grey'">
-                {{ exam.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư' }}
-              </span>
-              <span class="badge" [class]="exam.answerMode === 'WITH_ANSWERS' ? 'badge-emerald' : 'badge-grey'">
-                {{ exam.answerMode === 'WITH_ANSWERS' ? 'Kèm đáp án' : 'Không đáp án' }}
-              </span>
-            </td>
-            <td>
-              <span class="type-body-sm">{{ exam.updatedAt }}</span>
-            </td>
-            <td class="th-s1">
-              <a [routerLink]="['/lecturer/exams', exam.id, 'edit']" class="btn btn-secondary btn-xs">Sửa</a>
-            </td>
+            <th>Tiêu đề đề</th>
+            <th>Thư mục</th>
+            <th class="text-center">Số câu</th>
+            <th>Trạng thái</th>
+            <th>Cập nhật</th>
+            <th class="th-s1">Thao tác</th>
           </tr>
-        }
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          @for (exam of recentExams(); track exam.id) {
+            <tr>
+              <td>
+                <a class="a-s1" [routerLink]="['/lecturer/exams', exam.id]">
+                  {{ exam.title }}
+                </a>
+              </td>
+              <td>
+                <span class="type-body-sm">{{ exam.folderPath }}</span>
+              </td>
+              <td class="text-center">
+                <span class="badge badge-grey">{{ exam.questionCount }} câu</span>
+              </td>
+              <td>
+                <span class="badge" [class]="exam.visibility === 'PUBLIC' ? 'badge-sky' : 'badge-grey'">
+                  {{ exam.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư' }}
+                </span>
+                <span class="badge" [class]="exam.answerVisibility === 'WITH_ANSWERS' ? 'badge-emerald' : 'badge-grey'">
+                  {{ exam.answerVisibility === 'WITH_ANSWERS' ? 'Kèm đáp án' : 'Không đáp án' }}
+                </span>
+              </td>
+              <td>
+                <span class="type-body-sm">{{ exam.updatedAt }}</span>
+              </td>
+              <td class="th-s1">
+                <a [routerLink]="['/lecturer/exams', exam.id, 'edit']" class="btn btn-secondary btn-xs">Sửa</a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
 </div>

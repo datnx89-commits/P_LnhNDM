@@ -3,9 +3,9 @@ import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ApiProblemDetails } from '@core/models/session.model';
 import { SessionService } from '@core/services/session';
 import { ToastService } from '@core/services/toast';
+import { extractApiError } from '@shared/utils/http-error';
 import { AuthApiService } from '../../services/auth-api';
 
 @Component({
@@ -70,8 +70,7 @@ export class VerifyEmailPage implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           this.submitting.set(false);
-          const problem = err.error as ApiProblemDetails | null;
-          this.errorMessage.set(problem?.detail || 'Xác thực OTP thất bại.');
+          this.errorMessage.set(extractApiError(err, 'Xác thực OTP thất bại.'));
         },
       });
   }
@@ -99,8 +98,7 @@ export class VerifyEmailPage implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           this.resending.set(false);
-          const problem = err.error as ApiProblemDetails | null;
-          this.toast.show(problem?.detail || 'Không thể gửi lại mã OTP.', 'warning');
+          this.toast.show(extractApiError(err, 'Không thể gửi lại mã OTP.'), 'warning');
         },
       });
   }

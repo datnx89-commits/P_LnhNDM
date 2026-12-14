@@ -3,10 +3,10 @@ import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ApiProblemDetails } from '@core/models/session.model';
 import { SessionService } from '@core/services/session';
 import { ToastService } from '@core/services/toast';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
+import { extractApiError } from '@shared/utils/http-error';
 import { AccountApiService } from '../../services/account-api';
 
 @Component({
@@ -25,6 +25,7 @@ export class ProfilePage implements OnInit {
   protected readonly activeTab = signal<'info' | 'security'>('info');
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
+  protected readonly uploadingAvatar = signal(false);
 
   protected readonly fullName = signal(this.session.user()?.fullName ?? '');
   protected readonly phone = signal(this.session.user()?.phone ?? '');
@@ -120,8 +121,44 @@ export class ProfilePage implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           this.saving.set(false);
-          const problem = err.error as ApiProblemDetails | null;
-          this.toast.show(problem?.detail || 'Không thể cập nhật hồ sơ.', 'danger');
+          this.toast.show(extractApiError(err, 'Không thể cập nhật hồ sơ.'), 'danger');
+        },
+      });
+  }
+
+  protected onAvatarSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      this.toast.show('Vui lòng chọn tệp hình ảnh (JPG, PNG, WEBP, GIF).', 'warning');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      this.toast.show('Kích thước ảnh tối đa là 2MB.', 'warning');
+      return;
+    }
+
+    this.uploadingAvatar.set(true);
+    this.accountApi
+      .uploadAvatar(file)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (profile) => {
+          this.uploadingAvatar.set(false);
+          this.avatarUrl.set(profile.avatarUrl ?? '');
+          this.updatedAt.set(this.formatDate(profile.updatedAt));
+          const current = this.session.user();
+          if (current) {
+            this.session.setUser({ ...current, avatarUrl: profile.avatarUrl });
+          }
+          this.toast.show('Đã cập nhật ảnh đại diện thành công.', 'success');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.uploadingAvatar.set(false);
+          this.toast.show(extractApiError(err, 'Tải ảnh đại diện thất bại.'), 'danger');
         },
       });
   }
@@ -159,8 +196,7 @@ export class ProfilePage implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           this.saving.set(false);
-          const problem = err.error as ApiProblemDetails | null;
-          this.passwordError.set(problem?.detail || 'Đổi mật khẩu thất bại.');
+          this.passwordError.set(extractApiError(err, 'Đổi mật khẩu thất bại.'));
         },
       });
   }

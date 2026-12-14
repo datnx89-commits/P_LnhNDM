@@ -4,8 +4,8 @@
       <ef-icon name="arrow-left" [size]="14" />
       <span>Quay lại danh sách bộ đề</span>
     </a>
-    <div class="type-eyebrow type-eyebrow--sky div-s1">L-09 · UC20 · UC27 · UC28 · BR-15</div>
-    <h1 class="type-heading h1-s1">{{ collection().title }}</h1>
+    <div class="type-eyebrow type-eyebrow--sky div-s1">CHI TIẾT BỘ ĐỀ</div>
+    <h1 class="type-heading h1-s1">{{ collection()?.title || 'Chi tiết Bộ đề' }}</h1>
   </div>
   <div class="flex gap-xs flex-wrap">
     <button type="button" class="btn btn-secondary btn-sm" (click)="copyShareLink()">
@@ -20,7 +20,7 @@
 </div>
 
 <div class="alert alert--sky">
-  <strong>BR-15:</strong>
+  <strong>Lưu ý:</strong>
   Chỉ các bài kiểm tra đang ở trạng thái Công khai mới có thể thêm vào Bộ đề ôn tập.
 </div>
 
@@ -52,8 +52,8 @@
               </td>
               <td>
                 <span class="badge badge-sky">Công khai</span>
-                <span class="badge" [class]="exam.answerMode === 'WITH_ANSWERS' ? 'badge-emerald' : 'badge-grey'">
-                  {{ exam.answerMode === 'WITH_ANSWERS' ? 'Kèm đáp án' : 'Không đáp án' }}
+                <span class="badge" [class]="exam.answerVisibility === 'WITH_ANSWERS' ? 'badge-emerald' : 'badge-grey'">
+                  {{ exam.answerVisibility === 'WITH_ANSWERS' ? 'Kèm đáp án' : 'Không đáp án' }}
                 </span>
               </td>
               <td class="text-center">{{ exam.questionCount }}</td>
@@ -72,7 +72,7 @@
   <div class="modal-backdrop" (click)="showAddModal.set(false)">
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 class="modal-title">Thêm đề công khai vào Bộ đề (BR-15)</h3>
+        <h3 class="modal-title">Thêm đề công khai vào Bộ đề</h3>
         <button type="button" class="btn btn-ghost btn-icon" (click)="showAddModal.set(false)">
           <ef-icon name="close" [size]="16" />
         </button>

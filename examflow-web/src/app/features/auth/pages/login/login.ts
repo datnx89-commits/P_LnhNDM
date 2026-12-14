@@ -3,11 +3,11 @@ import { AfterViewInit, Component, DestroyRef, ElementRef, inject, signal, viewC
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ApiProblemDetails } from '@core/models/session.model';
 import { SessionService } from '@core/services/session';
 import { ToastService } from '@core/services/toast';
 import { environment } from '@env/environment';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
+import { extractApiError } from '@shared/utils/http-error';
 import { AuthApiService } from '../../services/auth-api';
 
 declare global {
@@ -77,8 +77,7 @@ export class LoginPage implements AfterViewInit {
         },
         error: (err: HttpErrorResponse) => {
           this.submitting.set(false);
-          const problem = err.error as ApiProblemDetails | null;
-          this.errorMessage.set(problem?.detail || 'Email hoặc mật khẩu không chính xác.');
+          this.errorMessage.set(extractApiError(err, 'Đăng nhập thất bại. Vui lòng thử lại.'));
         },
       });
   }
@@ -138,8 +137,7 @@ export class LoginPage implements AfterViewInit {
         },
         error: (err: HttpErrorResponse) => {
           this.submitting.set(false);
-          const problem = err.error as ApiProblemDetails | null;
-          this.errorMessage.set(problem?.detail || 'Đăng nhập Google thất bại.');
+          this.errorMessage.set(extractApiError(err, 'Đăng nhập Google thất bại.'));
         },
       });
   }

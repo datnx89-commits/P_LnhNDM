@@ -169,11 +169,17 @@ public class AuthService : IAuthService
     public async Task<AuthResponseDto> LoginAsync(LoginRequestDto request, CancellationToken cancellationToken = default)
     {
         string email = NormalizeEmail(request.Email);
-        User? user = await _userRepository.GetByEmailAsync(email, cancellationToken);
+        ValidateEmailFormat(email);
 
-        if (user is null || string.IsNullOrEmpty(user.PasswordHash))
+        User? user = await _userRepository.GetByEmailAsync(email, cancellationToken);
+        if (user is null)
         {
             throw new AppException(401, "Email hoặc mật khẩu không chính xác.");
+        }
+
+        if (string.IsNullOrEmpty(user.PasswordHash))
+        {
+            throw new AppException(400, "Tài khoản này đăng nhập bằng Google. Vui lòng bấm 'Tiếp tục với Google'.");
         }
 
         if (!_passwordHasher.VerifyPassword(request.Password, user.PasswordHash))
