@@ -27,7 +27,8 @@ public interface IStudentExamActionRepository
         string snapshotJson,
         CancellationToken cancellationToken = default);
 
-    Task AddAttemptAnswersAsync(IEnumerable<AttemptAnswer> answers, CancellationToken cancellationToken = default);
+    Task ReplaceAttemptAnswersAsync(long attemptId, IEnumerable<AttemptAnswer> answers,
+        CancellationToken cancellationToken = default);
 
     Task IncrementOnlineAttemptCountAsync(long examId, CancellationToken cancellationToken = default);
 

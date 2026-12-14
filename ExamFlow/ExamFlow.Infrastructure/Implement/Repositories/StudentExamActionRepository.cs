@@ -77,9 +77,15 @@ public sealed class StudentExamActionRepository(ExamFlowDbContext db) : IStudent
         return updated == 1;
     }
 
-    public async Task AddAttemptAnswersAsync(
-        IEnumerable<AttemptAnswer> answers, CancellationToken cancellationToken = default)
+    public async Task ReplaceAttemptAnswersAsync(
+        long attemptId, IEnumerable<AttemptAnswer> answers,
+        CancellationToken cancellationToken = default)
     {
+        var answerIds = db.AttemptAnswers.Where(a => a.AttemptId == attemptId).Select(a => a.Id);
+        await db.AttemptAnswerOptions.Where(o => answerIds.Contains(o.AttemptAnswerId))
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.AttemptAnswers.Where(a => a.AttemptId == attemptId)
+            .ExecuteDeleteAsync(cancellationToken);
         db.AttemptAnswers.AddRange(answers);
         await db.SaveChangesAsync(cancellationToken);
     }

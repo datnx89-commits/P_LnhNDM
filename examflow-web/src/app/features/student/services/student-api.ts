@@ -55,6 +55,7 @@ export interface StartedAttempt {
   startedAt: string;
   questions: Question[];
 }
+export interface AttemptDraft extends StartedAttempt { answers: AnswerInput[] }
 export interface Submission {
   attemptId: number;
   examId: number;
@@ -120,6 +121,9 @@ export interface ErrorReport {
   handlerNote: string | null;
   examTitle: string | null;
 }
+export const REPORT_CATEGORIES = [
+  'Sai đáp án', 'Lỗi hiển thị', 'Thiếu dữ kiện', 'Vi phạm quy định',
+] as const;
 export interface LibraryQuery {
   q?: string;
   subjectId?: number | null;
@@ -173,6 +177,12 @@ export class StudentApi {
   }
   startAttempt(examId: number, shuffleQuestions: boolean) {
     return this.http.post<StartedAttempt>(`${this.base}/attempts`, { examId, shuffleQuestions });
+  }
+  draft(id: number) {
+    return this.http.get<AttemptDraft>(`${this.base}/attempts/${id}/draft`);
+  }
+  saveDraft(id: number, answers: AnswerInput[]) {
+    return this.http.put<void>(`${this.base}/attempts/${id}/draft`, { answers });
   }
   submitAttempt(id: number, answers: AnswerInput[], key: string) {
     return this.http.post<Submission>(`${this.base}/attempts/${id}/submit`,

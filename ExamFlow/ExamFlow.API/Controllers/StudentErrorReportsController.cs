@@ -11,6 +11,13 @@ namespace ExamFlow.API.Controllers;
 [Route("api/student/error-reports")]
 public sealed class StudentErrorReportsController(IStudentErrorReportsService reports) : ControllerBase
 {
+    [HttpGet]
+    public Task<IReadOnlyList<StudentErrorReportDto>> Get(CancellationToken cancellationToken)
+    {
+        var studentId = long.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        return reports.GetAsync(studentId, cancellationToken);
+    }
+
     [HttpPost]
     public async Task<ActionResult<StudentErrorReportDto>> Create(
         [FromBody] CreateStudentErrorReportDto request, CancellationToken cancellationToken)

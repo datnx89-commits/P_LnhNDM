@@ -123,6 +123,16 @@ public sealed class StudentLibraryServiceTests
                 VALUES (101, 1, 1, 'SINGLE_CHOICE', 'Câu hỏi',
                     '2026-01-01', '2026-01-01');
                 """);
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO question_options
+                    (id, question_id, option_order, option_label, content, is_correct)
+                VALUES (201, 101, 1, 'A', 'Đúng', 1),
+                       (202, 101, 2, 'B', 'Sai', 0);
+                """);
+            var preview = await service.GetExamAsync(10, 1, CancellationToken.None);
+            Assert.Equal(2, preview.Questions.Single().Options.Count);
+            Assert.DoesNotContain("isCorrect", System.Text.Json.JsonSerializer.Serialize(preview),
+                StringComparison.OrdinalIgnoreCase);
             var reports = new StudentErrorReportsService(new StudentErrorReportsRepository(db));
             var reportRequest = new CreateStudentErrorReportDto
             {

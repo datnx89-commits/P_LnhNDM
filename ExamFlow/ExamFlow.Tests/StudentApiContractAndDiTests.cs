@@ -185,6 +185,10 @@ public sealed class StudentApiContractAndDiTests
 
     private sealed class StubExamActionService : IStudentExamActionService
     {
+        public Task<StudentAttemptDraftDto> GetDraftAsync(long studentId, long attemptId, CancellationToken cancellationToken) =>
+            Task.FromResult(new StudentAttemptDraftDto(attemptId, 1, DateTime.UtcNow, [], []));
+        public Task SaveDraftAsync(long studentId, long attemptId, SubmitStudentAttemptDto request, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
         public Task<StudentAttemptStartedDto> StartAsync(long studentId, StartStudentAttemptDto request, CancellationToken cancellationToken) =>
             Task.FromResult(new StudentAttemptStartedDto(1, request.ExamId, DateTime.UtcNow, []));
         public Task<StudentSubmissionDto> SubmitAsync(long studentId, long attemptId, string idempotencyKey, SubmitStudentAttemptDto request, CancellationToken cancellationToken) =>
@@ -221,6 +225,9 @@ public sealed class StudentApiContractAndDiTests
 
     private sealed class StubErrorReportsService : IStudentErrorReportsService
     {
+        public Task<IReadOnlyList<StudentErrorReportDto>> GetAsync(long studentId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<StudentErrorReportDto>>([]);
+
         public Task<StudentErrorReportDto> CreateAsync(long studentId, CreateStudentErrorReportDto request, CancellationToken cancellationToken) =>
             Task.FromResult(new StudentErrorReportDto(1, request.ExamId, request.QuestionId, request.ReportScope, request.Category, request.Description, "PENDING", DateTime.UtcNow));
     }

@@ -8,6 +8,16 @@ namespace ExamFlow.Infrastructure.Implement.Services;
 
 public sealed class StudentErrorReportsService(IStudentErrorReportsRepository repository) : IStudentErrorReportsService
 {
+    public async Task<IReadOnlyList<StudentErrorReportDto>> GetAsync(
+        long studentId, CancellationToken cancellationToken)
+    {
+        var reports = await repository.GetByReporterAsync(studentId, cancellationToken);
+        return reports.Select(r => new StudentErrorReportDto(
+            r.Id, r.ExamId, r.QuestionId, r.ReportScope, r.Category,
+            r.Description, r.Status, r.CreatedAt, r.HandlerNote,
+            r.Exam?.Title)).ToList();
+    }
+
     public async Task<StudentErrorReportDto> CreateAsync(
         long studentId, CreateStudentErrorReportDto request, CancellationToken cancellationToken)
     {

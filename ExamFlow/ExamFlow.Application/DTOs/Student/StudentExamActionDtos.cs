@@ -35,6 +35,11 @@ public sealed record StudentAttemptStartedDto(
     long AttemptId, long ExamId, DateTime StartedAt,
     IReadOnlyList<StudentQuestionDto> Questions);
 
+public sealed record StudentAttemptDraftDto(
+    long AttemptId, long ExamId, DateTime StartedAt,
+    IReadOnlyList<StudentQuestionDto> Questions,
+    IReadOnlyList<StudentAnswerInputDto> Answers);
+
 public sealed record StudentAnswerKeyItemDto(
     long QuestionId, IReadOnlyList<long> CorrectOptionIds, string? Explanation);
 

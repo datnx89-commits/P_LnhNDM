@@ -8,6 +8,15 @@ namespace ExamFlow.Infrastructure.Implement.Repositories;
 
 public sealed class StudentErrorReportsRepository(ExamFlowDbContext db) : IStudentErrorReportsRepository
 {
+    public async Task<IReadOnlyList<ExamErrorReport>> GetByReporterAsync(
+        long reporterId, CancellationToken cancellationToken = default) =>
+        await db.ExamErrorReports.AsNoTracking()
+            .Where(r => r.ReporterId == reporterId)
+            .Include(r => r.Exam)
+            .OrderByDescending(r => r.CreatedAt)
+            .ThenByDescending(r => r.Id)
+            .ToListAsync(cancellationToken);
+
     public Task<bool> IsPublicQuestionAvailableAsync(
         long examId, long questionId, CancellationToken cancellationToken = default) =>
         db.ExamQuestions.AsNoTracking()

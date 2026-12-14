@@ -20,4 +20,5 @@ public sealed class CreateStudentErrorReportDto
 
 public sealed record StudentErrorReportDto(
     long Id, long? ExamId, long? QuestionId, string ReportScope,
-    string Category, string Description, string Status, DateTime CreatedAt);
+    string Category, string Description, string Status, DateTime CreatedAt,
+    string? HandlerNote = null, string? ExamTitle = null);

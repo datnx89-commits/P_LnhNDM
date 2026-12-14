@@ -1,89 +1,91 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
 import {
-  REPORT_CATEGORIES,
-  STUDENT_ATTEMPTS,
-  StudentErrorReport,
-  findStudentExam,
-  studentBookmarkedIds,
-  studentReportsStore,
-  toggleStudentBookmark,
-} from '../../models/student.mock';
+  AttemptSummary, ExamDetail, REPORT_CATEGORIES, StudentApi,
+} from '../../services/student-api';
 
 @Component({
-  selector: 'ef-student-exam-detail',
-  standalone: true,
+  selector: 'ef-student-exam-detail', standalone: true,
   imports: [FormsModule, RouterLink, EfIcon],
-  templateUrl: './exam-detail.html',
-  styleUrl: './exam-detail.css',
+  templateUrl: './exam-detail.html', styleUrl: './exam-detail.css',
 })
-export class StudentExamDetailPage {
+export class StudentExamDetailPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly api = inject(StudentApi);
   private readonly toast = inject(ToastService);
-
-  private readonly examId = toSignal(
-    this.route.paramMap.pipe(map((p) => Number(p.get('id')) || 1)),
-    { initialValue: 1 },
-  );
-
-  protected readonly exam = computed(() => findStudentExam(this.examId()));
-  protected readonly isBookmarked = computed(() => studentBookmarkedIds().includes(this.exam().id));
-  protected readonly examAttempts = computed(() =>
-    STUDENT_ATTEMPTS.filter((a) => a.examId === this.exam().id),
-  );
-
+  protected readonly detail = signal<ExamDetail | null>(null);
+  protected readonly examAttempts = signal<AttemptSummary[]>([]);
+  protected readonly error = signal('');
+  protected readonly reportModalOpen = signal(false);
+  protected readonly reportCategories = REPORT_CATEGORIES;
   protected selectedPaperSize = 'A4';
   protected shufflePdf = false;
   protected shuffleOnline = false;
-
-  protected readonly reportModalOpen = signal(false);
-  protected readonly reportCategories = REPORT_CATEGORIES;
-  protected reportCategory: StudentErrorReport['category'] = 'Sai đáp án';
+  protected reportCategory: string = REPORT_CATEGORIES[0];
   protected reportDescription = '';
 
-  protected onToggleBookmark(): void {
-    const added = toggleStudentBookmark(this.exam().id);
-    this.toast.show(
-      added ? 'Đã lưu đề vào danh sách yêu thích.' : 'Đã bỏ đề khỏi danh sách yêu thích.',
-      added ? 'success' : 'info',
-    );
-  }
-
-  protected downloadCleanPdf(): void {
-    const mode = this.shufflePdf ? 'đã trộn câu hỏi' : 'thứ tự gốc';
-    this.toast.show(
-      `Đang tải PDF sạch khổ ${this.selectedPaperSize} (${mode}, ẩn đáp án - BR-13).`,
-      'success',
-    );
-  }
-
-  protected submitReport(): void {
-    const desc = this.reportDescription.trim();
-    if (!desc) {
-      this.toast.show('Vui lòng nhập mô tả chi tiết lỗi cần báo cáo.', 'warning');
+  ngOnInit(): void { void this.load(); }
+  protected async load(): Promise<void> {
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (!Number.isInteger(id) || id <= 0) {
+      this.error.set('Mã đề không hợp lệ.');
       return;
     }
-    studentReportsStore.update((list) => [
-      {
-        id: Date.now(),
-        examId: this.exam().id,
-        examTitle: this.exam().title,
-        questionLabel: 'Toàn đề',
-        category: this.reportCategory,
-        description: desc,
-        status: 'PENDING',
-        response: null,
-        createdAt: 'Vừa xong',
-      },
-      ...list,
-    ]);
-    this.reportDescription = '';
-    this.reportModalOpen.set(false);
-    this.toast.show('Đã gửi báo cáo lỗi thành công!', 'success');
+    this.error.set('');
+    try {
+      const [detail, attempts] = await Promise.all([
+        firstValueFrom(this.api.exam(id)),
+        firstValueFrom(this.api.attempts({ pageSize: 100 })),
+      ]);
+      this.detail.set(detail);
+      this.selectedPaperSize = detail.exam.defaultPaperSize;
+      this.examAttempts.set(attempts.items.filter(item => item.examId === id));
+    } catch { this.error.set('Không tìm thấy đề hoặc không thể tải dữ liệu.'); }
+  }
+  protected async onToggleBookmark(): Promise<void> {
+    const exam = this.detail()?.exam;
+    if (!exam) return;
+    try {
+      await firstValueFrom(exam.isBookmarked
+        ? this.api.removeBookmark(exam.id) : this.api.addBookmark(exam.id));
+      this.detail.update(data => data ? {
+        ...data, exam: { ...data.exam, isBookmarked: !data.exam.isBookmarked },
+      } : data);
+      this.toast.show(exam.isBookmarked ? 'Đã bỏ lưu đề.' : 'Đã lưu đề.', 'success');
+    } catch { this.toast.show('Không cập nhật được đề đã lưu.', 'warning'); }
+  }
+  protected async downloadCleanPdf(): Promise<void> {
+    const id = this.detail()?.exam.id;
+    if (!id) return;
+    try {
+      const blob = await firstValueFrom(this.api.pdf(id, this.selectedPaperSize, this.shufflePdf));
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `exam-${id}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch { this.toast.show('Không tải được PDF.', 'warning'); }
+  }
+  protected async submitReport(): Promise<void> {
+    const description = this.reportDescription.trim();
+    const id = this.detail()?.exam.id;
+    if (!id || !description) {
+      this.toast.show('Vui lòng nhập mô tả lỗi.', 'warning');
+      return;
+    }
+    try {
+      await firstValueFrom(this.api.report({
+        reportScope: 'VIOLATION_OR_SYSTEM', examId: id,
+        category: this.reportCategory, description,
+      }));
+      this.reportDescription = '';
+      this.reportModalOpen.set(false);
+      this.toast.show('Đã gửi báo cáo lỗi.', 'success');
+    } catch { this.toast.show('Không gửi được báo cáo lỗi.', 'warning'); }
   }
 }

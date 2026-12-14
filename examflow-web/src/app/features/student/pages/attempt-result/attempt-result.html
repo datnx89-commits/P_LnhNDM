@@ -1,4 +1,7 @@
 <div class="flex-col gap-md">
+  @if (error()) { <div class="alert alert--amber">{{ error() }} <button class="btn btn-secondary btn-xs" (click)="load()">Thử lại</button></div> }
+  @if (!detail() && !error()) { <div class="card type-body-sm">Đang tải kết quả...</div> }
+  @if (detail(); as data) {
   <div class="page-header">
     <div>
       <a routerLink="/student/history" class="back-link">
@@ -6,41 +9,43 @@
         <span>Quay lại lịch sử</span>
       </a>
       <div class="type-eyebrow type-eyebrow--sky div-s1">S-07 · UC39 · BR-12 · BR-14</div>
-      <h1 class="type-heading h1-s1">Kết quả: {{ attempt().examTitle }}</h1>
+      <h1 class="type-heading h1-s1">Kết quả: {{ data.attempt.examTitle }}</h1>
     </div>
     <div class="flex gap-xs">
-      <button type="button" class="btn btn-danger btn-sm" (click)="openReportModal('Toàn đề')">
+      <button type="button" class="btn btn-danger btn-sm" (click)="openReportModal(null)">
         <ef-icon name="alert" [size]="15" />
         <span>Báo lỗi đề</span>
       </button>
-      <a [routerLink]="['/student/exams', attempt().examId]" class="btn btn-primary btn-sm">Làm lại đề này →</a>
+      <a [routerLink]="['/student/exams', data.attempt.examId]" class="btn btn-primary btn-sm">Làm lại đề này →</a>
     </div>
   </div>
 
   <div class="stat-grid">
     <div class="stat-card">
       <div class="stat-card__label">Điểm phần trăm</div>
-      <div class="stat-card__value">{{ attempt().scorePercent.toFixed(1) }}%</div>
+      <div class="stat-card__value">{{ data.attempt.scorePercentage === null ? 'Chưa chấm' : data.attempt.scorePercentage.toFixed(1) + '%' }}</div>
     </div>
     <div class="stat-card">
       <div class="stat-card__label">Số câu đúng</div>
-      <div class="stat-card__value">{{ attempt().correctCount }} / {{ attempt().totalQuestions }}</div>
+      <div class="stat-card__value">{{ data.attempt.correctCount === null ? '—' : data.attempt.correctCount + ' / ' + data.attempt.totalQuestions }}</div>
     </div>
     <div class="stat-card">
       <div class="stat-card__label">Hình thức</div>
-      <div class="stat-card__value">{{ attempt().mode === 'ONLINE' ? 'Online' : 'Offline' }}</div>
+      <div class="stat-card__value">{{ data.attempt.attemptMode === 'ONLINE' ? 'Online' : 'Offline' }}</div>
     </div>
     <div class="stat-card">
-      <div class="stat-card__label">Thời gian làm</div>
-      <div class="stat-card__value">{{ attempt().durationMinutes }} phút</div>
+      <div class="stat-card__label">Nộp lúc</div>
+      <div class="stat-card__value">{{ data.attempt.submittedAt }}</div>
     </div>
   </div>
 
   <div class="flex justify-between items-center flex-wrap gap-xs">
     <div class="tab-bar">
-      <button type="button" class="tab-btn" [class.is-active]="filterMode() === 'all'" (click)="filterMode.set('all')">Tất cả ({{ attempt().answers.length }})</button>
+      <button type="button" class="tab-btn" [class.is-active]="filterMode() === 'all'" (click)="filterMode.set('all')">Tất cả ({{ answers().length }})</button>
+      @if (data.attempt.scorePercentage !== null) {
       <button type="button" class="tab-btn" [class.is-active]="filterMode() === 'correct'" (click)="filterMode.set('correct')">Câu đúng ({{ correctAnswersCount() }})</button>
       <button type="button" class="tab-btn" [class.is-active]="filterMode() === 'wrong'" (click)="filterMode.set('wrong')">Câu sai ({{ wrongAnswersCount() }})</button>
+      }
     </div>
   </div>
 
@@ -48,25 +53,30 @@
     @if (filteredAnswers().length === 0) {
       <div class="card type-body-sm div-s2">Không có câu hỏi nào trong nhóm lọc này.</div>
     } @else {
-      @for (ans of filteredAnswers(); track ans.questionNumber) {
+      @for (ans of filteredAnswers(); track ans.id) {
         <div class="card">
           <div class="flex justify-between items-center gap-xs">
             <div class="flex items-center gap-xs">
-              <strong>Câu {{ ans.questionNumber }}</strong>
-              <span class="badge" [class]="ans.isCorrect ? 'badge-emerald' : 'badge-rose'">
-                {{ ans.isCorrect ? 'Đúng ✓' : 'Sai ✗' }}
-              </span>
+              <strong>Câu {{ ans.order }}</strong>
+              @if (ans.isCorrect !== null) {
+                <span class="badge" [class]="ans.isCorrect ? 'badge-emerald' : 'badge-rose'">
+                  {{ ans.isCorrect ? 'Đúng ✓' : 'Sai ✗' }}
+                </span>
+              }
             </div>
-            <button type="button" class="btn btn-ghost btn-xs" (click)="openReportModal('Câu ' + ans.questionNumber)">Báo lỗi câu này</button>
+            <button type="button" class="btn btn-ghost btn-xs" (click)="openReportModal(ans.id, ans.order)">Báo lỗi câu này</button>
           </div>
           <p class="p-s1">{{ ans.content }}</p>
           <div class="type-body-sm">
             Bạn chọn:
             <strong [style.color]="ans.isCorrect ? 'var(--color-emerald)' : 'var(--color-rose)'">
-              {{ ans.selectedLabel ? ans.selectedLabel + '. ' + ans.selectedText : 'Chưa trả lời' }}
+              @if (ans.selected.length === 0) { Chưa trả lời }
+              @for (option of ans.selected; track option.id) { {{ option.label }}. {{ option.content }} }
             </strong>
-            · Đáp án đúng:
-            <strong class="strong-s1">{{ ans.correctLabel }}. {{ ans.correctText }}</strong>
+            @if (ans.correct.length) {
+              · Đáp án đúng:
+              <strong class="strong-s1">@for (option of ans.correct; track option.id) { {{ option.label }}. {{ option.content }} }</strong>
+            }
           </div>
           @if (ans.explanation) {
             <div class="type-body-sm div-s3">Giải thích: {{ ans.explanation }}</div>
@@ -105,5 +115,6 @@
         </div>
       </div>
     </div>
+  }
   }
 </div>

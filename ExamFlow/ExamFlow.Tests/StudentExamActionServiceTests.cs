@@ -149,6 +149,55 @@ public sealed class StudentExamActionServiceTests
     }
 
     [Fact]
+    public async Task SavesDraftInDatabaseAndReplacesItOnSubmission()
+    {
+        var (connection, db) = await CreateDbAsync();
+        await using (connection)
+        await using (db)
+        {
+            var service = new StudentExamActionService(
+                new StudentExamActionRepository(db), new UnusedPdfService());
+            var started = await service.StartAsync(10,
+                new StartStudentAttemptDto { ExamId = 1 }, CancellationToken.None);
+            var draft = new SubmitStudentAttemptDto
+            {
+                Answers = [new StudentAnswerInputDto
+                {
+                    QuestionId = 101, SelectedOptionIds = [202]
+                }]
+            };
+
+            await service.SaveDraftAsync(10, started.AttemptId, draft, CancellationToken.None);
+            var loaded = await service.GetDraftAsync(10, started.AttemptId, CancellationToken.None);
+            Assert.Equal([202L], loaded.Answers.Single(a => a.QuestionId == 101).SelectedOptionIds);
+            Assert.Equal("IN_PROGRESS", (await db.ExamAttempts.SingleAsync()).Status);
+            Assert.All(await db.AttemptAnswers.ToListAsync(), answer => Assert.Null(answer.IsCorrect));
+
+            var forbidden = await Assert.ThrowsAsync<AppException>(() =>
+                service.GetDraftAsync(11, started.AttemptId, CancellationToken.None));
+            Assert.Equal(403, forbidden.StatusCode);
+
+            var submitted = await service.SubmitAsync(10, started.AttemptId, "draft-submit-key",
+                new SubmitStudentAttemptDto
+                {
+                    Answers = [new StudentAnswerInputDto
+                    {
+                        QuestionId = 101, SelectedOptionIds = [201]
+                    }]
+                }, CancellationToken.None);
+            Assert.Equal(50, submitted.ScorePercentage);
+            Assert.Equal([201L], await db.AttemptAnswerOptions
+                .Where(o => o.AttemptAnswer.QuestionId == 101)
+                .Select(o => o.SelectedOptionId).ToListAsync());
+            Assert.Equal(2, await db.AttemptAnswers.CountAsync());
+
+            var closed = await Assert.ThrowsAsync<AppException>(() =>
+                service.SaveDraftAsync(10, started.AttemptId, draft, CancellationToken.None));
+            Assert.Equal(409, closed.StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task ExportsPdfAndReturnsAnswerKeyAccordingToPolicy()
     {
         var (connection, db) = await CreateDbAsync();
@@ -376,7 +425,8 @@ public sealed class StudentExamActionServiceTests
             string snapshotJson, CancellationToken cancellationToken = default) =>
             inner.TryMarkAttemptSubmittedAsync(attemptId, studentId, submittedAt, correctCount, scorePercentage, snapshotJson, cancellationToken);
 
-        public Task AddAttemptAnswersAsync(IEnumerable<AttemptAnswer> answers, CancellationToken cancellationToken = default) =>
+        public Task ReplaceAttemptAnswersAsync(long attemptId, IEnumerable<AttemptAnswer> answers,
+            CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException("Simulated write failure mid-transaction.");
 
         public Task IncrementOnlineAttemptCountAsync(long examId, CancellationToken cancellationToken = default) =>
@@ -424,8 +474,9 @@ public sealed class StudentExamActionServiceTests
                 attemptId, studentId, submittedAt, correctCount, scorePercentage, snapshotJson, cancellationToken);
         }
 
-        public Task AddAttemptAnswersAsync(IEnumerable<AttemptAnswer> answers, CancellationToken cancellationToken = default) =>
-            inner.AddAttemptAnswersAsync(answers, cancellationToken);
+        public Task ReplaceAttemptAnswersAsync(long attemptId, IEnumerable<AttemptAnswer> answers,
+            CancellationToken cancellationToken = default) =>
+            inner.ReplaceAttemptAnswersAsync(attemptId, answers, cancellationToken);
 
         public Task IncrementOnlineAttemptCountAsync(long examId, CancellationToken cancellationToken = default) =>
             inner.IncrementOnlineAttemptCountAsync(examId, cancellationToken);

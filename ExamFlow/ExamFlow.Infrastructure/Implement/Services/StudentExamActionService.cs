@@ -51,6 +51,42 @@ public sealed class StudentExamActionService(
             ordered.Select((q, index) => SafeQuestion(q, index + 1)).ToList());
     }
 
+    public async Task<StudentAttemptDraftDto> GetDraftAsync(
+        long studentId, long attemptId, CancellationToken cancellationToken)
+    {
+        var attempt = await RequireDraftAsync(studentId, attemptId, cancellationToken);
+        var snapshot = ParseSnapshot(attempt.QuestionOrderSnapshot);
+        var questions = await repository.GetExamQuestionsWithOptionsReadOnlyAsync(
+            attempt.ExamId, cancellationToken);
+        ValidateVersion(snapshot, questions);
+        var byId = questions.ToDictionary(q => q.Id);
+        var saved = await repository.GetAttemptAnswersWithOptionsReadOnlyAsync(
+            attemptId, cancellationToken);
+        return new StudentAttemptDraftDto(
+            attempt.Id, attempt.ExamId, attempt.StartedAt,
+            snapshot.Order.Select((id, index) => SafeQuestion(byId[id], index + 1)).ToList(),
+            saved.Select(a => new StudentAnswerInputDto
+            {
+                QuestionId = a.QuestionId,
+                SelectedOptionIds = a.AttemptAnswerOptions.Select(o => o.SelectedOptionId).ToList()
+            }).ToList());
+    }
+
+    public Task SaveDraftAsync(
+        long studentId, long attemptId, SubmitStudentAttemptDto request,
+        CancellationToken cancellationToken) =>
+        repository.ExecuteInTransactionAsync(IsolationLevel.Serializable, async ct =>
+        {
+            var attempt = await RequireDraftAsync(studentId, attemptId, ct);
+            var snapshot = ParseSnapshot(attempt.QuestionOrderSnapshot);
+            var questions = await repository.GetExamQuestionsWithOptionsReadOnlyAsync(attempt.ExamId, ct);
+            ValidateVersion(snapshot, questions);
+            var answers = ValidateAnswers(snapshot.Order, questions, request.Answers);
+            await repository.ReplaceAttemptAnswersAsync(attemptId,
+                BuildAnswerRows(attemptId, questions, answers, false), ct);
+            return true;
+        }, cancellationToken);
+
     public Task<StudentSubmissionDto> SubmitAsync(
         long studentId, long attemptId, string idempotencyKey,
         SubmitStudentAttemptDto request, CancellationToken cancellationToken)
@@ -105,22 +141,8 @@ public sealed class StudentExamActionService(
                 throw new AppException(409, "Lượt làm vừa được nộp bởi yêu cầu khác.");
             }
 
-            var rows = questions.Select(question =>
-            {
-                var selected = answers[question.Id];
-                return new AttemptAnswer
-                {
-                    AttemptId = attemptId,
-                    QuestionId = question.Id,
-                    IsCorrect = grade ? IsCorrect(question, selected) : null,
-                    AttemptAnswerOptions = selected.Select(id => new AttemptAnswerOption
-                    {
-                        SelectedOptionId = id
-                    }).ToList()
-                };
-            });
-
-            await repository.AddAttemptAnswersAsync(rows, ct);
+            await repository.ReplaceAttemptAnswersAsync(attemptId,
+                BuildAnswerRows(attemptId, questions, answers, grade), ct);
             await repository.IncrementOnlineAttemptCountAsync(attempt.ExamId, ct);
 
             return BuildResult(attemptId, attempt.ExamId, "ONLINE", now,
@@ -236,6 +258,33 @@ public sealed class StudentExamActionService(
     private async Task<Exam> RequirePublicExamAsync(long examId, CancellationToken cancellationToken) =>
         await repository.GetPublicExamReadOnlyAsync(examId, cancellationToken)
         ?? throw new AppException(404, "Đề không còn khả dụng.");
+
+    private async Task<ExamAttempt> RequireDraftAsync(
+        long studentId, long attemptId, CancellationToken cancellationToken)
+    {
+        var attempt = await repository.GetAttemptReadOnlyAsync(attemptId, cancellationToken)
+            ?? throw new AppException(404, "Lượt làm không tồn tại.");
+        if (attempt.StudentId != studentId)
+            throw new AppException(403, "Bạn không sở hữu lượt làm này.");
+        if (attempt.AttemptMode != "ONLINE" || attempt.Status != "IN_PROGRESS")
+            throw new AppException(409, "Lượt làm không còn ở trạng thái làm bài.");
+        await RequirePublicExamAsync(attempt.ExamId, cancellationToken);
+        return attempt;
+    }
+
+    private static IEnumerable<AttemptAnswer> BuildAnswerRows(
+        long attemptId, IReadOnlyList<ExamQuestion> questions,
+        IReadOnlyDictionary<long, List<long>> answers, bool grade) =>
+        questions.Select(question => new AttemptAnswer
+        {
+            AttemptId = attemptId,
+            QuestionId = question.Id,
+            IsCorrect = grade ? IsCorrect(question, answers[question.Id]) : null,
+            AttemptAnswerOptions = answers[question.Id].Select(id => new AttemptAnswerOption
+            {
+                SelectedOptionId = id
+            }).ToList()
+        });
 
     private static StudentQuestionDto SafeQuestion(ExamQuestion q, int order) =>
         new(q.Id, order, q.QuestionType, q.Content,

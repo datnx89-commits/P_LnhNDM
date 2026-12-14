@@ -115,9 +115,16 @@ public sealed class StudentSqlServerIntegrationTests
             var reportStatuses = await Task.WhenAll(ReportAsync(), ReportAsync());
             Assert.Equal(new[] { 201, 409 }, reportStatuses.OrderBy(status => status));
             Assert.Equal(1, await verify.ExamErrorReports.CountAsync());
+            var reportService = new StudentErrorReportsService(new StudentErrorReportsRepository(verify));
+            Assert.Single(await reportService.GetAsync(ids.StudentId, CancellationToken.None));
+            Assert.Empty(await reportService.GetAsync(ids.StudentId + 1, CancellationToken.None));
 
             var started = await service.StartAsync(ids.StudentId,
                 new StartStudentAttemptDto { ExamId = ids.ExamId }, CancellationToken.None);
+            await service.SaveDraftAsync(ids.StudentId, started.AttemptId, request, CancellationToken.None);
+            var savedDraft = await service.GetDraftAsync(
+                ids.StudentId, started.AttemptId, CancellationToken.None);
+            Assert.Equal(ids.OptionId, savedDraft.Answers.Single().SelectedOptionIds.Single());
             async Task<StudentSubmissionDto> SubmitAsync()
             {
                 await using var context = new ExamFlowDbContext(options);

@@ -26,6 +26,18 @@ public sealed class StudentAttemptsController(
     public Task<StudentAttemptDetailDto> GetOne(long attemptId, CancellationToken cancellationToken) =>
         insights.GetAttemptAsync(StudentId, attemptId, cancellationToken);
 
+    [HttpGet("{attemptId:long}/draft")]
+    public Task<StudentAttemptDraftDto> GetDraft(long attemptId, CancellationToken cancellationToken) =>
+        actions.GetDraftAsync(StudentId, attemptId, cancellationToken);
+
+    [HttpPut("{attemptId:long}/draft")]
+    public async Task<IActionResult> SaveDraft(
+        long attemptId, [FromBody] SubmitStudentAttemptDto request, CancellationToken cancellationToken)
+    {
+        await actions.SaveDraftAsync(StudentId, attemptId, request, cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost]
     public async Task<ActionResult<StudentAttemptStartedDto>> Start(
         [FromBody] StartStudentAttemptDto request, CancellationToken cancellationToken)
