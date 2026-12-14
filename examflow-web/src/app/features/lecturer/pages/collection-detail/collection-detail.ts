@@ -26,6 +26,7 @@ export class LecturerCollectionDetailPage implements OnInit {
   protected readonly collection = signal<ExamCollectionDetail | null>(null);
   protected readonly publicExams = signal<LecturerExamSummary[]>([]);
   protected readonly showAddModal = signal(false);
+  protected readonly confirmRemoveExamTarget = signal<LecturerExamSummary | null>(null);
   protected readonly selectedToAdd = signal<Set<number>>(new Set());
 
   protected readonly collectionExams = computed(() => this.collection()?.exams ?? []);
@@ -75,11 +76,19 @@ export class LecturerCollectionDetailPage implements OnInit {
     this.showAddModal.set(false);
   }
 
-  protected removeExam(id: number): void {
+  protected requestRemoveExam(exam: LecturerExamSummary): void {
+    this.confirmRemoveExamTarget.set(exam);
+  }
+
+  protected confirmRemoveExam(): void {
+    const exam = this.confirmRemoveExamTarget();
+    if (!exam) return;
+
+    this.confirmRemoveExamTarget.set(null);
     const remaining = this.collectionExams()
       .map((e) => e.id)
-      .filter((x) => x !== id);
-    this.saveExamIds(remaining, 'Đã gỡ đề khỏi bộ.');
+      .filter((x) => x !== exam.id);
+    this.saveExamIds(remaining, `Đã gỡ "${exam.title}" khỏi bộ đề.`);
   }
 
   private saveExamIds(examIds: number[], successMessage: string): void {

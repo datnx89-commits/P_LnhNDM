@@ -58,7 +58,7 @@
               </td>
               <td class="text-center">{{ exam.questionCount }}</td>
               <td class="th-s1">
-                <button type="button" class="btn btn-danger btn-xs" (click)="removeExam(exam.id)">Gỡ khỏi bộ</button>
+                <button type="button" class="btn btn-danger btn-xs" (click)="requestRemoveExam(exam)">Gỡ khỏi bộ</button>
               </td>
             </tr>
           }
@@ -91,6 +91,28 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" (click)="showAddModal.set(false)">Hủy</button>
         <button type="button" class="btn btn-primary" (click)="confirmAddExams()">Thêm vào bộ</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (confirmRemoveExamTarget(); as exam) {
+  <div class="modal-backdrop" (click)="confirmRemoveExamTarget.set(null)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Xác nhận gỡ bài kiểm tra</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="confirmRemoveExamTarget.set(null)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        <p class="type-body-sm">
+          Bạn có chắc chắn muốn gỡ bài kiểm tra <strong>"{{ exam.title }}"</strong> khỏi bộ đề này không?
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="confirmRemoveExamTarget.set(null)">Hủy</button>
+        <button type="button" class="btn btn-danger" (click)="confirmRemoveExam()">Xác nhận gỡ</button>
       </div>
     </div>
   </div>

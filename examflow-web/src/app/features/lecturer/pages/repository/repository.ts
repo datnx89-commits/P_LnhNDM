@@ -53,6 +53,9 @@ export class LecturerRepositoryPage implements OnInit {
   protected readonly folderActionTarget = signal<FolderNode | null>(null);
   protected readonly folderRenameText = signal('');
 
+  protected readonly confirmDeleteExamTarget = signal<LecturerExamSummary | null>(null);
+  protected readonly confirmDeleteFolderTarget = signal<FolderNode | null>(null);
+
   protected readonly selectedParentFolder = computed(() => {
     const id = Number(this.newFolderParentId());
     return id ? this.folders().find((f) => f.id === id) ?? null : null;
@@ -194,16 +197,25 @@ export class LecturerRepositoryPage implements OnInit {
   }
 
   protected deleteExamToTrash(exam: LecturerExamSummary): void {
+    this.confirmDeleteExamTarget.set(exam);
+  }
+
+  protected confirmDeleteExam(): void {
+    const exam = this.confirmDeleteExamTarget();
+    if (!exam) return;
+
     this.api
       .deleteExam(exam.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
+          this.confirmDeleteExamTarget.set(null);
           this.loadExams();
           this.loadFolders();
-          this.toast.show(`Đã chuyển "${exam.title}" vào Thùng rác (lưu 30 ngày).`, 'info');
+          this.toast.show(`Đã chuyển "${exam.title}" vào Thùng rác (lưu 30 ngày).`, 'success');
         },
         error: (err: HttpErrorResponse) => {
+          this.confirmDeleteExamTarget.set(null);
           this.toast.show(extractApiError(err, 'Không thể xóa bài kiểm tra.'), 'danger');
         },
       });
@@ -251,6 +263,14 @@ export class LecturerRepositoryPage implements OnInit {
   }
 
   protected deleteFolderToTrash(target: FolderNode): void {
+    this.folderActionTarget.set(null);
+    this.confirmDeleteFolderTarget.set(target);
+  }
+
+  protected confirmDeleteFolder(): void {
+    const target = this.confirmDeleteFolderTarget();
+    if (!target) return;
+
     this.api
       .deleteFolder(target.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -259,12 +279,13 @@ export class LecturerRepositoryPage implements OnInit {
           if (this.activeFolderId() === target.id) {
             this.activeFolderId.set(null);
           }
-          this.folderActionTarget.set(null);
+          this.confirmDeleteFolderTarget.set(null);
           this.loadFolders();
           this.loadExams();
-          this.toast.show(`Đã chuyển thư mục "${target.name}" vào Thùng rác.`, 'info');
+          this.toast.show(`Đã chuyển thư mục "${target.name}" vào Thùng rác (lưu 30 ngày).`, 'success');
         },
         error: (err: HttpErrorResponse) => {
+          this.confirmDeleteFolderTarget.set(null);
           this.toast.show(extractApiError(err, 'Không thể xóa thư mục.'), 'danger');
         },
       });

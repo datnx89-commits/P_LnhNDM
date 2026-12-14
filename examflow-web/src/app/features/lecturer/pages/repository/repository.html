@@ -276,3 +276,51 @@
     </div>
   </div>
 }
+
+@if (confirmDeleteExamTarget(); as exam) {
+  <div class="modal-backdrop" (click)="confirmDeleteExamTarget.set(null)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Xác nhận xóa bài kiểm tra</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="confirmDeleteExamTarget.set(null)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        <p class="type-body-sm">
+          Bạn có chắc chắn muốn chuyển bài kiểm tra <strong>"{{ exam.title }}"</strong> vào Thùng rác không?
+          Bạn có thể khôi phục lại trong vòng 30 ngày.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="confirmDeleteExamTarget.set(null)">Hủy</button>
+        <button type="button" class="btn btn-danger" (click)="confirmDeleteExam()">Xác nhận xóa</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (confirmDeleteFolderTarget(); as folder) {
+  <div class="modal-backdrop" (click)="confirmDeleteFolderTarget.set(null)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Xác nhận xóa thư mục</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="confirmDeleteFolderTarget.set(null)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        <div class="alert alert--amber">
+          Toàn bộ thư mục con và bài kiểm tra bên trong thư mục này cũng sẽ được chuyển vào Thùng rác (lưu 30 ngày).
+        </div>
+        <p class="type-body-sm">
+          Bạn có chắc chắn muốn xóa thư mục <strong>"{{ folder.name }}"</strong> không?
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="confirmDeleteFolderTarget.set(null)">Hủy</button>
+        <button type="button" class="btn btn-danger" (click)="confirmDeleteFolder()">Xác nhận xóa</button>
+      </div>
+    </div>
+  </div>
+}

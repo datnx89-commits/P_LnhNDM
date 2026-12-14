@@ -32,6 +32,7 @@ export class LecturerCollectionsPage implements OnInit {
   protected readonly visibilityFilter = signal<'' | VisibilityMode>('');
 
   protected readonly showCreateModal = signal(false);
+  protected readonly confirmDeleteTarget = signal<ExamCollectionSummary | null>(null);
   protected readonly newTitle = signal('');
   protected readonly newDescription = signal('');
   protected readonly newSubjectId = signal('');
@@ -100,15 +101,24 @@ export class LecturerCollectionsPage implements OnInit {
   }
 
   protected deleteCollection(col: ExamCollectionSummary): void {
+    this.confirmDeleteTarget.set(col);
+  }
+
+  protected confirmDeleteCollection(): void {
+    const col = this.confirmDeleteTarget();
+    if (!col) return;
+
     this.api
       .deleteCollection(col.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
+          this.confirmDeleteTarget.set(null);
           this.loadCollections();
-          this.toast.show('Đã chuyển bộ đề vào Thùng rác (các đề gốc vẫn được giữ nguyên).', 'info');
+          this.toast.show(`Đã chuyển bộ đề "${col.title}" vào Thùng rác (các đề gốc vẫn được giữ nguyên).`, 'success');
         },
         error: (err: HttpErrorResponse) => {
+          this.confirmDeleteTarget.set(null);
           this.toast.show(extractApiError(err, 'Không thể xóa bộ đề.'), 'danger');
         },
       });

@@ -101,3 +101,26 @@
     </div>
   </div>
 }
+
+@if (confirmDeleteTarget(); as col) {
+  <div class="modal-backdrop" (click)="confirmDeleteTarget.set(null)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Xác nhận xóa bộ đề</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="confirmDeleteTarget.set(null)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        <p class="type-body-sm">
+          Bạn có chắc chắn muốn xóa bộ đề <strong>"{{ col.title }}"</strong> vào Thùng rác không?
+          Các bài kiểm tra gốc trong kho cá nhân sẽ không bị xóa.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="confirmDeleteTarget.set(null)">Hủy</button>
+        <button type="button" class="btn btn-danger" (click)="confirmDeleteCollection()">Xác nhận xóa</button>
+      </div>
+    </div>
+  </div>
+}
