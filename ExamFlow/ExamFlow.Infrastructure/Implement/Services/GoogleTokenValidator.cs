@@ -41,16 +41,20 @@ public class GoogleTokenValidator : IGoogleTokenValidator
         string? aud = root.TryGetProperty("aud", out JsonElement audEl) ? audEl.GetString() : null;
         string? sub = root.TryGetProperty("sub", out JsonElement subEl) ? subEl.GetString() : null;
         string? email = root.TryGetProperty("email", out JsonElement emailEl) ? emailEl.GetString() : null;
-        string? emailVerified = root.TryGetProperty("email_verified", out JsonElement verEl) ? verEl.GetString() : null;
         string? name = root.TryGetProperty("name", out JsonElement nameEl) ? nameEl.GetString() : null;
         string? picture = root.TryGetProperty("picture", out JsonElement picEl) ? picEl.GetString() : null;
+
+        // Google tokeninfo có thể trả email_verified dạng boolean (true) hoặc chuỗi ("true").
+        bool isEmailVerified = root.TryGetProperty("email_verified", out JsonElement verEl)
+            && (verEl.ValueKind == JsonValueKind.True
+                || (verEl.ValueKind == JsonValueKind.String && string.Equals(verEl.GetString(), "true", StringComparison.OrdinalIgnoreCase)));
 
         if (!string.IsNullOrWhiteSpace(expectedClientId) && aud != expectedClientId)
         {
             throw new AppException(401, "Google ID Token không khớp ứng dụng ExamFlow.");
         }
 
-        if (string.IsNullOrWhiteSpace(sub) || string.IsNullOrWhiteSpace(email) || emailVerified != "true")
+        if (string.IsNullOrWhiteSpace(sub) || string.IsNullOrWhiteSpace(email) || !isEmailVerified)
         {
             throw new AppException(401, "Tài khoản Google chưa xác thực email hợp lệ.");
         }

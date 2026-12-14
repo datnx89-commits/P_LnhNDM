@@ -1,6 +1,6 @@
 <div class="page-header">
   <div>
-    <div class="type-eyebrow type-eyebrow--sky">L-08 · UC27 · UC28 · BR-15</div>
+    <div class="type-eyebrow type-eyebrow--sky">BỘ ĐỀ ÔN TẬP</div>
     <h1 class="type-heading h1-s1">Danh sách Bộ đề ôn tập.</h1>
   </div>
   <button type="button" class="btn btn-primary btn-sm" (click)="openCreateModal()">
@@ -14,8 +14,9 @@
     <input type="text" class="text-input input-s1" placeholder="Tìm tên bộ đề..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
     <select class="select-input select-s1" [ngModel]="subjectFilter()" (ngModelChange)="subjectFilter.set($event)">
       <option value="">Tất cả Môn học</option>
-      <option value="Toán học">Toán học</option>
-      <option value="Vật lý">Vật lý</option>
+      @for (s of subjects(); track s.id) {
+        <option [value]="s.name">{{ s.name }}</option>
+      }
     </select>
     <select class="select-input select-s2" [ngModel]="visibilityFilter()" (ngModelChange)="visibilityFilter.set($event)">
       <option value="">Mọi trạng thái</option>
@@ -44,7 +45,7 @@
         <p class="type-body-sm p-s1">{{ col.description }}</p>
       </div>
       <div class="flex justify-between items-center div-s4">
-        <span class="type-mono span-s1">{{ col.examIds.length }} đề trong bộ</span>
+        <span class="type-mono span-s1">{{ col.examCount }} đề trong bộ</span>
         <div class="flex gap-xxs">
           <a [routerLink]="['/lecturer/collections', col.id]" class="btn btn-secondary btn-xs">Quản lý</a>
           <button type="button" class="btn btn-danger btn-xs" (click)="deleteCollection(col)">Xóa</button>
@@ -58,7 +59,7 @@
   <div class="modal-backdrop" (click)="showCreateModal.set(false)">
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 class="modal-title">Tạo Bộ đề ôn tập mới (UC27)</h3>
+        <h3 class="modal-title">Tạo Bộ đề ôn tập mới</h3>
         <button type="button" class="btn btn-ghost btn-icon" (click)="showCreateModal.set(false)">
           <ef-icon name="close" [size]="16" />
         </button>
@@ -75,16 +76,20 @@
         <div class="field-row-2">
           <div class="form-field">
             <label class="field-label">Môn học</label>
-            <select class="select-input" [ngModel]="newSubject()" (ngModelChange)="newSubject.set($event)">
-              <option value="Toán học">Toán học</option>
-              <option value="Vật lý">Vật lý</option>
+            <select class="select-input" [ngModel]="newSubjectId()" (ngModelChange)="newSubjectId.set($event)">
+              <option value="">-- Chọn Môn học --</option>
+              @for (s of subjects(); track s.id) {
+                <option [value]="s.id">{{ s.name }}</option>
+              }
             </select>
           </div>
           <div class="form-field">
             <label class="field-label">Lớp / Khối</label>
-            <select class="select-input" [ngModel]="newGrade()" (ngModelChange)="newGrade.set($event)">
-              <option value="Lớp 10A">Lớp 10A</option>
-              <option value="Khối 12">Khối 12</option>
+            <select class="select-input" [ngModel]="newGradeId()" (ngModelChange)="newGradeId.set($event)">
+              <option value="">-- Chọn Lớp / Khối --</option>
+              @for (g of gradeLevels(); track g.id) {
+                <option [value]="g.id">{{ g.name }}</option>
+              }
             </select>
           </div>
         </div>
@@ -92,6 +97,29 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" (click)="showCreateModal.set(false)">Hủy</button>
         <button type="button" class="btn btn-primary" (click)="createCollection()">Tạo bộ đề</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (confirmDeleteTarget(); as col) {
+  <div class="modal-backdrop" (click)="confirmDeleteTarget.set(null)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Xác nhận xóa bộ đề</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="confirmDeleteTarget.set(null)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        <p class="type-body-sm">
+          Bạn có chắc chắn muốn xóa bộ đề <strong>"{{ col.title }}"</strong> vào Thùng rác không?
+          Các bài kiểm tra gốc trong kho cá nhân sẽ không bị xóa.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="confirmDeleteTarget.set(null)">Hủy</button>
+        <button type="button" class="btn btn-danger" (click)="confirmDeleteCollection()">Xác nhận xóa</button>
       </div>
     </div>
   </div>

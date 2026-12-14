@@ -22,6 +22,12 @@ export class AccountApiService {
     return this.http.patch<UserProfile>(`${this.baseUrl}/profile`, payload);
   }
 
+  uploadAvatar(file: File): Observable<UserProfile> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<UserProfile>(`${this.baseUrl}/avatar`, formData);
+  }
+
   changePassword(payload: ChangePasswordRequest): Observable<{ message: string }> {
     return this.http.put<{ message: string }>(`${this.baseUrl}/password`, payload);
   }

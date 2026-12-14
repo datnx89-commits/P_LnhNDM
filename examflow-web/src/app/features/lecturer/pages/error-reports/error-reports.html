@@ -1,6 +1,6 @@
 <div class="page-header">
   <div>
-    <div class="type-eyebrow type-eyebrow--sky">L-12 · UC31 · UC32 · BR-16</div>
+    <div class="type-eyebrow type-eyebrow--sky">BÁO CÁO LỖI ĐỀ</div>
     <h1 class="type-heading h1-s1">Báo cáo lỗi đề từ Sinh viên.</h1>
   </div>
 </div>
@@ -18,33 +18,41 @@
         </tr>
       </thead>
       <tbody>
-        @for (report of reports(); track report.id) {
+        @if (reports().length === 0) {
           <tr>
-            <td>
-              <strong>{{ report.examTitle }}</strong>
-              <div class="type-body-sm div-s1">{{ report.questionLabel }} · Người gửi: {{ report.reporterName }}</div>
-            </td>
-            <td>
-              <span class="badge badge-amber">{{ report.category }}</span>
-            </td>
-            <td>
-              <div>{{ report.description }}</div>
-              @if (report.responseNote) {
-                <div class="type-body-sm div-s2">Phản hồi: {{ report.responseNote }}</div>
-              }
-            </td>
-            <td>
-              <span class="badge" [class]="report.status === 'RESOLVED' ? 'badge-emerald' : report.status === 'DISMISSED' ? 'badge-grey' : 'badge-amber'">
-                {{ statusLabel(report.status) }}
-              </span>
-            </td>
-            <td class="th-s1">
-              <div class="flex gap-xxs div-s3">
-                <a [routerLink]="['/lecturer/exams', report.examId, 'edit']" class="btn btn-secondary btn-xs">Sửa đề</a>
-                <button type="button" class="btn btn-primary btn-xs" (click)="openResolveModal(report)">Xử lý &amp; Phản hồi</button>
-              </div>
-            </td>
+            <td colspan="5" class="text-center type-body-sm">Không có báo cáo lỗi nào.</td>
           </tr>
+        } @else {
+          @for (report of reports(); track report.id) {
+            <tr>
+              <td>
+                <strong>{{ report.examTitle }}</strong>
+                <div class="type-body-sm div-s1">{{ report.questionLabel }} · Người gửi: {{ report.reporterName }}</div>
+              </td>
+              <td>
+                <span class="badge badge-amber">{{ report.category }}</span>
+              </td>
+              <td>
+                <div>{{ report.description }}</div>
+                @if (report.handlerNote) {
+                  <div class="type-body-sm div-s2">Phản hồi: {{ report.handlerNote }}</div>
+                }
+              </td>
+              <td>
+                <span class="badge" [class]="report.status === 'RESOLVED' ? 'badge-emerald' : report.status === 'DISMISSED' ? 'badge-grey' : 'badge-amber'">
+                  {{ statusLabel(report.status) }}
+                </span>
+              </td>
+              <td class="th-s1">
+                <div class="flex gap-xxs div-s3">
+                  @if (report.examId) {
+                    <a [routerLink]="['/lecturer/exams', report.examId, 'edit']" class="btn btn-secondary btn-xs">Sửa đề</a>
+                  }
+                  <button type="button" class="btn btn-primary btn-xs" (click)="openResolveModal(report)">Xử lý &amp; Phản hồi</button>
+                </div>
+              </td>
+            </tr>
+          }
         }
       </tbody>
     </table>
@@ -55,7 +63,7 @@
   <div class="modal-backdrop" (click)="activeReport.set(null)">
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 class="modal-title">Xử lý &amp; Phản hồi báo cáo lỗi (UC32 · BR-16)</h3>
+        <h3 class="modal-title">Xử lý &amp; Phản hồi báo cáo lỗi</h3>
         <button type="button" class="btn btn-ghost btn-icon" (click)="activeReport.set(null)">
           <ef-icon name="close" [size]="16" />
         </button>
