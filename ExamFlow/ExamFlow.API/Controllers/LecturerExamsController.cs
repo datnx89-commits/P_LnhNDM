@@ -77,5 +77,29 @@ public class LecturerExamsController : ControllerBase
         return NoContent();
     }
 
+    [HttpPatch("bulk-move")]
+    public async Task<ActionResult<BulkActionResultDto>> BulkMove(
+        [FromBody] BulkMoveExamsRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        return Ok(await _examService.BulkMoveAsync(GetLecturerId(), request, cancellationToken));
+    }
+
+    [HttpPatch("bulk-visibility")]
+    public async Task<ActionResult<BulkActionResultDto>> BulkUpdateVisibility(
+        [FromBody] BulkVisibilityExamsRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        return Ok(await _examService.BulkUpdateVisibilityAsync(GetLecturerId(), request, cancellationToken));
+    }
+
+    [HttpPost("bulk-delete")]
+    public async Task<ActionResult<BulkActionResultDto>> BulkSoftDelete(
+        [FromBody] BulkDeleteExamsRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        return Ok(await _examService.BulkSoftDeleteAsync(GetLecturerId(), request, cancellationToken));
+    }
+
     private long GetLecturerId() => long.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }

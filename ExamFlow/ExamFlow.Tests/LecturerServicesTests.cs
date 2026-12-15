@@ -205,6 +205,43 @@ public class LecturerServicesTests
         Assert.NotNull(standaloneExam.DeletedAt);
     }
 
+    [Fact]
+    public async Task BulkExamActions_Move_Visibility_And_SoftDelete_Work()
+    {
+        var folder1 = new Folder { Id = 1, OwnerId = 1, Level = 1, Name = "Toán" };
+        var folder2 = new Folder { Id = 2, OwnerId = 1, Level = 1, Name = "Lý" };
+        var exam1 = new Exam { Id = 10, OwnerId = 1, FolderId = 1, Title = "Đề 1", Visibility = "PRIVATE", AnswerVisibility = "NONE" };
+        var exam2 = new Exam { Id = 11, OwnerId = 1, FolderId = 1, Title = "Đề 2", Visibility = "PRIVATE", AnswerVisibility = "NONE" };
+
+        var examRepo = new FakeLecturerExamRepo(exam1, exam2);
+        var folderRepo = new FakeFolderRepo(folder1, folder2);
+        var service = new LecturerExamService(examRepo, folderRepo);
+
+        BulkActionResultDto moved = await service.BulkMoveAsync(1, new BulkMoveExamsRequestDto { ExamIds = new() { 10, 11 }, TargetFolderId = 2 });
+        Assert.Equal(2, moved.AffectedCount);
+        Assert.Equal(2, exam1.FolderId);
+        Assert.Equal(2, exam2.FolderId);
+
+        BulkActionResultDto vis = await service.BulkUpdateVisibilityAsync(1, new BulkVisibilityExamsRequestDto
+        {
+            ExamIds = new() { 10, 11 },
+            Visibility = "PUBLIC",
+            AnswerVisibility = "WITH_ANSWERS"
+        });
+        Assert.Equal(2, vis.AffectedCount);
+        Assert.Equal("PUBLIC", exam1.Visibility);
+        Assert.Equal("WITH_ANSWERS", exam2.AnswerVisibility);
+
+        BulkActionResultDto deleted = await service.BulkSoftDeleteAsync(1, new BulkDeleteExamsRequestDto { ExamIds = new() { 10 } });
+        Assert.Equal(1, deleted.AffectedCount);
+        Assert.NotNull(exam1.DeletedAt);
+        Assert.Null(exam2.DeletedAt);
+
+        AppException ex = await Assert.ThrowsAsync<AppException>(() =>
+            service.BulkSoftDeleteAsync(1, new BulkDeleteExamsRequestDto { ExamIds = new() }));
+        Assert.Equal(400, ex.StatusCode);
+    }
+
     private class FakeFolderRepo : IFolderRepository
     {
         private readonly List<Folder> _existing;
@@ -302,6 +339,25 @@ public class LecturerServicesTests
         public Task HardDeleteExamAsync(long examId, CancellationToken ct = default) { HardDeletedExamIds.Add(examId); return Task.CompletedTask; }
         public void RemoveFolder(Folder folder) => RemovedFolderIds.Add(folder.Id);
         public void RemoveCollection(ExamCollection collection) { }
+        public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
+    }
+
+    private class FakeLecturerExamRepo : ILecturerExamRepository
+    {
+        private readonly List<Exam> _exams;
+        public FakeLecturerExamRepo(params Exam[] exams) => _exams = exams.ToList();
+
+        public Task<List<Exam>> GetActiveByOwnerAsync(long ownerId, CancellationToken ct = default) =>
+            Task.FromResult(_exams.Where(e => e.OwnerId == ownerId && e.DeletedAt == null).ToList());
+        public Task<Exam?> GetByIdForOwnerAsync(long id, long ownerId, bool includeQuestions = false, CancellationToken ct = default) =>
+            Task.FromResult(_exams.FirstOrDefault(e => e.Id == id && e.OwnerId == ownerId && e.DeletedAt == null));
+        public Task<List<Exam>> GetByIdsForOwnerAsync(List<long> ids, long ownerId, CancellationToken ct = default) =>
+            Task.FromResult(_exams.Where(e => ids.Contains(e.Id) && e.OwnerId == ownerId && e.DeletedAt == null).ToList());
+        public Task<Dictionary<long, double>> GetAverageScoresByExamIdsAsync(List<long> examIds, CancellationToken ct = default) =>
+            Task.FromResult(new Dictionary<long, double>());
+        public Task<List<AttemptAnswer>> GetSubmittedAnswersByExamIdAsync(long examId, CancellationToken ct = default) =>
+            Task.FromResult(new List<AttemptAnswer>());
+        public Task AddAsync(Exam exam, CancellationToken ct = default) { _exams.Add(exam); return Task.CompletedTask; }
         public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
     }
 }

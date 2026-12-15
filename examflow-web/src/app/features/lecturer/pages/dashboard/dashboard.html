@@ -1,16 +1,16 @@
 <div class="page-header">
   <div>
-    <div class="type-eyebrow type-eyebrow--sky">KHÔNG GIAN GIẢNG VIÊN</div>
-    <h1 class="type-heading h1-s1">Tổng quan Giảng viên</h1>
+    <div class="type-eyebrow type-eyebrow--sky">QUẢN LÝ KHO TÀI LIỆU</div>
+    <h1 class="type-heading h1-s1">Tổng quan Kho đề</h1>
   </div>
   <div class="flex gap-xs flex-wrap">
-    <a routerLink="/lecturer/repository" class="btn btn-secondary btn-sm">
-      <ef-icon name="folder" [size]="15" />
-      <span>Kho tài liệu</span>
+    <a routerLink="/lecturer/collections" class="btn btn-secondary btn-sm">
+      <ef-icon name="layers" [size]="15" />
+      <span>Bộ đề ôn tập</span>
     </a>
-    <a routerLink="/lecturer/exams/new" class="btn btn-primary btn-sm">
-      <ef-icon name="plus" [size]="15" />
-      <span>Tạo bài kiểm tra mới</span>
+    <a routerLink="/lecturer/repository" class="btn btn-primary btn-sm">
+      <ef-icon name="folder" [size]="15" />
+      <span>Mở Kho tài liệu</span>
     </a>
   </div>
 </div>
@@ -99,7 +99,7 @@
       <ef-icon name="file-text" [size]="15" />
       <span>Bài kiểm tra chỉnh sửa gần đây</span>
     </div>
-    <a routerLink="/lecturer/exams/new" class="btn btn-ghost btn-xs">+ Soạn đề mới</a>
+    <a routerLink="/lecturer/repository" class="btn btn-ghost btn-xs">Xem tất cả trong Kho →</a>
   </div>
   @if (recentExams().length === 0) {
     <p class="type-body-sm">Bạn chưa tạo bài kiểm tra nào.</p>
@@ -142,7 +142,7 @@
                 <span class="type-body-sm">{{ exam.updatedAt }}</span>
               </td>
               <td class="th-s1">
-                <a [routerLink]="['/lecturer/exams', exam.id, 'edit']" class="btn btn-secondary btn-xs">Sửa</a>
+                <a [routerLink]="['/lecturer/exams', exam.id]" class="btn btn-secondary btn-xs">Xem chi tiết</a>
               </td>
             </tr>
           }
