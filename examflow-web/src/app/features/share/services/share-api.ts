@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '@env/environment';
 import { Observable } from 'rxjs';
@@ -34,5 +34,19 @@ export class ShareApiService {
 
   resolveSlug(slug: string): Observable<ShareResolveResponse> {
     return this.http.get<ShareResolveResponse>(`${this.baseUrl}/${encodeURIComponent(slug)}`);
+  }
+
+  exportPublicExamPdf(slug: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.baseUrl}/${encodeURIComponent(slug)}/pdf`, {
+      observe: 'response',
+      responseType: 'blob',
+    });
+  }
+
+  exportShareQrPng(slug: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.baseUrl}/${encodeURIComponent(slug)}/qr-png`, {
+      observe: 'response',
+      responseType: 'blob',
+    });
   }
 }

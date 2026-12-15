@@ -1,43 +1,69 @@
 <div class="page-header">
   <div>
-    <div class="type-eyebrow type-eyebrow--sky">PHIẾU TRẢ LỜI OMR</div>
+    <div class="type-eyebrow type-eyebrow--sky">L-07 · PHIẾU TRẢ LỜI TRẮC NGHIỆM (OMR)</div>
     <h1 class="type-heading h1-s1">Phiếu trả lời trắc nghiệm (OMR).</h1>
   </div>
-  <button type="button" class="btn btn-primary btn-sm" [disabled]="exporting()" (click)="exportOmrPdf()">
-    <ef-icon name="download" [size]="15" />
-    <span>{{ exporting() ? 'Đang xuất...' : 'Xuất PDF Phiếu tô' }}</span>
-  </button>
+  <div class="flex gap-xs flex-wrap">
+    <button type="button" class="btn btn-secondary btn-sm" [disabled]="exporting()" (click)="exportOmrBatchPdf()">
+      Xuất gói {{ batchVariantCount() }} mã OMR
+    </button>
+    <button type="button" class="btn btn-secondary btn-sm" [disabled]="exporting() || !selectedExamId()" (click)="exportOmrKeyPdf()">
+      Xuất Phiếu tô Đáp án gốc
+    </button>
+    <button type="button" class="btn btn-secondary btn-sm" [disabled]="!selectedExamId()" (click)="exportOmrKeyCsv()">
+      Xuất CSV Đáp án OMR
+    </button>
+    <button type="button" class="btn btn-primary btn-sm" [disabled]="exporting()" (click)="exportOmrPdf()">
+      <ef-icon name="download" [size]="15" />
+      <span>{{ exporting() ? 'Đang xuất...' : 'Xuất PDF Phiếu tô trống' }}</span>
+    </button>
+  </div>
 </div>
 
 <div class="grid-2col">
   <div class="card">
     <div class="card__header"><div class="card__title">Cấu hình phiếu tô</div></div>
     <div class="flex-col gap-md">
-      <div class="form-field">
-        <label class="field-label" for="omr-count">Số lượng câu hỏi</label>
-        <select id="omr-count" class="select-input" [ngModel]="questionCount()" (ngModelChange)="questionCount.set(+$event)">
-          <option [value]="20">20 câu</option>
-          <option [value]="40">40 câu</option>
-          <option [value]="50">50 câu</option>
-          <option [value]="60">60 câu</option>
-          <option [value]="100">100 câu</option>
-        </select>
+      <div class="field-row-2">
+        <div class="form-field">
+          <label class="field-label" for="omr-count">Số lượng câu hỏi</label>
+          <select id="omr-count" class="select-input" [ngModel]="questionCount()" (ngModelChange)="questionCount.set(+$event)">
+            <option [value]="20">20 câu</option>
+            <option [value]="40">40 câu</option>
+            <option [value]="50">50 câu</option>
+            <option [value]="60">60 câu</option>
+            <option [value]="100">100 câu</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="field-label" for="omr-paper">Khổ giấy in</label>
+          <select id="omr-paper" class="select-input" [ngModel]="paperSize()" (ngModelChange)="paperSize.set($event)">
+            <option value="A4">Khổ A4</option>
+            <option value="A5">Khổ A5</option>
+            <option value="B5">Khổ B5</option>
+            <option value="LETTER">Khổ Letter</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row-2">
+        <div class="form-field">
+          <label class="field-label" for="omr-header">Mẫu đầu đề đính kèm</label>
+          <select id="omr-header" class="select-input" [ngModel]="headerTemplateId()" (ngModelChange)="headerTemplateId.set($event ? +$event : null)">
+            <option [ngValue]="null">Không gắn đầu đề</option>
+            @for (h of headers(); track h.id) { <option [ngValue]="h.id">{{ h.name }}</option> }
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="field-label">Số mã đề khi xuất gói OMR</label>
+          <input type="number" min="2" max="20" class="text-input" [ngModel]="batchVariantCount()" (ngModelChange)="batchVariantCount.set(+$event)" />
+        </div>
       </div>
       <div class="form-field">
-        <label class="field-label" for="omr-paper">Khổ giấy in</label>
-        <select id="omr-paper" class="select-input" [ngModel]="paperSize()" (ngModelChange)="paperSize.set($event)">
-          <option value="A4">Khổ A4</option>
-          <option value="A5">Khổ A5</option>
-          <option value="B5">Khổ B5</option>
-          <option value="LETTER">Khổ Letter</option>
-        </select>
-      </div>
-      <div class="form-field">
-        <label class="field-label" for="omr-header">Mẫu đầu đề đính kèm</label>
-        <select id="omr-header" class="select-input" [ngModel]="headerTemplateId()" (ngModelChange)="headerTemplateId.set($event ? +$event : null)">
-          <option [ngValue]="null">Không gắn đầu đề</option>
-          @for (h of headers(); track h.id) {
-            <option [ngValue]="h.id">{{ h.name }}</option>
+        <label class="field-label">Chọn bài kiểm tra (cho Phiếu tô Đáp án gốc / CSV)</label>
+        <select class="select-input" [ngModel]="selectedExamId()" (ngModelChange)="selectedExamId.set($event ? +$event : null)">
+          <option [ngValue]="null">-- Chọn đề của bạn --</option>
+          @for (ex of exams(); track ex.examId) {
+            <option [ngValue]="ex.examId">#{{ ex.examId }} — {{ ex.title }} ({{ ex.questionCount }} câu)</option>
           }
         </select>
       </div>
@@ -58,9 +84,7 @@
         <div>
           <div class="div-s2">
             PHIẾU TRẢ LỜI TRẮC NGHIỆM
-            @if (selectedHeaderName()) {
-              · {{ selectedHeaderName() }}
-            }
+            @if (selectedHeaderName()) { · {{ selectedHeaderName() }} }
           </div>
           <div class="div-s3">Họ và tên: ........................................ Lớp: ............ Mã đề: .........</div>
         </div>
@@ -77,9 +101,7 @@
           <div class="div-s5">
             <span class="type-mono span-s1">{{ num }}.</span>
             <div class="flex gap-xxs">
-              @for (opt of options; track opt) {
-                <span class="span-s2">{{ opt }}</span>
-              }
+              @for (opt of options; track opt) { <span class="span-s2">{{ opt }}</span> }
             </div>
           </div>
         }

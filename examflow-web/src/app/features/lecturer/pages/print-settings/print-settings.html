@@ -20,7 +20,11 @@
   <div class="card">
     <div class="card__header">
       <div class="card__title">Danh sách Mẫu đầu đề</div>
-      <button type="button" class="btn btn-primary btn-xs" (click)="openHeaderModal()">+ Tạo mẫu đầu đề</button>
+      <div class="flex gap-xs items-center flex-wrap">
+        <input type="text" class="text-input" placeholder="Tìm mẫu đầu đề..." [ngModel]="headerSearchQ()" (ngModelChange)="headerSearchQ.set($event)" />
+        <button type="button" class="btn btn-secondary btn-xs" (click)="loadAll()">Tìm</button>
+        <button type="button" class="btn btn-primary btn-xs" (click)="openHeaderModal()">+ Tạo mẫu đầu đề</button>
+      </div>
     </div>
     @if (loading()) {
       <div class="type-body-sm">Đang tải danh sách mẫu đầu đề...</div>
@@ -40,8 +44,10 @@
               Trường: {{ tpl.schoolName || '—' }} · Tổ: {{ tpl.departmentName || '—' }}
             </div>
             <div class="type-body-sm">Hiện dòng Họ tên / Lớp / Mã đề: {{ tpl.showStudentFields ? 'Có' : 'Không' }}</div>
-            <div class="flex gap-xxs div-s2">
+            <div class="flex gap-xxs flex-wrap div-s2">
               <button type="button" class="btn btn-secondary btn-xs" (click)="openHeaderModal(tpl)">Sửa</button>
+              <button type="button" class="btn btn-ghost btn-xs" (click)="cloneHeader(tpl)">Nhân bản</button>
+              <button type="button" class="btn btn-ghost btn-xs" (click)="viewHeaderUsage(tpl)">Đề đang dùng</button>
               @if (!tpl.isDefault) {
                 <button type="button" class="btn btn-ghost btn-xs" (click)="setDefaultHeader(tpl)">Đặt mặc định</button>
               }
@@ -56,7 +62,23 @@
   <div class="card">
     <div class="card__header">
       <div class="card__title">Danh sách Mẫu bố cục in</div>
-      <button type="button" class="btn btn-primary btn-xs" (click)="openPresetModal()">+ Tạo bố cục in</button>
+      <div class="flex gap-xs items-center flex-wrap">
+        <input type="text" class="text-input" placeholder="Tìm preset..." [ngModel]="presetSearchQ()" (ngModelChange)="presetSearchQ.set($event)" />
+        <select class="select-input" [ngModel]="presetFilterPaper()" (ngModelChange)="presetFilterPaper.set($event)">
+          <option value="">Mọi khổ</option>
+          <option value="A4">A4</option>
+          <option value="A5">A5</option>
+          <option value="B5">B5</option>
+          <option value="LETTER">LETTER</option>
+        </select>
+        <select class="select-input" [ngModel]="presetFilterColumns()" (ngModelChange)="presetFilterColumns.set($event)">
+          <option value="">Mọi cột</option>
+          <option value="1">1 cột</option>
+          <option value="2">2 cột</option>
+        </select>
+        <button type="button" class="btn btn-secondary btn-xs" (click)="loadAll()">Lọc</button>
+        <button type="button" class="btn btn-primary btn-xs" (click)="openPresetModal()">+ Tạo bố cục in</button>
+      </div>
     </div>
     @if (loading()) {
       <div class="type-body-sm">Đang tải danh sách bố cục in...</div>
@@ -89,8 +111,11 @@
                 <td>{{ preset.fontSize.toFixed(1) }} pt</td>
                 <td>{{ preset.marginTopMm }}/{{ preset.marginBottomMm }}/{{ preset.marginLeftMm }}/{{ preset.marginRightMm }}</td>
                 <td>
-                  <div class="flex gap-xxs">
+                  <div class="flex gap-xxs flex-wrap">
                     <button type="button" class="btn btn-secondary btn-xs" (click)="openPresetModal(preset)">Sửa</button>
+                    <button type="button" class="btn btn-ghost btn-xs" (click)="clonePreset(preset)">Nhân bản</button>
+                    <button type="button" class="btn btn-ghost btn-xs" (click)="previewPresetPdf(preset)">Xem thử PDF</button>
+                    <button type="button" class="btn btn-ghost btn-xs" (click)="viewPresetUsage(preset)">Đề đang dùng</button>
                     @if (!preset.isDefault) {
                       <button type="button" class="btn btn-ghost btn-xs" (click)="setDefaultPreset(preset)">Đặt mặc định</button>
                     }
@@ -102,6 +127,24 @@
           </tbody>
         </table>
       </div>
+    }
+  </div>
+}
+
+@if (usageTitle()) {
+  <div class="card">
+    <div class="card__header">
+      <div class="card__title">{{ usageTitle() }} ({{ usageItems().length }})</div>
+      <button type="button" class="btn btn-ghost btn-xs" (click)="usageTitle.set(null)">Đóng</button>
+    </div>
+    @if (usageItems().length === 0) {
+      <div class="type-body-sm">Chưa có bài kiểm tra nào đang sử dụng mẫu này.</div>
+    } @else {
+      <ul class="type-body-sm">
+        @for (u of usageItems(); track u.examId) {
+          <li>#{{ u.examId }} — {{ u.title }} ({{ u.questionCount }} câu · {{ u.defaultPaperSize }})</li>
+        }
+      </ul>
     }
   </div>
 }
