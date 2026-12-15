@@ -11,6 +11,14 @@ namespace ExamFlow.API.Controllers;
 [Route("api/student/error-reports")]
 public sealed class StudentErrorReportsController(IStudentErrorReportsService reports) : ControllerBase
 {
+    [HttpDelete("{reportId:long}")]
+    public async Task<IActionResult> Withdraw(long reportId, CancellationToken cancellationToken)
+    {
+        var studentId = long.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        await reports.WithdrawAsync(studentId, reportId, cancellationToken);
+        return NoContent();
+    }
+
     [HttpGet]
     public Task<IReadOnlyList<StudentErrorReportDto>> Get(CancellationToken cancellationToken)
     {

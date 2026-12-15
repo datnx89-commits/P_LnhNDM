@@ -9,11 +9,17 @@ public interface IAdminUserRepository
         AdminUserQueryDto query,
         CancellationToken cancellationToken = default);
 
+    Task<User?> GetByIdReadOnlyAsync(long id, CancellationToken cancellationToken = default);
+
     Task<User?> GetByIdForUpdateAsync(long id, CancellationToken cancellationToken = default);
 
     Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken = default);
 
     Task<int> CountActiveAdminsAsync(CancellationToken cancellationToken = default);
 
+    Task<bool> HasBlockingReferencesAsync(long userId, CancellationToken cancellationToken = default);
+
     Task AddAsync(User user, CancellationToken cancellationToken = default);
+
+    void Remove(User user);
 }

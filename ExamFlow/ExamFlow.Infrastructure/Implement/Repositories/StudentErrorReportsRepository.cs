@@ -71,6 +71,12 @@ public sealed class StudentErrorReportsRepository(ExamFlowDbContext db) : IStude
             .Select(u => u.Id)
             .ToListAsync(cancellationToken);
 
+    public async Task<bool> WithdrawPendingAsync(long reporterId, long reportId, CancellationToken cancellationToken = default) =>
+        await db.ExamErrorReports
+            .Where(r => r.Id == reportId && r.ReporterId == reporterId && r.Status == "PENDING")
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, "WITHDRAWN")
+                .SetProperty(r => r.UpdatedAt, DateTime.UtcNow), cancellationToken) == 1;
+
     private static bool IsUniqueConstraintViolation(DbUpdateException ex) =>
         ex.InnerException is SqlException { Number: 2601 or 2627 }
         || (ex.InnerException?.Message.Contains("UNIQUE constraint failed", StringComparison.OrdinalIgnoreCase) ?? false);

@@ -19,6 +19,17 @@
   @if (error()) { <div class="alert alert--amber">{{ error() }} <button class="btn btn-secondary btn-xs" (click)="load()">Thử lại</button></div> }
   @if (!dashboard() && !error()) { <div class="card type-body-sm">Đang tải tổng quan...</div> }
   @if (dashboard(); as data) {
+  @if (inProgress().length) {
+    <div class="card">
+      <div class="card__title">Bài đang làm dở</div>
+      @for (attempt of inProgress(); track attempt.attemptId) {
+        <div class="flex justify-between items-center gap-xs">
+          <span>{{ attempt.examTitle }}</span>
+          <a [routerLink]="['/student/exams', attempt.examId, 'take']" [queryParams]="{ attemptId: attempt.attemptId }" class="btn btn-secondary btn-xs">Tiếp tục</a>
+        </div>
+      }
+    </div>
+  }
   <div class="stat-grid">
     <a routerLink="/student/history" class="stat-card">
       <div class="stat-card__label">Tổng lượt ôn tập</div>

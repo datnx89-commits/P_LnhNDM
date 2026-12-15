@@ -35,6 +35,7 @@ export class AdminCategoriesPage implements OnInit {
 
   protected readonly modalOpen = signal(false);
   protected readonly editingId = signal<number | null>(null);
+  protected readonly originalType = signal<CategoryKind>('SUBJECT');
   protected readonly formError = signal('');
 
   protected form = {
@@ -88,8 +89,10 @@ export class AdminCategoriesPage implements OnInit {
     this.editingId.set(null);
     this.formError.set('');
     const nextOrder = Math.max(0, ...this.grades().map((g) => g.sortOrder)) + 1;
+    const defaultType: CategoryKind = this.activeTab() === 'subjects' ? 'SUBJECT' : 'GRADE';
+    this.originalType.set(defaultType);
     this.form = {
-      categoryType: this.activeTab() === 'subjects' ? 'SUBJECT' : 'GRADE',
+      categoryType: defaultType,
       code: '',
       name: '',
       sortOrder: nextOrder,
@@ -99,18 +102,21 @@ export class AdminCategoriesPage implements OnInit {
 
   protected openEditSubject(subject: AdminSubject): void {
     this.editingId.set(subject.id);
+    this.originalType.set('SUBJECT');
     this.formError.set('');
+    const nextOrder = Math.max(0, ...this.grades().map((g) => g.sortOrder)) + 1;
     this.form = {
       categoryType: 'SUBJECT',
       code: subject.code ?? '',
       name: subject.name,
-      sortOrder: 1,
+      sortOrder: nextOrder,
     };
     this.modalOpen.set(true);
   }
 
   protected openEditGrade(grade: AdminGradeLevel): void {
     this.editingId.set(grade.id);
+    this.originalType.set('GRADE');
     this.formError.set('');
     this.form = {
       categoryType: 'GRADE',
@@ -184,11 +190,47 @@ export class AdminCategoriesPage implements OnInit {
     }
 
     const editId = this.editingId();
+    const targetType = this.form.categoryType;
+    const trimmedCode = this.form.code.trim().toUpperCase();
+    const sortOrder = Number(this.form.sortOrder);
+
+    if (targetType === 'GRADE' && (Number.isNaN(sortOrder) || sortOrder < 0)) {
+      this.formError.set('Thứ tự sắp xếp phải là số không âm.');
+      return;
+    }
+
     this.submitting.set(true);
     this.formError.set('');
 
-    if (this.form.categoryType === 'SUBJECT') {
-      const trimmedCode = this.form.code.trim().toUpperCase();
+    if (editId !== null && targetType !== this.originalType()) {
+      this.adminApi
+        .convertCategory({
+          sourceType: this.originalType(),
+          sourceId: editId,
+          targetType,
+          name,
+          code: targetType === 'SUBJECT' ? trimmedCode || null : null,
+          sortOrder: targetType === 'GRADE' ? sortOrder : null,
+        })
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (res) => {
+            this.submitting.set(false);
+            this.modalOpen.set(false);
+            this.editingId.set(null);
+            this.activeTab.set(res.categoryType === 'SUBJECT' ? 'subjects' : 'grades');
+            this.toast.show(`Đã chuyển loại danh mục "${name}" thành công.`, 'success');
+            this.loadCategories();
+          },
+          error: (err) => {
+            this.submitting.set(false);
+            this.formError.set(extractApiError(err, 'Không thể chuyển loại danh mục.'));
+          },
+        });
+      return;
+    }
+
+    if (targetType === 'SUBJECT') {
       if (editId !== null) {
         this.adminApi
           .updateSubject(editId, {
@@ -203,7 +245,7 @@ export class AdminCategoriesPage implements OnInit {
               this.modalOpen.set(false);
               this.editingId.set(null);
               this.subjects.update((list) => list.map((s) => (s.id === updated.id ? updated : s)));
-              this.toast.show(`Đã cập nhật môn học "${updated.name}" & ghi Audit Log.`, 'success');
+              this.toast.show(`Đã cập nhật môn học "${updated.name}".`, 'success');
             },
             error: (err) => {
               this.submitting.set(false);
@@ -225,7 +267,7 @@ export class AdminCategoriesPage implements OnInit {
                 [...list, created].sort((a, b) => a.name.localeCompare(b.name)),
               );
               this.activeTab.set('subjects');
-              this.toast.show(`Đã thêm môn học "${created.name}" & ghi Audit Log.`, 'success');
+              this.toast.show(`Đã thêm môn học "${created.name}".`, 'success');
             },
             error: (err) => {
               this.submitting.set(false);
@@ -233,13 +275,6 @@ export class AdminCategoriesPage implements OnInit {
             },
           });
       }
-      return;
-    }
-
-    const sortOrder = Number(this.form.sortOrder);
-    if (Number.isNaN(sortOrder) || sortOrder < 0) {
-      this.submitting.set(false);
-      this.formError.set('Thứ tự sắp xếp phải là số không âm.');
       return;
     }
 
@@ -257,7 +292,7 @@ export class AdminCategoriesPage implements OnInit {
                 .map((g) => (g.id === updated.id ? updated : g))
                 .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id),
             );
-            this.toast.show(`Đã cập nhật lớp/khối "${updated.name}" & ghi Audit Log.`, 'success');
+            this.toast.show(`Đã cập nhật lớp/khối "${updated.name}".`, 'success');
           },
           error: (err) => {
             this.submitting.set(false);
@@ -276,7 +311,7 @@ export class AdminCategoriesPage implements OnInit {
               [...list, created].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id),
             );
             this.activeTab.set('grades');
-            this.toast.show(`Đã thêm lớp/khối "${created.name}" & ghi Audit Log.`, 'success');
+            this.toast.show(`Đã thêm lớp/khối "${created.name}".`, 'success');
           },
           error: (err) => {
             this.submitting.set(false);
