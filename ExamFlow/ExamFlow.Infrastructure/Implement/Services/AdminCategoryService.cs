@@ -277,6 +277,185 @@ public class AdminCategoryService : IAdminCategoryService
         return MapGradeLevel(gradeLevel, folderCount, collectionCount);
     }
 
+    public async Task<AdminConvertedCategoryDto> ConvertCategoryAsync(
+        long actorId,
+        string? ipAddress,
+        AdminConvertCategoryRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        string sourceType = NormalizeCategoryType(request.SourceType);
+        string targetType = NormalizeCategoryType(request.TargetType);
+
+        if (sourceType == targetType)
+        {
+            if (targetType == "SUBJECT")
+            {
+                AdminSubjectDto updated = await UpdateSubjectAsync(actorId, ipAddress, request.SourceId, new AdminUpdateSubjectRequestDto
+                {
+                    Name = request.Name,
+                    Code = request.Code,
+                    ClearCode = string.IsNullOrWhiteSpace(request.Code)
+                }, cancellationToken);
+                return new AdminConvertedCategoryDto { CategoryType = "SUBJECT", Subject = updated };
+            }
+
+            AdminGradeLevelDto updatedGrade = await UpdateGradeLevelAsync(actorId, ipAddress, request.SourceId, new AdminUpdateGradeLevelRequestDto
+            {
+                Name = request.Name,
+                SortOrder = request.SortOrder
+            }, cancellationToken);
+            return new AdminConvertedCategoryDto { CategoryType = "GRADE", GradeLevel = updatedGrade };
+        }
+
+        string name = (request.Name ?? string.Empty).Trim();
+        DateTime nowUtc = DateTime.UtcNow;
+
+        if (sourceType == "SUBJECT")
+        {
+            if (string.IsNullOrWhiteSpace(name) || name.Length > 100)
+            {
+                throw new AppException(400, "Tên lớp/khối lớp không được để trống và tối đa 100 ký tự.");
+            }
+
+            Subject source = await _categoryRepository.GetSubjectByIdAsync(request.SourceId, cancellationToken)
+                ?? throw new AppException(404, "Không tìm thấy môn học.");
+
+            (int folderCount, int collectionCount) = await _categoryRepository.GetSubjectUsageAsync(source.Id, cancellationToken);
+            if (folderCount > 0 || collectionCount > 0)
+            {
+                throw new AppException(422, "Danh mục đã có thư mục hoặc bộ đề gắn vào, không thể chuyển loại (BR-17).");
+            }
+
+            if (await _categoryRepository.GradeLevelNameExistsAsync(name, null, cancellationToken))
+            {
+                throw new AppException(409, "Tên lớp/khối lớp này đã tồn tại.");
+            }
+
+            int sortOrder = request.SortOrder ?? (await _categoryRepository.GetMaxGradeLevelSortOrderAsync(cancellationToken) + 1);
+            if (sortOrder < 0)
+            {
+                throw new AppException(400, "Thứ tự sắp xếp không được âm.");
+            }
+
+            var target = new GradeLevel
+            {
+                Name = name,
+                SortOrder = sortOrder,
+                IsHidden = source.IsHidden,
+                CreatedBy = actorId,
+                CreatedAt = nowUtc,
+                UpdatedAt = nowUtc
+            };
+
+            var before = new { CategoryType = "SUBJECT", source.Id, source.Code, source.Name, source.IsHidden };
+
+            await _unitOfWork.ExecuteInTransactionAsync(async ct =>
+            {
+                _categoryRepository.RemoveSubject(source);
+                await _categoryRepository.AddGradeLevelAsync(target, ct);
+                await _unitOfWork.SaveChangesAsync(ct);
+
+                await _auditLogRepository.AddAsync(new AuditLog
+                {
+                    ActorId = actorId,
+                    Action = "CONVERT_CATEGORY",
+                    TargetType = "GRADE_LEVEL",
+                    TargetId = target.Id,
+                    DetailsJson = JsonSerializer.Serialize(new
+                    {
+                        before,
+                        after = new { CategoryType = "GRADE", target.Id, target.Name, target.SortOrder, target.IsHidden }
+                    }),
+                    IpAddress = ipAddress,
+                    CreatedAt = nowUtc
+                }, ct);
+            }, cancellationToken);
+
+            return new AdminConvertedCategoryDto
+            {
+                CategoryType = "GRADE",
+                GradeLevel = MapGradeLevel(target, 0, 0)
+            };
+        }
+
+        // GRADE -> SUBJECT
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 150)
+        {
+            throw new AppException(400, "Tên môn học không được để trống và tối đa 150 ký tự.");
+        }
+
+        GradeLevel sourceGrade = await _categoryRepository.GetGradeLevelByIdAsync(request.SourceId, cancellationToken)
+            ?? throw new AppException(404, "Không tìm thấy lớp/khối lớp.");
+
+        (int gradeFolders, int gradeCollections) = await _categoryRepository.GetGradeLevelUsageAsync(sourceGrade.Id, cancellationToken);
+        if (gradeFolders > 0 || gradeCollections > 0)
+        {
+            throw new AppException(422, "Danh mục đã có thư mục hoặc bộ đề gắn vào, không thể chuyển loại (BR-17).");
+        }
+
+        string? code = NormalizeCode(request.Code);
+        if (await _categoryRepository.SubjectNameExistsAsync(name, null, cancellationToken))
+        {
+            throw new AppException(409, "Tên môn học này đã tồn tại.");
+        }
+
+        if (code is not null && await _categoryRepository.SubjectCodeExistsAsync(code, null, cancellationToken))
+        {
+            throw new AppException(409, "Mã môn học này đã tồn tại.");
+        }
+
+        var targetSubject = new Subject
+        {
+            Code = code,
+            Name = name,
+            IsHidden = sourceGrade.IsHidden,
+            CreatedBy = actorId,
+            CreatedAt = nowUtc,
+            UpdatedAt = nowUtc
+        };
+
+        var beforeGrade = new { CategoryType = "GRADE", sourceGrade.Id, sourceGrade.Name, sourceGrade.SortOrder, sourceGrade.IsHidden };
+
+        await _unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            _categoryRepository.RemoveGradeLevel(sourceGrade);
+            await _categoryRepository.AddSubjectAsync(targetSubject, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            await _auditLogRepository.AddAsync(new AuditLog
+            {
+                ActorId = actorId,
+                Action = "CONVERT_CATEGORY",
+                TargetType = "SUBJECT",
+                TargetId = targetSubject.Id,
+                DetailsJson = JsonSerializer.Serialize(new
+                {
+                    before = beforeGrade,
+                    after = new { CategoryType = "SUBJECT", targetSubject.Id, targetSubject.Code, targetSubject.Name, targetSubject.IsHidden }
+                }),
+                IpAddress = ipAddress,
+                CreatedAt = nowUtc
+            }, ct);
+        }, cancellationToken);
+
+        return new AdminConvertedCategoryDto
+        {
+            CategoryType = "SUBJECT",
+            Subject = MapSubject(targetSubject, 0, 0)
+        };
+    }
+
+    private static string NormalizeCategoryType(string? rawType)
+    {
+        string normalized = (rawType ?? string.Empty).Trim().ToUpperInvariant();
+        if (normalized is not ("SUBJECT" or "GRADE"))
+        {
+            throw new AppException(400, "Loại danh mục chỉ chấp nhận SUBJECT hoặc GRADE.");
+        }
+
+        return normalized;
+    }
+
     private static string? NormalizeCode(string? rawCode)
     {
         if (string.IsNullOrWhiteSpace(rawCode))

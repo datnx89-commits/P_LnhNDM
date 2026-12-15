@@ -1,7 +1,6 @@
 <div class="page-header">
   <div>
-    <div class="type-eyebrow type-eyebrow--fuchsia">A-04 · UC51 · BR-11 · BR-18</div>
-    <h1 class="type-heading h1-s1">Kiểm duyệt đề công khai.</h1>
+    <h1 class="type-heading h1-s1">Kiểm duyệt đề công khai</h1>
   </div>
 </div>
 
@@ -99,7 +98,7 @@
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h3 class="modal-title">
-          {{ targetHideState() ? 'Ẩn / Gỡ đề công khai vi phạm (UC51)' : 'Khôi phục hiển thị đề công khai (UC51)' }}
+          {{ targetHideState() ? 'Ẩn / Gỡ đề công khai vi phạm' : 'Khôi phục hiển thị đề công khai' }}
         </h3>
         <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModal()" [disabled]="submitting()">
           <ef-icon name="close" [size]="16" />
@@ -110,11 +109,11 @@
           <div class="alert" [class]="targetHideState() ? 'alert--rose' : 'alert--sky'">
             @if (targetHideState()) {
               <span>
-                Đề <strong>{{ exam.title }}</strong> (GV: {{ exam.lecturerName }}) sẽ bị gỡ khỏi thư viện công khai, gửi thông báo tới giảng viên và lưu Audit Log (BR-18).
+                Đề <strong>{{ exam.title }}</strong> (GV: {{ exam.lecturerName }}) sẽ bị gỡ khỏi thư viện công khai, gửi thông báo tới giảng viên và lưu nhật ký hoạt động.
               </span>
             } @else {
               <span>
-                Đề <strong>{{ exam.title }}</strong> (GV: {{ exam.lecturerName }}) sẽ được hiển thị trở lại trên thư viện công khai, gửi thông báo tới giảng viên và lưu Audit Log (BR-18).
+                Đề <strong>{{ exam.title }}</strong> (GV: {{ exam.lecturerName }}) sẽ được hiển thị trở lại trên thư viện công khai, gửi thông báo tới giảng viên và lưu nhật ký hoạt động.
               </span>
             }
           </div>

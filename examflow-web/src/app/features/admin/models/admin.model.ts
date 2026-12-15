@@ -130,6 +130,21 @@ export interface AdminUpdateGradeLevelRequest {
   isHidden?: boolean;
 }
 
+export interface AdminConvertCategoryRequest {
+  sourceType: 'SUBJECT' | 'GRADE';
+  sourceId: number;
+  targetType: 'SUBJECT' | 'GRADE';
+  name: string;
+  code?: string | null;
+  sortOrder?: number | null;
+}
+
+export interface AdminConvertedCategory {
+  categoryType: 'SUBJECT' | 'GRADE';
+  subject: AdminSubject | null;
+  gradeLevel: AdminGradeLevel | null;
+}
+
 export interface AdminPublicExam {
   id: number;
   title: string;

@@ -101,6 +101,11 @@ export class LecturerExamEditorPage implements OnInit {
   });
 
   ngOnInit(): void {
+    const queryFolderId = Number(this.route.snapshot.queryParamMap.get('folderId') || 0);
+    if (queryFolderId > 0) {
+      this.folderId.set(queryFolderId);
+    }
+
     this.loadMetadata();
 
     const routeId = Number(this.route.snapshot.paramMap.get('id') || 0);
@@ -154,7 +159,7 @@ export class LecturerExamEditorPage implements OnInit {
           if (res.isValid) {
             this.toast.show(`Cú pháp hợp lệ (${res.questionCount} câu hỏi).`, 'success');
           } else {
-            this.toast.show(`Phát hiện ${res.warnings.length} cảnh báo cú pháp (BR-07).`, 'warning');
+            this.toast.show(`Phát hiện ${res.warnings.length} cảnh báo cú pháp.`, 'warning');
           }
         },
         error: () => this.toast.show('Không thể kiểm tra cú pháp trên server.', 'danger'),
@@ -242,7 +247,7 @@ export class LecturerExamEditorPage implements OnInit {
       },
       error: (err) => {
         this.saving.set(false);
-        const detail = err?.error?.detail ?? 'Lưu đề thất bại. Kiểm tra lại thư mục (BR-06) và cú pháp (BR-07).';
+        const detail = err?.error?.detail ?? 'Lưu đề thất bại. Kiểm tra lại thư mục và cú pháp câu hỏi.';
         this.toast.show(detail, 'danger');
       },
     });

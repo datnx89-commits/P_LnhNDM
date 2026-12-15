@@ -1,9 +1,9 @@
-import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { map, switchMap } from 'rxjs';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
-import { findPublicCollection, PUBLIC_EXAMS } from '../../data/public-library.mock';
+import { PublicCollectionDetail, PublicLibraryApiService } from '../../services/public-library-api';
 
 @Component({
   selector: 'ef-library-collection-detail-page',
@@ -12,19 +12,33 @@ import { findPublicCollection, PUBLIC_EXAMS } from '../../data/public-library.mo
   templateUrl: './library-collection-detail.html',
   styleUrl: './library-collection-detail.css',
 })
-export class LibraryCollectionDetailPage {
+export class LibraryCollectionDetailPage implements OnInit {
+  private readonly api = inject(PublicLibraryApiService);
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
-  private readonly collectionId = toSignal(
-    this.route.paramMap.pipe(map((p) => Number(p.get('id')) || 1)),
-    {
-      initialValue: 1,
-    },
-  );
+  protected readonly detail = signal<PublicCollectionDetail | null>(null);
+  protected readonly loading = signal(true);
 
-  protected readonly collection = computed(() => findPublicCollection(this.collectionId()));
-  protected readonly collectionExams = computed(() => {
-    const ids = new Set(this.collection().examIds);
-    return PUBLIC_EXAMS.filter((e) => ids.has(e.id));
-  });
+  ngOnInit(): void {
+    this.route.paramMap
+      .pipe(
+        map((p) => Number(p.get('id'))),
+        switchMap((id) => {
+          this.loading.set(true);
+          return this.api.getCollectionDetail(id);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (data) => {
+          this.detail.set(data);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.detail.set(null);
+          this.loading.set(false);
+        },
+      });
+  }
 }

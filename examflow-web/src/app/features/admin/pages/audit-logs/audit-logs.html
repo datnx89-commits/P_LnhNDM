@@ -1,13 +1,11 @@
 <div class="page-header">
   <div>
-    <div class="type-eyebrow type-eyebrow--fuchsia">A-06 · UC53 · BR-18</div>
-    <h1 class="type-heading h1-s1">Nhật ký hoạt động (Audit Logs).</h1>
+    <h1 class="type-heading h1-s1">Nhật ký hoạt động</h1>
   </div>
 </div>
 
 <div class="alert alert--sky">
-  <strong>BR-18 (Bất biến):</strong>
-  Nhật ký hoạt động chỉ được phép tra cứu (Read-only), không cho phép chỉnh sửa hoặc xóa bởi bất kỳ vai trò nào.
+  Nhật ký hoạt động chỉ được phép tra cứu, không cho phép chỉnh sửa hoặc xóa bởi bất kỳ vai trò nào.
 </div>
 
 @if (loadError()) {
@@ -94,7 +92,7 @@
               <td class="type-mono">{{ log.targetType }} #{{ log.targetId }}</td>
               <td class="type-mono">{{ log.ipAddress || '—' }}</td>
               <td class="th-s1">
-                <button type="button" class="btn btn-secondary btn-xs" (click)="selectedLog.set(log)">Xem JSON</button>
+                <button type="button" class="btn btn-secondary btn-xs" (click)="openDetail(log)">Xem chi tiết</button>
               </td>
             </tr>
           } @empty {
@@ -111,27 +109,94 @@
 </div>
 
 @if (selectedLog(); as log) {
-  <div class="modal-backdrop" (click)="selectedLog.set(null)">
-    <div class="modal-panel" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3 class="modal-title">Chi tiết thay đổi (details_json)</h3>
-        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="selectedLog.set(null)">
-          <ef-icon name="close" [size]="16" />
-        </button>
-      </div>
-      <div class="modal-body">
-        <div class="type-body-sm">
-          <strong>{{ log.action }}</strong>
-          ·
-          <span class="type-mono">{{ log.targetType }} #{{ log.targetId }}</span>
-          ·
-          {{ formatDateTime(log.createdAt) }}
+  @if (parsedDetails(); as details) {
+    <div class="modal-backdrop" (click)="closeDetail()">
+      <div class="modal-panel modal-panel--lg" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3 class="modal-title">Chi tiết thay đổi</h3>
+          <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeDetail()">
+            <ef-icon name="close" [size]="16" />
+          </button>
         </div>
-        <pre class="type-mono pre-s1">{{ formatDetails(log.detailsJson) }}</pre>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" (click)="selectedLog.set(null)">Đóng</button>
+        <div class="modal-body flex-col gap-sm">
+          <div class="audit-meta-grid">
+            <div class="audit-meta-item">
+              <div class="audit-meta-label">Hành động</div>
+              <div><span class="badge badge-ink">{{ log.action }}</span></div>
+            </div>
+            <div class="audit-meta-item">
+              <div class="audit-meta-label">Đối tượng</div>
+              <div class="type-mono">{{ log.targetType }} #{{ log.targetId }}</div>
+            </div>
+            <div class="audit-meta-item">
+              <div class="audit-meta-label">Người thực hiện</div>
+              <div><strong>{{ log.actorName }}</strong></div>
+            </div>
+            <div class="audit-meta-item">
+              <div class="audit-meta-label">Thời gian</div>
+              <div class="type-mono">{{ formatDateTime(log.createdAt) }}</div>
+            </div>
+            <div class="audit-meta-item">
+              <div class="audit-meta-label">Địa chỉ IP</div>
+              <div class="type-mono">{{ log.ipAddress || '—' }}</div>
+            </div>
+          </div>
+
+          @if (details.reason) {
+            <div class="alert alert--amber">
+              <span><strong>Lý do:</strong> {{ details.reason }}</span>
+            </div>
+          }
+
+          <div class="flex justify-between items-center flex-wrap gap-xs">
+            <div class="tab-bar" role="tablist">
+              <button type="button" class="tab-btn" [class.is-active]="detailTab() === 'diff'" (click)="detailTab.set('diff')">Bảng thay đổi</button>
+              <button type="button" class="tab-btn" [class.is-active]="detailTab() === 'raw'" (click)="detailTab.set('raw')">Dữ liệu JSON</button>
+            </div>
+            @if (detailTab() === 'raw') {
+              <button type="button" class="btn btn-secondary btn-xs" (click)="copyRawJson()">Sao chép JSON</button>
+            }
+          </div>
+
+          @if (detailTab() === 'diff') {
+            @if (details.rows.length === 0) {
+              <div class="type-body-sm">Không có chi tiết trường thay đổi được ghi nhận.</div>
+            } @else {
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Trường dữ liệu</th>
+                      <th>Trước thay đổi</th>
+                      <th>Sau thay đổi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of details.rows; track row.key) {
+                      <tr [class.audit-row-changed]="row.changed">
+                        <td><strong>{{ row.label }}</strong></td>
+                        <td class="audit-cell-wrap">{{ row.before }}</td>
+                        <td class="audit-cell-wrap">
+                          @if (row.changed) {
+                            <span class="badge badge-sky">{{ row.after }}</span>
+                          } @else {
+                            {{ row.after }}
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          } @else {
+            <pre class="type-mono pre-s1">{{ details.rawPretty }}</pre>
+          }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeDetail()">Đóng</button>
+        </div>
       </div>
     </div>
-  </div>
+  }
 }

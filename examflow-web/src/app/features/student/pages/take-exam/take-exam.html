@@ -4,7 +4,7 @@
   @if (started(); as current) {
   <div class="page-header">
     <div>
-      <div class="type-eyebrow type-eyebrow--sky">S-06 · UC38 · BR-08 · BR-12</div>
+      <div class="type-eyebrow type-eyebrow--sky">PHÒNG THI TRỰC TUYẾN</div>
       <h1 class="type-heading h1-s1">{{ exam()?.title }}</h1>
     </div>
     <div class="flex gap-xs items-center flex-wrap">
@@ -129,7 +129,7 @@
     <div class="modal-backdrop" (click)="reportModalOpen.set(false)">
       <div class="modal-panel" (click)="$event.stopPropagation()">
         <div class="modal-header">
-          <h3 class="modal-title">Báo lỗi Câu {{ reportQuestion()?.order }} (BR-16)</h3>
+          <h3 class="modal-title">Báo lỗi Câu {{ reportQuestion()?.order }}</h3>
           <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="reportModalOpen.set(false)">
             <ef-icon name="close" [size]="16" />
           </button>
@@ -138,8 +138,8 @@
           <div class="form-field">
             <label class="field-label">Nhóm lỗi</label>
             <select class="select-input" [(ngModel)]="reportCategory">
-              @for (cat of reportCategories; track cat) {
-                <option [value]="cat">{{ cat }}</option>
+              @for (cat of reportCategories; track cat.value) {
+                <option [value]="cat.value">{{ cat.label }}</option>
               }
             </select>
           </div>

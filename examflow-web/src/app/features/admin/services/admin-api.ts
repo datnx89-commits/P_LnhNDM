@@ -5,6 +5,8 @@ import { environment } from '@env/environment';
 import {
   AdminAuditLog,
   AdminAuditLogMeta,
+  AdminConvertCategoryRequest,
+  AdminConvertedCategory,
   AdminCreateGradeLevelRequest,
   AdminCreateSubjectRequest,
   AdminCreateUserRequest,
@@ -56,6 +58,10 @@ export class AdminApiService {
     return this.http.patch<AdminUser>(`${this.baseUrl}/users/${id}/status`, payload);
   }
 
+  deleteUser(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/users/${id}`);
+  }
+
   getSubjects(query?: { q?: string; isHidden?: boolean }): Observable<AdminSubject[]> {
     const params = this.buildParams(query ?? {});
     return this.http.get<AdminSubject[]>(`${this.baseUrl}/subjects`, { params });
@@ -80,6 +86,10 @@ export class AdminApiService {
 
   updateGradeLevel(id: number, payload: AdminUpdateGradeLevelRequest): Observable<AdminGradeLevel> {
     return this.http.patch<AdminGradeLevel>(`${this.baseUrl}/grade-levels/${id}`, payload);
+  }
+
+  convertCategory(payload: AdminConvertCategoryRequest): Observable<AdminConvertedCategory> {
+    return this.http.post<AdminConvertedCategory>(`${this.baseUrl}/categories/convert`, payload);
   }
 
   getModerationExams(query: {

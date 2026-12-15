@@ -47,6 +47,9 @@
       <div class="flex justify-between items-center div-s4">
         <span class="type-mono span-s1">{{ col.examCount }} đề trong bộ</span>
         <div class="flex gap-xxs">
+          <button type="button" class="btn btn-ghost btn-xs" (click)="toggleVisibility(col)">
+            {{ col.visibility === 'PUBLIC' ? 'Riêng tư' : 'Công khai' }}
+          </button>
           <a [routerLink]="['/lecturer/collections', col.id]" class="btn btn-secondary btn-xs">Quản lý</a>
           <button type="button" class="btn btn-danger btn-xs" (click)="deleteCollection(col)">Xóa</button>
         </div>
@@ -92,6 +95,13 @@
               }
             </select>
           </div>
+        </div>
+        <div class="form-field">
+          <label class="field-label">Trạng thái hiển thị</label>
+          <select class="select-input" [ngModel]="newVisibility()" (ngModelChange)="newVisibility.set($event)">
+            <option value="PRIVATE">Riêng tư</option>
+            <option value="PUBLIC">Công khai</option>
+          </select>
         </div>
       </div>
       <div class="modal-footer">

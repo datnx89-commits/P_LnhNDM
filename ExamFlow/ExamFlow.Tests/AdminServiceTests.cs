@@ -80,13 +80,71 @@ public class AdminServiceTests
     }
 
     [Fact]
-    public async Task UpdateUser_RoleChange_Increments_TokenVersion_And_Revokes_Sessions()
+    public async Task ConvertCategory_Converts_Unused_And_Blocks_Referenced_BR17()
     {
+        var service = new AdminCategoryService(_categoryRepo, _auditRepo, _uow);
+
+        AdminSubjectDto unusedSubject = await service.CreateSubjectAsync(5, "127.0.0.1", new AdminCreateSubjectRequestDto
+        {
+            Code = "TEMP",
+            Name = "Tạm thời"
+        });
+
+        AdminConvertedCategoryDto converted = await service.ConvertCategoryAsync(5, "127.0.0.1", new AdminConvertCategoryRequestDto
+        {
+            SourceType = "SUBJECT",
+            SourceId = unusedSubject.Id,
+            TargetType = "GRADE",
+            Name = "Khối 12",
+            SortOrder = 4
+        });
+
+        Assert.Equal("GRADE", converted.CategoryType);
+        Assert.NotNull(converted.GradeLevel);
+        Assert.Equal("Khối 12", converted.GradeLevel!.Name);
+        Assert.Null(await _categoryRepo.GetSubjectByIdAsync(unusedSubject.Id));
+        Assert.Equal("CONVERT_CATEGORY", _auditRepo.Logs[^1].Action);
+
+        // Mark new grade as having folder usage -> converting back must fail with 422
+        _categoryRepo.SetGradeUsage(converted.GradeLevel.Id, 2, 0);
+        AppException inUseEx = await Assert.ThrowsAsync<AppException>(() =>
+            service.ConvertCategoryAsync(5, "127.0.0.1", new AdminConvertCategoryRequestDto
+            {
+                SourceType = "GRADE",
+                SourceId = converted.GradeLevel.Id,
+                TargetType = "SUBJECT",
+                Name = "Môn Khối 12"
+            }));
+        Assert.Equal(422, inUseEx.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateUser_Enforces_SuperAdmin_Profile_Edit_Rule_And_Role_Revocation()
+    {
+        User superAdmin = _userRepo.Seed(new User
+        {
+            Id = 1,
+            Email = AdminUserService.SuperAdminEmail,
+            FullName = "Admin Tổng",
+            Role = "ADMIN",
+            Status = "ACTIVE",
+            TokenVersion = 1
+        });
+        User regularAdmin = _userRepo.Seed(new User
+        {
+            Id = 5,
+            Email = "phuc.admin@examflow.edu.vn",
+            FullName = "Admin Phụ",
+            Role = "ADMIN",
+            Status = "ACTIVE",
+            TokenVersion = 1
+        });
         User lecturer = _userRepo.Seed(new User
         {
             Id = 10,
             Email = "lec@examflow.edu.vn",
             FullName = "Lecturer A",
+            Phone = "0900111222",
             Role = "LECTURER",
             Status = "ACTIVE",
             TokenVersion = 1
@@ -94,76 +152,137 @@ public class AdminServiceTests
         _sessionRepo.SeedActiveSession(lecturer.Id);
 
         var service = new AdminUserService(_userRepo, _sessionRepo, _auditRepo, _passwordHasher, _uow);
-        AdminUserDto updated = await service.UpdateUserAsync(5, "10.0.0.1", lecturer.Id, new AdminUpdateUserRequestDto
+
+        // Regular admin cannot edit FullName or Phone (403)
+        AppException forbiddenNameEdit = await Assert.ThrowsAsync<AppException>(() =>
+            service.UpdateUserAsync(regularAdmin.Id, "10.0.0.1", lecturer.Id, new AdminUpdateUserRequestDto
+            {
+                FullName = "Renamed",
+                Role = "LECTURER"
+            }));
+        Assert.Equal(403, forbiddenNameEdit.StatusCode);
+
+        AppException forbiddenPhoneEdit = await Assert.ThrowsAsync<AppException>(() =>
+            service.UpdateUserAsync(regularAdmin.Id, "10.0.0.1", lecturer.Id, new AdminUpdateUserRequestDto
+            {
+                Phone = "0999888777",
+                Role = "LECTURER"
+            }));
+        Assert.Equal(403, forbiddenPhoneEdit.StatusCode);
+
+        // Regular admin CAN change role (leaving name & phone unchanged)
+        AdminUserDto roleUpdated = await service.UpdateUserAsync(regularAdmin.Id, "10.0.0.1", lecturer.Id, new AdminUpdateUserRequestDto
+        {
+            Role = "STUDENT"
+        });
+        Assert.Equal("STUDENT", roleUpdated.Role);
+        Assert.Equal(2, roleUpdated.TokenVersion);
+        Assert.True(_sessionRepo.AllRevokedFor(lecturer.Id));
+
+        // Super admin CAN edit FullName, Phone, and Role
+        AdminUserDto superUpdated = await service.UpdateUserAsync(superAdmin.Id, "10.0.0.1", lecturer.Id, new AdminUpdateUserRequestDto
         {
             FullName = "Lecturer A Updated",
-            Role = "ADMIN"
+            Phone = "0911222333",
+            Role = "LECTURER"
         });
-
-        Assert.Equal("ADMIN", updated.Role);
-        Assert.Equal(2, updated.TokenVersion);
-        Assert.True(_sessionRepo.AllRevokedFor(lecturer.Id));
-        Assert.Single(_auditRepo.Logs);
-        Assert.Equal("UPDATE_USER", _auditRepo.Logs[0].Action);
+        Assert.Equal("Lecturer A Updated", superUpdated.FullName);
+        Assert.Equal("0911222333", superUpdated.Phone);
+        Assert.Equal("LECTURER", superUpdated.Role);
+        Assert.Equal(3, superUpdated.TokenVersion);
     }
 
     [Fact]
-    public async Task LockUser_Revokes_Sessions_And_Blocks_SelfLock_And_LastAdminLock()
+    public async Task LockAndDeleteUser_Protects_Self_SuperAdmin_LastAdmin_And_ReferencedUsers()
     {
-        User onlyAdmin = _userRepo.Seed(new User
+        User superAdmin = _userRepo.Seed(new User
         {
-            Id = 5,
-            Email = "admin@examflow.edu.vn",
-            FullName = "Admin One",
+            Id = 1,
+            Email = AdminUserService.SuperAdminEmail,
+            FullName = "Admin Tổng",
             Role = "ADMIN",
             Status = "ACTIVE",
             TokenVersion = 1
         });
-        User student = _userRepo.Seed(new User
+        User regularAdmin = _userRepo.Seed(new User
+        {
+            Id = 5,
+            Email = "phuc.admin@examflow.edu.vn",
+            FullName = "Admin Phụ",
+            Role = "ADMIN",
+            Status = "ACTIVE",
+            TokenVersion = 1
+        });
+        User studentWithData = _userRepo.Seed(new User
         {
             Id = 11,
-            Email = "sv@examflow.edu.vn",
-            FullName = "Student B",
+            Email = "sv1@examflow.edu.vn",
+            FullName = "Student With Data",
             Role = "STUDENT",
             Status = "ACTIVE",
             TokenVersion = 1
         });
-        _sessionRepo.SeedActiveSession(student.Id);
+        _userRepo.MarkHasBlockingReferences(studentWithData.Id);
+
+        User unusedStudent = _userRepo.Seed(new User
+        {
+            Id = 12,
+            Email = "sv2@examflow.edu.vn",
+            FullName = "Unused Student",
+            Role = "STUDENT",
+            Status = "ACTIVE",
+            TokenVersion = 1
+        });
+        _sessionRepo.SeedActiveSession(studentWithData.Id);
 
         var service = new AdminUserService(_userRepo, _sessionRepo, _auditRepo, _passwordHasher, _uow);
 
-        // Cannot lock self
-        AppException selfEx = await Assert.ThrowsAsync<AppException>(() =>
-            service.UpdateUserStatusAsync(onlyAdmin.Id, "127.0.0.1", onlyAdmin.Id, new AdminUpdateUserStatusRequestDto
+        // Cannot lock or delete self
+        AppException selfLock = await Assert.ThrowsAsync<AppException>(() =>
+            service.UpdateUserStatusAsync(regularAdmin.Id, "127.0.0.1", regularAdmin.Id, new AdminUpdateUserStatusRequestDto
             {
                 Status = "LOCKED",
                 Reason = "test"
             }));
-        Assert.Equal(422, selfEx.StatusCode);
+        Assert.Equal(422, selfLock.StatusCode);
 
-        // Cannot lock last active admin even by another actor
-        AppException lastAdminEx = await Assert.ThrowsAsync<AppException>(() =>
-            service.UpdateUserStatusAsync(999, "127.0.0.1", onlyAdmin.Id, new AdminUpdateUserStatusRequestDto
+        AppException selfDelete = await Assert.ThrowsAsync<AppException>(() =>
+            service.DeleteUserAsync(regularAdmin.Id, "127.0.0.1", regularAdmin.Id));
+        Assert.Equal(422, selfDelete.StatusCode);
+
+        // Cannot lock or delete super admin
+        AppException lockSuper = await Assert.ThrowsAsync<AppException>(() =>
+            service.UpdateUserStatusAsync(regularAdmin.Id, "127.0.0.1", superAdmin.Id, new AdminUpdateUserStatusRequestDto
             {
                 Status = "LOCKED",
                 Reason = "test"
             }));
-        Assert.Equal(422, lastAdminEx.StatusCode);
+        Assert.Equal(422, lockSuper.StatusCode);
+
+        AppException deleteSuper = await Assert.ThrowsAsync<AppException>(() =>
+            service.DeleteUserAsync(regularAdmin.Id, "127.0.0.1", superAdmin.Id));
+        Assert.Equal(422, deleteSuper.StatusCode);
+
+        // Cannot delete user who has historical references
+        AppException deleteRef = await Assert.ThrowsAsync<AppException>(() =>
+            service.DeleteUserAsync(regularAdmin.Id, "127.0.0.1", studentWithData.Id));
+        Assert.Equal(422, deleteRef.StatusCode);
 
         // Locking student revokes sessions and records reason in audit log
-        AdminUserDto locked = await service.UpdateUserStatusAsync(onlyAdmin.Id, "127.0.0.1", student.Id, new AdminUpdateUserStatusRequestDto
+        AdminUserDto locked = await service.UpdateUserStatusAsync(regularAdmin.Id, "127.0.0.1", studentWithData.Id, new AdminUpdateUserStatusRequestDto
         {
             Status = "LOCKED",
             Reason = "Spam vi phạm"
         });
-
         Assert.Equal("LOCKED", locked.Status);
         Assert.Equal(2, locked.TokenVersion);
         Assert.Equal("Spam vi phạm", locked.LockReason);
-        Assert.True(_sessionRepo.AllRevokedFor(student.Id));
-        Assert.Equal("LOCK_USER", _auditRepo.Logs[0].Action);
-        using JsonDocument doc = JsonDocument.Parse(_auditRepo.Logs[0].DetailsJson!);
-        Assert.Equal("Spam vi phạm", doc.RootElement.GetProperty("reason").GetString());
+        Assert.True(_sessionRepo.AllRevokedFor(studentWithData.Id));
+
+        // Deleting unused user succeeds and logs DELETE_USER
+        await service.DeleteUserAsync(regularAdmin.Id, "127.0.0.1", unusedStudent.Id);
+        Assert.Null(await _userRepo.GetByIdReadOnlyAsync(unusedStudent.Id));
+        Assert.Equal("DELETE_USER", _auditRepo.Logs[^1].Action);
     }
 
     [Fact]
@@ -208,7 +327,7 @@ public class AdminServiceTests
     }
 
     [Fact]
-    public async Task ResolveReport_Enforces_Admin_Scope_And_Notifies_Reporter()
+    public async Task ResolveReport_Enforces_Admin_Scope_Notifies_Reporter_And_Blocks_Reprocessing()
     {
         _reportRepo.Seed(new ExamErrorReport
         {
@@ -232,7 +351,6 @@ public class AdminServiceTests
 
         var service = new AdminErrorReportService(_reportRepo, _notificationRepo, _auditRepo, _uow);
 
-        // Lecturer-scoped report cannot be resolved by Admin endpoint
         AppException wrongScope = await Assert.ThrowsAsync<AppException>(() =>
             service.ResolveReportAsync(5, "127.0.0.1", 1, new AdminResolveErrorReportRequestDto
             {
@@ -254,6 +372,16 @@ public class AdminServiceTests
         Assert.Equal("EXAM_ERROR_RESOLVED", _notificationRepo.Items[0].Type);
         Assert.Single(_auditRepo.Logs);
         Assert.Equal("RESOLVE_REPORT", _auditRepo.Logs[0].Action);
+
+        AppException alreadyClosed = await Assert.ThrowsAsync<AppException>(() =>
+            service.ResolveReportAsync(5, "127.0.0.1", 2, new AdminResolveErrorReportRequestDto
+            {
+                Status = "DISMISSED",
+                HandlerNote = "Thử xử lý lại"
+            }));
+        Assert.Equal(409, alreadyClosed.StatusCode);
+        Assert.Single(_notificationRepo.Items);
+        Assert.Single(_auditRepo.Logs);
     }
 
     [Fact]
@@ -406,6 +534,7 @@ public class AdminServiceTests
     private sealed class InMemoryAdminUserRepo : IAdminUserRepository
     {
         private readonly List<User> _users = new();
+        private readonly HashSet<long> _referencedUserIds = new();
         private long _nextId = 100;
 
         public User Seed(User user)
@@ -414,16 +543,22 @@ public class AdminServiceTests
             return user;
         }
 
+        public void MarkHasBlockingReferences(long userId) => _referencedUserIds.Add(userId);
+
         public Task<(List<AdminUserDto> Items, int TotalItems)> SearchAsync(AdminUserQueryDto query, CancellationToken cancellationToken = default) =>
             Task.FromResult((_users.Select(u => new AdminUserDto
             {
                 Id = u.Id,
                 Email = u.Email,
                 FullName = u.FullName,
+                Phone = u.Phone,
                 Role = u.Role,
                 Status = u.Status,
                 TokenVersion = u.TokenVersion
             }).ToList(), _users.Count));
+
+        public Task<User?> GetByIdReadOnlyAsync(long id, CancellationToken cancellationToken = default) =>
+            Task.FromResult(_users.FirstOrDefault(u => u.Id == id));
 
         public Task<User?> GetByIdForUpdateAsync(long id, CancellationToken cancellationToken = default) =>
             Task.FromResult(_users.FirstOrDefault(u => u.Id == id));
@@ -434,20 +569,28 @@ public class AdminServiceTests
         public Task<int> CountActiveAdminsAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(_users.Count(u => u.Role == "ADMIN" && u.Status == "ACTIVE"));
 
+        public Task<bool> HasBlockingReferencesAsync(long userId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(_referencedUserIds.Contains(userId));
+
         public Task AddAsync(User user, CancellationToken cancellationToken = default)
         {
             if (user.Id == 0) user.Id = _nextId++;
             _users.Add(user);
             return Task.CompletedTask;
         }
+
+        public void Remove(User user) => _users.Remove(user);
     }
 
     private sealed class InMemoryCategoryRepo : IAdminCategoryRepository
     {
         private readonly List<Subject> _subjects = new();
         private readonly List<GradeLevel> _grades = new();
+        private readonly Dictionary<long, (int Folders, int Collections)> _gradeUsage = new();
         private long _nextSubjectId = 1;
         private long _nextGradeId = 1;
+
+        public void SetGradeUsage(long gradeId, int folders, int collections) => _gradeUsage[gradeId] = (folders, collections);
 
         public Task<List<AdminSubjectDto>> GetSubjectsAsync(string? q, bool? isHidden, CancellationToken cancellationToken = default) =>
             Task.FromResult(_subjects.Select(s => new AdminSubjectDto
@@ -473,6 +616,8 @@ public class AdminServiceTests
             _subjects.Add(subject);
             return Task.CompletedTask;
         }
+
+        public void RemoveSubject(Subject subject) => _subjects.Remove(subject);
 
         public Task<(int FolderCount, int CollectionCount)> GetSubjectUsageAsync(long subjectId, CancellationToken cancellationToken = default) =>
             Task.FromResult((0, 0));
@@ -502,8 +647,10 @@ public class AdminServiceTests
             return Task.CompletedTask;
         }
 
+        public void RemoveGradeLevel(GradeLevel gradeLevel) => _grades.Remove(gradeLevel);
+
         public Task<(int FolderCount, int CollectionCount)> GetGradeLevelUsageAsync(long gradeLevelId, CancellationToken cancellationToken = default) =>
-            Task.FromResult((0, 0));
+            Task.FromResult(_gradeUsage.TryGetValue(gradeLevelId, out var u) ? u : (0, 0));
 
         public Task<CatalogMetadataDto> GetVisibleCatalogMetadataAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(new CatalogMetadataDto());

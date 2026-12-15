@@ -20,10 +20,75 @@
   color: var(--color-ink);
 }
 
-.label-s1 {
-  padding: 10px;
+.modal-panel--wide {
+  max-width: 640px;
+  width: 100%;
+}
+
+.exam-pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.exam-pick-row {
+  padding: 10px 12px;
   display: flex;
   gap: 10px;
   align-items: center;
+}
+
+.exam-pick-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.exam-title-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink, #0f172a);
   cursor: pointer;
+}
+
+.exam-title-btn:hover {
+  text-decoration: underline;
+  color: #0284c7;
+}
+
+.preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.preview-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border, #e2e8f0);
+}
+
+.preview-q {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.preview-q__stem {
+  font-size: 13.5px;
+}
+
+.preview-opt--correct {
+  color: #059669;
+  font-weight: 600;
 }

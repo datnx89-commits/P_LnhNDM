@@ -67,6 +67,11 @@ public class AdminErrorReportService : IAdminErrorReportService
         ExamErrorReport report = await _reportRepository.GetAdminReportByIdAsync(reportId, cancellationToken)
             ?? throw new AppException(404, "Không tìm thấy báo cáo vi phạm hoặc lỗi hệ thống thuộc phạm vi Admin.");
 
+        if (report.Status != "PENDING")
+        {
+            throw new AppException(409, "Báo cáo này đã được xử lý trước đó và không thể xử lý lại.");
+        }
+
         var before = new { report.Status, report.HandlerNote };
         DateTime nowUtc = DateTime.UtcNow;
 

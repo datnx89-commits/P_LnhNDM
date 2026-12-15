@@ -27,7 +27,7 @@ export class StudentAttemptResultPage implements OnInit {
   protected readonly reportQuestionId = signal<number | null>(null);
   protected readonly reportTarget = signal('Toàn đề');
   protected readonly reportCategories = REPORT_CATEGORIES;
-  protected reportCategory: string = REPORT_CATEGORIES[0];
+  protected reportCategory: string = REPORT_CATEGORIES[0].value;
   protected reportDescription = '';
 
   protected readonly answers = computed(() => {

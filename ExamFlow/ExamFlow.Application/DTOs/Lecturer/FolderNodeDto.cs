@@ -21,4 +21,8 @@ public class FolderNodeDto
     public int SortOrder { get; set; }
 
     public int ExamCount { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime UpdatedAt { get; set; }
 }

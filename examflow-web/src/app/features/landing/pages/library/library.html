@@ -1,79 +1,102 @@
-<div class="div-s1">
-  <div class="page-header">
-    <div>
-      <div class="type-eyebrow type-eyebrow--emerald">THƯ VIỆN ĐỀ CÔNG KHAI</div>
-      <h1 class="type-heading h1-s1">Khám phá đề thi &amp; bộ đề ôn tập.</h1>
-    </div>
-    <div class="tab-bar">
-      <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'exams'" (click)="activeTab.set('exams')">Đề ôn tập lẻ ({{ filteredExams().length }})</button>
-      <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'collections'" (click)="activeTab.set('collections')">Bộ đề ôn tập ({{ collections.length }})</button>
-    </div>
-  </div>
+<div class="lib-shell">
+  <section class="lib-hero">
+    <div class="type-eyebrow type-eyebrow--sky">THƯ VIỆN ĐỀ CÔNG KHAI</div>
+    <h1 class="type-heading lib-hero__title">Khám phá đề thi &amp; bộ đề ôn tập.</h1>
+    <p class="type-body-sm lib-hero__sub">Chọn môn học bạn muốn ôn, rồi bắt đầu với một đề.</p>
+  </section>
 
-  <div class="card div-s2">
-    <form class="form-s1" (ngSubmit)="applySearch()">
-      <input type="text" name="q" class="text-input" placeholder="Tìm tên đề hoặc môn học..." [ngModel]="query()" (ngModelChange)="query.set($event)" />
-      <select name="subjectId" class="select-input" [ngModel]="selectedSubjectId()" (ngModelChange)="selectedSubjectId.set($event)">
+  <form class="lib-filter-bar" (ngSubmit)="applySearch()">
+    <input
+      type="text"
+      name="q"
+      class="text-input lib-search-input"
+      placeholder="Tìm tên đề hoặc môn học..."
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+    />
+    <div class="lib-filter-right">
+      <select name="subjectId" class="select-input lib-select" [ngModel]="selectedSubjectId()" (ngModelChange)="selectedSubjectId.set($event); applySearch()">
         <option value="">Tất cả Môn học</option>
-        @for (s of subjects; track s.id) {
+        @for (s of subjects(); track s.id) {
           <option [value]="s.id">{{ s.name }}</option>
         }
       </select>
-      <select name="gradeLevelId" class="select-input" [ngModel]="selectedGradeId()" (ngModelChange)="selectedGradeId.set($event)">
+      <select name="gradeLevelId" class="select-input lib-select" [ngModel]="selectedGradeId()" (ngModelChange)="selectedGradeId.set($event); applySearch()">
         <option value="">Tất cả Lớp / Khối</option>
-        @for (g of grades; track g.id) {
+        @for (g of grades(); track g.id) {
           <option [value]="g.id">{{ g.name }}</option>
         }
       </select>
-      <button type="submit" class="btn btn-primary btn-sm">Tìm kiếm đề</button>
-    </form>
+      <button type="submit" class="btn btn-primary btn-sm lib-search-btn">Tìm kiếm đề</button>
+    </div>
+  </form>
+
+  <div class="lib-tabs-row">
+    <div class="tab-bar">
+      <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'exams'" (click)="activeTab.set('exams')">
+        Đề ôn tập lẻ ({{ exams().length }})
+      </button>
+      <button type="button" class="tab-btn" [class.is-active]="activeTab() === 'collections'" (click)="activeTab.set('collections')">
+        Bộ đề ôn tập ({{ collections().length }})
+      </button>
+    </div>
   </div>
 
   @if (activeTab() === 'exams') {
-    @if (filteredExams().length === 0) {
-      <div class="card type-body-sm div-s3">Không tìm thấy đề thi phù hợp với bộ lọc hiện tại.</div>
+    @if (loading()) {
+      <div class="card type-body-sm lib-empty">Đang tải danh sách đề thi công khai...</div>
+    } @else if (exams().length === 0) {
+      <div class="card type-body-sm lib-empty">Không tìm thấy đề thi phù hợp với bộ lọc hiện tại.</div>
     } @else {
-      <div class="div-s4">
-        @for (exam of filteredExams(); track exam.id) {
-          <div class="card div-s5">
+      <div class="lib-grid">
+        @for (exam of exams(); track exam.id) {
+          <div class="card lib-card">
             <div>
               <div class="flex gap-xxs flex-wrap">
                 <span class="badge badge-sky">{{ exam.subjectName }}</span>
-                <span class="badge badge-emerald">{{ exam.paperSize }}</span>
+                <span class="badge badge-emerald">{{ exam.defaultPaperSize }}</span>
               </div>
-              <h3 class="h3-s1">
+              <h3 class="lib-card__title">
                 <a [routerLink]="['/library/exams', exam.id]">{{ exam.title }}</a>
               </h3>
-              <div class="type-body-sm div-s6">{{ exam.gradeLevelName }} · {{ exam.durationMinutes }} phút</div>
+              <div class="type-body-sm lib-card__meta">{{ exam.gradeLevelName || 'Chung' }} · {{ exam.lecturerName }}</div>
             </div>
-            <div class="flex justify-between items-center div-s7">
-              <span class="type-mono span-s1">{{ exam.questionCount }} câu · {{ exam.attemptCount }} lượt làm</span>
-              <a [routerLink]="['/library/exams', exam.id]" class="btn btn-secondary btn-xs">Xem đề →</a>
+            <div class="flex justify-between items-center lib-card__foot">
+              <span class="type-mono lib-card__count">{{ exam.questionCount }} câu · {{ exam.hasAnswerKey ? 'Có đáp án' : 'Chỉ đề' }}</span>
+              <a [routerLink]="['/library/exams', exam.id]" class="lib-card__link">Xem đề →</a>
             </div>
           </div>
         }
       </div>
     }
   } @else {
-    <div class="div-s8">
-      @for (col of collections; track col.id) {
-        <div class="card div-s5">
-          <div>
-            <div class="flex gap-xs">
-              <span class="badge badge-sky">{{ col.subjectName }}</span>
-              <span class="badge badge-grey">{{ col.gradeLevelName }}</span>
+    @if (collections().length === 0) {
+      <div class="card type-body-sm lib-empty">Chưa có bộ đề công khai nào phù hợp.</div>
+    } @else {
+      <div class="lib-grid">
+        @for (col of collections(); track col.id) {
+          <div class="card lib-card">
+            <div>
+              <div class="flex gap-xxs flex-wrap">
+                @if (col.subjectName) {
+                  <span class="badge badge-sky">{{ col.subjectName }}</span>
+                }
+                @if (col.gradeLevelName) {
+                  <span class="badge badge-grey">{{ col.gradeLevelName }}</span>
+                }
+              </div>
+              <h3 class="lib-card__title">
+                <a [routerLink]="['/library/collections', col.id]">{{ col.title }}</a>
+              </h3>
+              <p class="type-body-sm lib-card__meta">{{ col.description || 'Bộ đề ôn tập công khai.' }}</p>
             </div>
-            <h3 class="h3-s2">
-              <a [routerLink]="['/library/collections', col.id]">{{ col.title }}</a>
-            </h3>
-            <p class="type-body-sm p-s1">{{ col.description }}</p>
+            <div class="flex justify-between items-center lib-card__foot">
+              <span class="type-mono lib-card__count">{{ col.examCount }} đề ôn tập</span>
+              <a [routerLink]="['/library/collections', col.id]" class="lib-card__link">Mở bộ đề →</a>
+            </div>
           </div>
-          <div class="flex justify-between items-center div-s7">
-            <span class="type-mono span-s1">{{ col.examIds.length }} đề ôn tập</span>
-            <a [routerLink]="['/library/collections', col.id]" class="btn btn-primary btn-xs">Mở bộ đề →</a>
-          </div>
-        </div>
-      }
-    </div>
+        }
+      </div>
+    }
   }
 </div>
