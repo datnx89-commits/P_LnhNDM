@@ -144,7 +144,12 @@
                     </button>
                     <div class="type-body-sm">{{ exam.folderPath }} · {{ exam.questionCount }} câu · Công khai</div>
                   </div>
-                  <button type="button" class="btn btn-ghost btn-xs" (click)="openPreview(exam)">Xem đề</button>
+                  <div class="flex gap-xxs">
+                    @if (!isInCollection(exam.id)) {
+                      <button type="button" class="btn btn-secondary btn-xs" (click)="quickAddExam(exam)">+ Thêm nhanh</button>
+                    }
+                    <button type="button" class="btn btn-ghost btn-xs" (click)="openPreview(exam)">Xem đề</button>
+                  </div>
                 </div>
               }
             }

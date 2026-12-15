@@ -112,6 +112,27 @@ export class AppShellLayout implements OnInit {
     )
       .pipe(startWith(null), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.refreshPendingReports());
+
+    merge(
+      this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)),
+      fromEvent(window, 'ef:notifications-changed'),
+    )
+      .pipe(startWith(null), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refreshUnreadNotifications());
+  }
+
+  private refreshUnreadNotifications(): void {
+    if (!this.session.isLoggedIn()) {
+      this.session.setUnreadNotificationCount(0);
+      return;
+    }
+    this.http
+      .get<{ unreadCount: number }>(`${environment.apiBaseUrl}/me/notifications/unread-count`)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => this.session.setUnreadNotificationCount(res.unreadCount ?? 0),
+        error: () => undefined,
+      });
   }
 
   private refreshPendingReports(): void {

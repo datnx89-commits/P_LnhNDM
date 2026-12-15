@@ -43,6 +43,25 @@ public class LecturerCollectionsController : ControllerBase
         return Ok(await _collectionService.UpdateAsync(GetLecturerId(), id, request, cancellationToken));
     }
 
+    [HttpPost("{id:long}/exams")]
+    public async Task<ActionResult<ExamCollectionDetailDto>> AddExam(long id, [FromBody] AddCollectionExamRequestDto request, CancellationToken cancellationToken)
+    {
+        return Ok(await _collectionService.AddExamAsync(GetLecturerId(), id, request, cancellationToken));
+    }
+
+    [HttpDelete("{id:long}/exams/{examId:long}")]
+    public async Task<ActionResult<ExamCollectionDetailDto>> RemoveExam(long id, long examId, CancellationToken cancellationToken)
+    {
+        return Ok(await _collectionService.RemoveExamAsync(GetLecturerId(), id, examId, cancellationToken));
+    }
+
+    [HttpPost("{id:long}/clone")]
+    public async Task<ActionResult<ExamCollectionDetailDto>> Clone(long id, [FromBody] CloneCollectionRequestDto? request, CancellationToken cancellationToken)
+    {
+        ExamCollectionDetailDto cloned = await _collectionService.CloneAsync(GetLecturerId(), id, request, cancellationToken);
+        return StatusCode(201, cloned);
+    }
+
     [HttpPost("{id:long}/share")]
     public async Task<ActionResult<ShareSlugResponseDto>> Share(long id, CancellationToken cancellationToken)
     {

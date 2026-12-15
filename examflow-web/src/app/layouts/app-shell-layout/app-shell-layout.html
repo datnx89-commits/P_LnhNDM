@@ -256,6 +256,11 @@
       <div class="topbar-actions">
         <a routerLink="/account/notifications" class="btn btn-secondary btn-icon a-s1" aria-label="Thông báo">
           <ef-icon name="bell" [size]="16" />
+          @if (session.unreadNotificationCount() > 0) {
+            <span class="notif-badge">
+              {{ session.unreadNotificationCount() > 99 ? '99+' : session.unreadNotificationCount() }}
+            </span>
+          }
         </a>
 
         <button type="button" class="btn btn-secondary btn-sm button-s1" (click)="toggleUserMenu()">

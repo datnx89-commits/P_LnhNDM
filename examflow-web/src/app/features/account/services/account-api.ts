@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '@env/environment';
 import {
   ChangePasswordRequest,
+  NotificationItem,
   PagedNotificationsResponse,
   UpdateProfileRequest,
   UserProfile,
@@ -40,11 +41,27 @@ export class AccountApiService {
     return this.http.get<PagedNotificationsResponse>(`${this.baseUrl}/notifications`, { params });
   }
 
+  getUnreadNotificationCount(): Observable<{ unreadCount: number }> {
+    return this.http.get<{ unreadCount: number }>(`${this.baseUrl}/notifications/unread-count`);
+  }
+
+  getNotificationById(id: number): Observable<NotificationItem> {
+    return this.http.get<NotificationItem>(`${this.baseUrl}/notifications/${id}`);
+  }
+
   markNotificationRead(id: number): Observable<void> {
     return this.http.patch<void>(`${this.baseUrl}/notifications/${id}/read`, {});
   }
 
   markAllNotificationsRead(): Observable<void> {
     return this.http.patch<void>(`${this.baseUrl}/notifications/read-all`, {});
+  }
+
+  deleteNotification(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/notifications/${id}`);
+  }
+
+  deleteReadNotifications(): Observable<{ deletedCount: number }> {
+    return this.http.delete<{ deletedCount: number }>(`${this.baseUrl}/notifications/read`);
   }
 }

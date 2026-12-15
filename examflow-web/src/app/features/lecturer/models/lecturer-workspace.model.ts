@@ -16,6 +16,23 @@ export interface FolderNode {
   updatedAt: string;
 }
 
+export interface FolderDetail {
+  id: number;
+  parentId: number | null;
+  level: number;
+  name: string;
+  folderPath: string;
+  subjectName: string | null;
+  gradeLevelName: string | null;
+  sortOrder: number;
+  subfolderCount: number;
+  directExamCount: number;
+  totalExamCount: number;
+  publicExamCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface LecturerExamSummary {
   id: number;
   folderId: number;

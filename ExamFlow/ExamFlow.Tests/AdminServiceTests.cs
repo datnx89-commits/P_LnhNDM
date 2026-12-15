@@ -479,8 +479,19 @@ public class AdminServiceTests
         public Task<Notification?> GetByIdForUserAsync(long id, long userId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Items.FirstOrDefault(n => n.Id == id && n.UserId == userId));
 
+        public Task<int> GetUnreadCountAsync(long userId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Items.Count(n => n.UserId == userId && !n.IsRead));
+
         public Task MarkAllReadAsync(long userId, DateTime readAtUtc, CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
+
+        public void Remove(Notification notification) => Items.Remove(notification);
+
+        public Task<int> DeleteReadByUserAsync(long userId, CancellationToken cancellationToken = default)
+        {
+            int removed = Items.RemoveAll(n => n.UserId == userId && n.IsRead);
+            return Task.FromResult(removed);
+        }
 
         public Task AddAsync(Notification notification, CancellationToken cancellationToken = default)
         {
