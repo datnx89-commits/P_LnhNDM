@@ -14,6 +14,8 @@ import {
 } from '../../models/admin.model';
 import { AdminApiService } from '../../services/admin-api';
 
+const SUPER_ADMIN_EMAIL = 'admin@examflow.vn';
+
 @Component({
   selector: 'ef-admin-users',
   standalone: true,
@@ -44,7 +46,12 @@ export class AdminUsersPage implements OnInit {
   protected readonly createModalOpen = signal(false);
   protected readonly editingUser = signal<AdminUser | null>(null);
   protected readonly lockTarget = signal<AdminUser | null>(null);
+  protected readonly deleteTarget = signal<AdminUser | null>(null);
   protected readonly formError = signal('');
+
+  protected readonly isSuperAdmin = computed(
+    () => (this.session.user()?.email ?? '').trim().toLowerCase() === SUPER_ADMIN_EMAIL,
+  );
 
   protected createForm = {
     fullName: '',
@@ -113,6 +120,14 @@ export class AdminUsersPage implements OnInit {
     return currentId !== undefined && String(currentId) === String(user.id);
   }
 
+  protected isSuperAdminUser(user: AdminUser): boolean {
+    return user.email.trim().toLowerCase() === SUPER_ADMIN_EMAIL;
+  }
+
+  protected canModifyAccountState(user: AdminUser): boolean {
+    return !this.isSelf(user) && !this.isSuperAdminUser(user);
+  }
+
   protected roleLabel(role: AdminUserRole): string {
     if (role === 'ADMIN') return 'Quản trị viên';
     return role === 'LECTURER' ? 'Giảng viên' : 'Sinh viên';
@@ -157,11 +172,17 @@ export class AdminUsersPage implements OnInit {
     this.lockTarget.set(user);
   }
 
+  protected openDeleteModal(user: AdminUser): void {
+    this.formError.set('');
+    this.deleteTarget.set(user);
+  }
+
   protected closeModals(): void {
     if (this.submitting()) return;
     this.createModalOpen.set(false);
     this.editingUser.set(null);
     this.lockTarget.set(null);
+    this.deleteTarget.set(null);
     this.formError.set('');
   }
 
@@ -189,7 +210,7 @@ export class AdminUsersPage implements OnInit {
         next: (created) => {
           this.submitting.set(false);
           this.createModalOpen.set(false);
-          this.toast.show(`Đã tạo tài khoản ${created.fullName} & ghi Audit Log.`, 'success');
+          this.toast.show(`Đã tạo tài khoản ${created.fullName}.`, 'success');
           this.loadUsers(1);
         },
         error: (err) => {
@@ -201,8 +222,19 @@ export class AdminUsersPage implements OnInit {
 
   protected submitEditUser(): void {
     const target = this.editingUser();
-    const fullName = this.editForm.fullName.trim();
-    if (!target || !fullName) {
+    if (!target) return;
+
+    const payload = this.isSuperAdmin()
+      ? {
+          fullName: this.editForm.fullName.trim(),
+          phone: this.editForm.phone.trim(),
+          role: this.editForm.role,
+        }
+      : {
+          role: this.editForm.role,
+        };
+
+    if (this.isSuperAdmin() && !payload.fullName) {
       this.formError.set('Họ và tên không được để trống.');
       return;
     }
@@ -210,11 +242,7 @@ export class AdminUsersPage implements OnInit {
     this.submitting.set(true);
     this.formError.set('');
     this.adminApi
-      .updateUser(target.id, {
-        fullName,
-        phone: this.editForm.phone.trim(),
-        role: this.editForm.role,
-      })
+      .updateUser(target.id, payload)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (updated) => {
@@ -223,7 +251,7 @@ export class AdminUsersPage implements OnInit {
           this.users.update((list) =>
             list.map((u) => (u.id === updated.id ? { ...updated, lockReason: u.lockReason } : u)),
           );
-          this.toast.show('Đã cập nhật thông tin & ghi Audit Log.', 'success');
+          this.toast.show('Đã cập nhật tài khoản thành công.', 'success');
         },
         error: (err) => {
           this.submitting.set(false);
@@ -239,7 +267,7 @@ export class AdminUsersPage implements OnInit {
 
     const nextStatus = target.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE';
     if (nextStatus === 'LOCKED' && !reason) {
-      this.formError.set('Vui lòng nhập lý do khóa tài khoản để lưu Audit Log.');
+      this.formError.set('Vui lòng nhập lý do khóa tài khoản.');
       return;
     }
 
@@ -255,14 +283,37 @@ export class AdminUsersPage implements OnInit {
           this.users.update((list) => list.map((u) => (u.id === updated.id ? updated : u)));
           this.toast.show(
             nextStatus === 'LOCKED'
-              ? `Đã khóa tài khoản ${updated.fullName} & ghi Audit Log.`
-              : `Đã mở khóa tài khoản ${updated.fullName} & ghi Audit Log.`,
+              ? `Đã khóa tài khoản ${updated.fullName}.`
+              : `Đã mở khóa tài khoản ${updated.fullName}.`,
             nextStatus === 'LOCKED' ? 'warning' : 'success',
           );
         },
         error: (err) => {
           this.submitting.set(false);
           this.formError.set(extractApiError(err, 'Không thể thay đổi trạng thái tài khoản.'));
+        },
+      });
+  }
+
+  protected confirmDeleteUser(): void {
+    const target = this.deleteTarget();
+    if (!target) return;
+
+    this.submitting.set(true);
+    this.formError.set('');
+    this.adminApi
+      .deleteUser(target.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.submitting.set(false);
+          this.deleteTarget.set(null);
+          this.toast.show(`Đã xóa tài khoản ${target.fullName}.`, 'info');
+          this.loadUsers(this.page());
+        },
+        error: (err) => {
+          this.submitting.set(false);
+          this.formError.set(extractApiError(err, 'Không thể xóa tài khoản.'));
         },
       });
   }

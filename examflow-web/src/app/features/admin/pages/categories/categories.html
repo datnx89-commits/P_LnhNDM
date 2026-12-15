@@ -1,13 +1,11 @@
 <div class="page-header">
   <div>
-    <div class="type-eyebrow type-eyebrow--fuchsia">DANH MỤC CHUẨN</div>
-    <h1 class="type-heading h1-s1">Chuẩn hóa danh mục Môn &amp; Lớp.</h1>
+    <h1 class="type-heading h1-s1">Chuẩn hóa danh mục Môn &amp; Lớp</h1>
   </div>
   <button type="button" class="btn btn-primary btn-sm" (click)="openAddModal()">+ Thêm danh mục</button>
 </div>
 
 <div class="alert alert--sky">
-  <strong>Lưu ý:</strong>
   Không xóa cứng danh mục đã có thư mục hoặc bài kiểm tra gắn vào; chỉ chuyển sang trạng thái Ẩn (nhãn lịch sử vẫn giữ nguyên, danh mục ẩn sẽ không xuất hiện trong bộ lọc hoặc tạo thư mục mới).
 </div>
 
@@ -136,10 +134,15 @@
           }
           <div class="form-field">
             <label class="field-label" for="adm-cat-type">Loại danh mục</label>
-            <select id="adm-cat-type" name="categoryType" class="select-input" [(ngModel)]="form.categoryType" [disabled]="editingId() !== null">
+            <select id="adm-cat-type" name="categoryType" class="select-input" [(ngModel)]="form.categoryType">
               <option value="SUBJECT">Môn học chuẩn</option>
               <option value="GRADE">Lớp / Khối lớp chuẩn</option>
             </select>
+            @if (editingId() !== null && form.categoryType !== originalType()) {
+              <div class="alert alert--amber" style="margin-top: 6px;">
+                Lưu ý: Chỉ có thể chuyển loại khi danh mục chưa có thư mục hoặc bộ đề tham chiếu.
+              </div>
+            }
           </div>
           @if (form.categoryType === 'SUBJECT') {
             <div class="form-field">

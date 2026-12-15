@@ -10,6 +10,7 @@ namespace ExamFlow.Infrastructure.Implement.Services;
 
 public class AdminUserService : IAdminUserService
 {
+    public const string SuperAdminEmail = "admin@examflow.vn";
     private static readonly Regex EmailRegex = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.Compiled);
     private static readonly HashSet<string> ValidRoles = new(StringComparer.Ordinal) { "STUDENT", "LECTURER", "ADMIN" };
 
@@ -130,11 +131,32 @@ public class AdminUserService : IAdminUserService
         AdminUpdateUserRequestDto request,
         CancellationToken cancellationToken = default)
     {
+        User actor = await _userRepository.GetByIdReadOnlyAsync(actorId, cancellationToken)
+            ?? throw new AppException(401, "Không xác định được tài khoản Quản trị viên đang thực hiện.");
+
         User user = await _userRepository.GetByIdForUpdateAsync(targetUserId, cancellationToken)
             ?? throw new AppException(404, "Không tìm thấy người dùng.");
 
-        string nextFullName = request.FullName is not null ? request.FullName.Trim() : user.FullName;
-        if (nextFullName.Length < 2 || nextFullName.Length > 150)
+        bool actorIsSuperAdmin = IsSuperAdminEmail(actor.Email);
+        string requestedFullName = request.FullName is not null ? request.FullName.Trim() : user.FullName;
+        string? requestedPhone = request.Phone is not null
+            ? (string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim())
+            : user.Phone;
+
+        if (!actorIsSuperAdmin)
+        {
+            bool triesToEditName = request.FullName is not null
+                && !string.Equals(requestedFullName, user.FullName, StringComparison.Ordinal);
+            bool triesToEditPhone = request.Phone is not null
+                && !string.Equals(requestedPhone, user.Phone, StringComparison.Ordinal);
+
+            if (triesToEditName || triesToEditPhone)
+            {
+                throw new AppException(403, "Chỉ tài khoản Admin tổng (admin@examflow.vn) mới được phép sửa họ tên hoặc số điện thoại.");
+            }
+        }
+
+        if (requestedFullName.Length < 2 || requestedFullName.Length > 150)
         {
             throw new AppException(400, "Họ và tên cần có từ 2 đến 150 ký tự.");
         }
@@ -156,6 +178,11 @@ public class AdminUserService : IAdminUserService
                 throw new AppException(422, "Không thể tự hạ vai trò Quản trị viên của chính bạn.");
             }
 
+            if (IsSuperAdminEmail(user.Email) && !actorIsSuperAdmin)
+            {
+                throw new AppException(403, "Không thể thay đổi vai trò của tài khoản Admin tổng.");
+            }
+
             if (user.Role == "ADMIN" && user.Status == "ACTIVE" && nextRole != "ADMIN")
             {
                 int activeAdmins = await _userRepository.CountActiveAdminsAsync(cancellationToken);
@@ -169,10 +196,10 @@ public class AdminUserService : IAdminUserService
         var before = new { user.FullName, user.Phone, user.Role, user.TokenVersion };
         DateTime nowUtc = DateTime.UtcNow;
 
-        user.FullName = nextFullName;
-        if (request.Phone is not null)
+        if (actorIsSuperAdmin)
         {
-            user.Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
+            user.FullName = requestedFullName;
+            user.Phone = requestedPhone;
         }
         user.Role = nextRole;
         user.UpdatedAt = nowUtc;
@@ -236,6 +263,11 @@ public class AdminUserService : IAdminUserService
             throw new AppException(422, "Không thể tự khóa tài khoản của chính bạn.");
         }
 
+        if (IsSuperAdminEmail(user.Email) && nextStatus == "LOCKED")
+        {
+            throw new AppException(422, "Không thể khóa tài khoản Admin tổng.");
+        }
+
         if (user.Status == "PENDING_EMAIL")
         {
             throw new AppException(422, "Tài khoản chưa xác thực email, không thể thực hiện khóa hoặc mở khóa.");
@@ -288,6 +320,70 @@ public class AdminUserService : IAdminUserService
         }, cancellationToken);
 
         return MapToDto(user, nextStatus == "LOCKED" ? reason : null);
+    }
+
+    public async Task DeleteUserAsync(
+        long actorId,
+        string? ipAddress,
+        long targetUserId,
+        CancellationToken cancellationToken = default)
+    {
+        if (targetUserId == actorId)
+        {
+            throw new AppException(422, "Không thể tự xóa tài khoản của chính bạn.");
+        }
+
+        User user = await _userRepository.GetByIdForUpdateAsync(targetUserId, cancellationToken)
+            ?? throw new AppException(404, "Không tìm thấy người dùng.");
+
+        if (IsSuperAdminEmail(user.Email))
+        {
+            throw new AppException(422, "Không thể xóa tài khoản Admin tổng.");
+        }
+
+        if (user.Role == "ADMIN" && user.Status == "ACTIVE")
+        {
+            int activeAdmins = await _userRepository.CountActiveAdminsAsync(cancellationToken);
+            if (activeAdmins <= 1)
+            {
+                throw new AppException(422, "Không thể xóa Quản trị viên đang hoạt động cuối cùng.");
+            }
+        }
+
+        if (await _userRepository.HasBlockingReferencesAsync(targetUserId, cancellationToken))
+        {
+            throw new AppException(
+                422,
+                "Tài khoản đã phát sinh dữ liệu liên quan (đề thi, thư mục, lượt làm bài, báo cáo hoặc nhật ký), không thể xóa. Vui lòng sử dụng chức năng Khóa tài khoản.");
+        }
+
+        var snapshot = new { user.Email, user.FullName, user.Role, user.Status };
+        DateTime nowUtc = DateTime.UtcNow;
+
+        await _unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            _userRepository.Remove(user);
+
+            await _auditLogRepository.AddAsync(new AuditLog
+            {
+                ActorId = actorId,
+                Action = "DELETE_USER",
+                TargetType = "USER",
+                TargetId = targetUserId,
+                DetailsJson = JsonSerializer.Serialize(new
+                {
+                    before = snapshot,
+                    after = (object?)null
+                }),
+                IpAddress = ipAddress,
+                CreatedAt = nowUtc
+            }, ct);
+        }, cancellationToken);
+    }
+
+    private static bool IsSuperAdminEmail(string? email)
+    {
+        return string.Equals(email?.Trim(), SuperAdminEmail, StringComparison.OrdinalIgnoreCase);
     }
 
     private static void ValidatePasswordStrength(string? password)

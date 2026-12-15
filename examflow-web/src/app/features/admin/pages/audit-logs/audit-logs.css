@@ -31,4 +31,38 @@
   font-size: 12px;
   overflow-x: auto;
   margin: 0;
+  max-height: 320px;
+}
+
+.audit-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--rounded-md);
+  background: var(--color-canvas-soft);
+}
+
+.audit-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.audit-meta-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-muted);
+}
+
+.audit-row-changed {
+  background: var(--color-sky-tint);
+}
+
+.audit-cell-wrap {
+  word-break: break-word;
+  max-width: 240px;
 }
