@@ -134,6 +134,55 @@ public class TrashService : ITrashService
         throw new AppException(400, "Loại mục Thùng rác không hợp lệ (chỉ nhận FOLDER, EXAM hoặc COLLECTION).");
     }
 
+    public async Task<BulkActionResultDto> RestoreAllAsync(long lecturerId, CancellationToken cancellationToken = default)
+    {
+        DateTime nowUtc = DateTime.UtcNow;
+        int affected = 0;
+
+        List<Folder> deletedFolders = await _trashRepository.GetDeletedFoldersAsync(lecturerId, cancellationToken);
+        foreach (Folder folder in deletedFolders)
+        {
+            Folder? tracked = await _trashRepository.GetDeletedFolderByIdAsync(folder.Id, lecturerId, cancellationToken);
+            if (tracked is not null)
+            {
+                tracked.DeletedAt = null;
+                tracked.UpdatedAt = nowUtc;
+                affected++;
+            }
+        }
+
+        List<Exam> deletedExams = await _trashRepository.GetDeletedExamsAsync(lecturerId, cancellationToken);
+        foreach (Exam exam in deletedExams)
+        {
+            Exam? tracked = await _trashRepository.GetDeletedExamByIdAsync(exam.Id, lecturerId, cancellationToken);
+            if (tracked is not null)
+            {
+                tracked.DeletedAt = null;
+                tracked.UpdatedAt = nowUtc;
+                affected++;
+            }
+        }
+
+        List<ExamCollection> deletedCollections = await _trashRepository.GetDeletedCollectionsAsync(lecturerId, cancellationToken);
+        foreach (ExamCollection collection in deletedCollections)
+        {
+            ExamCollection? tracked = await _trashRepository.GetDeletedCollectionByIdAsync(collection.Id, lecturerId, cancellationToken);
+            if (tracked is not null)
+            {
+                tracked.DeletedAt = null;
+                tracked.UpdatedAt = nowUtc;
+                affected++;
+            }
+        }
+
+        if (affected > 0)
+        {
+            await _trashRepository.SaveChangesAsync(cancellationToken);
+        }
+
+        return new BulkActionResultDto { AffectedCount = affected };
+    }
+
     public async Task PermanentDeleteAsync(long lecturerId, string type, long id, CancellationToken cancellationToken = default)
     {
         string itemType = (type ?? string.Empty).Trim().ToUpperInvariant();
@@ -190,6 +239,60 @@ public class TrashService : ITrashService
         }
 
         throw new AppException(400, "Loại mục Thùng rác không hợp lệ (chỉ nhận FOLDER, EXAM hoặc COLLECTION).");
+    }
+
+    public async Task<BulkActionResultDto> EmptyTrashAsync(long lecturerId, CancellationToken cancellationToken = default)
+    {
+        int affected = 0;
+
+        // 1. Xóa vĩnh viễn toàn bộ bài kiểm tra trước qua sp_hard_delete_exam để không vướng FK_exams_folder.
+        List<Exam> deletedExams = await _trashRepository.GetDeletedExamsAsync(lecturerId, cancellationToken);
+        foreach (Exam exam in deletedExams)
+        {
+            await _trashRepository.HardDeleteExamAsync(exam.Id, cancellationToken);
+            affected++;
+        }
+
+        // 2. Xóa thư mục theo thứ tự con sâu nhất trước, cha cuối cùng để không vướng FK_folders_parent.
+        List<Folder> deletedFolders = await _trashRepository.GetDeletedFoldersAsync(lecturerId, cancellationToken);
+        HashSet<long> deletedFolderIds = deletedFolders.Select(f => f.Id).ToHashSet();
+        List<Folder> rootDeletedFolders = deletedFolders
+            .Where(f => !f.ParentId.HasValue || !deletedFolderIds.Contains(f.ParentId.Value))
+            .ToList();
+
+        foreach (Folder root in rootDeletedFolders)
+        {
+            List<long> subtreeIds = CollectSubtreeIds(root.Id, deletedFolders);
+            for (int i = subtreeIds.Count - 1; i >= 0; i--)
+            {
+                Folder? tracked = await _trashRepository.GetDeletedFolderByIdAsync(subtreeIds[i], lecturerId, cancellationToken);
+                if (tracked is not null)
+                {
+                    _trashRepository.RemoveFolder(tracked);
+                    await _trashRepository.SaveChangesAsync(cancellationToken);
+                    affected++;
+                }
+            }
+        }
+
+        // 3. Xóa vĩnh viễn toàn bộ Bộ đề trong Thùng rác.
+        List<ExamCollection> deletedCollections = await _trashRepository.GetDeletedCollectionsAsync(lecturerId, cancellationToken);
+        foreach (ExamCollection collection in deletedCollections)
+        {
+            ExamCollection? tracked = await _trashRepository.GetDeletedCollectionByIdAsync(collection.Id, lecturerId, cancellationToken);
+            if (tracked is not null)
+            {
+                _trashRepository.RemoveCollection(tracked);
+                affected++;
+            }
+        }
+
+        if (deletedCollections.Count > 0)
+        {
+            await _trashRepository.SaveChangesAsync(cancellationToken);
+        }
+
+        return new BulkActionResultDto { AffectedCount = affected };
     }
 
     private static string FormatFolderTrashName(string name, int childFolderCount, int childExamCount)

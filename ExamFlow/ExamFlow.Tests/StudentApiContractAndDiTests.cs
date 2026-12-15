@@ -37,6 +37,7 @@ public sealed class StudentApiContractAndDiTests
         services.AddTransient<StudentErrorReportsController>();
         services.AddTransient<StudentDashboardController>();
         services.AddTransient<StudentAttemptsController>();
+        services.AddTransient<StudentAttemptResultsController>();
 
         await using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
@@ -54,6 +55,7 @@ public sealed class StudentApiContractAndDiTests
         Assert.NotNull(sp.GetRequiredService<StudentErrorReportsController>());
         Assert.NotNull(sp.GetRequiredService<StudentDashboardController>());
         Assert.NotNull(sp.GetRequiredService<StudentAttemptsController>());
+        Assert.NotNull(sp.GetRequiredService<StudentAttemptResultsController>());
     }
 
     [Fact]
@@ -64,6 +66,7 @@ public sealed class StudentApiContractAndDiTests
             (typeof(StudentDashboardController), "api/student"),
             (typeof(StudentLibraryController), "api/student/library"),
             (typeof(StudentAttemptsController), "api/student/attempts"),
+            (typeof(StudentAttemptResultsController), "api/student/attempts"),
             (typeof(StudentBookmarksController), "api/student/bookmarks"),
             (typeof(StudentErrorReportsController), "api/student/error-reports")
         };
@@ -248,18 +251,26 @@ public sealed class StudentApiContractAndDiTests
     {
         public Task<PagedResultDto<StudentAttemptSummaryDto>> GetAttemptsAsync(long studentId, long? subjectId, string? mode, int page, int pageSize, CancellationToken cancellationToken) =>
             Task.FromResult(new PagedResultDto<StudentAttemptSummaryDto>());
+        public Task<PagedResultDto<StudentAttemptSummaryDto>> SearchAttemptsAsync(long studentId, long? subjectId, string? mode, string? query, DateTime? from, DateTime? to, int page, int pageSize, CancellationToken cancellationToken) =>
+            GetAttemptsAsync(studentId, subjectId, mode, page, pageSize, cancellationToken);
+        public Task<IReadOnlyList<StudentAttemptSummaryDto>> GetInProgressAsync(long studentId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<StudentAttemptSummaryDto>>([]);
         public Task<StudentAttemptDetailDto> GetAttemptAsync(long studentId, long attemptId, CancellationToken cancellationToken) =>
             throw new NotImplementedException();
         public Task<StudentDashboardDto> GetDashboardAsync(long studentId, CancellationToken cancellationToken) =>
             Task.FromResult(new StudentDashboardDto(0, null, [], []));
         public Task<IReadOnlyList<StudentSubjectStatsDto>> GetStatsAsync(long studentId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<StudentSubjectStatsDto>>([]);
+        public Task<IReadOnlyList<StudentSubjectStatsDto>> GetStatsAsync(long studentId, DateTime? from, DateTime? to, CancellationToken cancellationToken) =>
+            GetStatsAsync(studentId, cancellationToken);
     }
 
     private sealed class StubBookmarksService : IStudentBookmarksService
     {
         public Task<PagedResultDto<StudentExamSummaryDto>> GetAsync(long studentId, long? subjectId, int page, int pageSize, CancellationToken cancellationToken) =>
             Task.FromResult(new PagedResultDto<StudentExamSummaryDto>());
+        public Task<PagedResultDto<StudentExamSummaryDto>> SearchAsync(long studentId, long? subjectId, string? query, int page, int pageSize, CancellationToken cancellationToken) =>
+            GetAsync(studentId, subjectId, page, pageSize, cancellationToken);
         public Task SaveAsync(long studentId, long examId, CancellationToken cancellationToken) =>
             Task.CompletedTask;
         public Task DeleteAsync(long studentId, long examId, CancellationToken cancellationToken) =>
@@ -273,6 +284,17 @@ public sealed class StudentApiContractAndDiTests
 
         public Task<StudentErrorReportDto> CreateAsync(long studentId, CreateStudentErrorReportDto request, CancellationToken cancellationToken) =>
             Task.FromResult(new StudentErrorReportDto(1, request.ExamId, request.QuestionId, request.ReportScope, request.Category, request.Description, "PENDING", DateTime.UtcNow));
+        public Task WithdrawAsync(long studentId, long reportId, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    private static IHostEnvironment CreateHostEnvironment() => new TestHostEnvironment();
+
+    private sealed class TestHostEnvironment : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = Environments.Development;
+        public string ApplicationName { get; set; } = nameof(StudentApiContractAndDiTests);
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 
     private static IHostEnvironment CreateHostEnvironment() => new TestHostEnvironment();

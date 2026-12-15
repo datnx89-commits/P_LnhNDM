@@ -10,6 +10,12 @@
     </a>
   </div>
 
+  <form class="flex gap-xs items-center" (submit)="$event.preventDefault(); searchBookmarks()">
+    <input class="text-input" name="search" [(ngModel)]="search" placeholder="Tìm đề đã lưu" aria-label="Tìm đề đã lưu" />
+    <button type="submit" class="btn btn-secondary btn-sm">Tìm</button>
+    <button type="button" class="btn btn-secondary btn-sm" [disabled]="!selected().length || busy()" (click)="removeSelected()">Bỏ lưu đã chọn ({{ selected().length }})</button>
+  </form>
+
   @if (loading()) { <div class="card type-body-sm">Đang tải đề đã lưu...</div> }
   @if (error()) { <div class="alert alert--amber">{{ error() }} <button class="btn btn-secondary btn-xs" (click)="load()">Thử lại</button></div> }
   @if (!loading() && !error() && bookmarks().length === 0) {
@@ -20,6 +26,7 @@
         <div class="card div-s3">
           <div>
             <div class="flex justify-between items-center gap-xs">
+              <input type="checkbox" [checked]="selected().includes(exam.id)" (change)="toggle(exam.id)" [attr.aria-label]="'Chọn ' + exam.title" />
               <div class="flex gap-xxs">
                 <span class="badge badge-sky">{{ exam.subjectName }}</span>
                 <span class="badge badge-grey">{{ exam.defaultPaperSize }}</span>

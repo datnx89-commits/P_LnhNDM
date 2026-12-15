@@ -24,6 +24,12 @@ public class LecturerFoldersController : ControllerBase
         return Ok(await _folderService.GetTreeAsync(GetLecturerId(), cancellationToken));
     }
 
+    [HttpGet("{id:long}")]
+    public async Task<ActionResult<FolderDetailDto>> GetDetail(long id, CancellationToken cancellationToken)
+    {
+        return Ok(await _folderService.GetDetailAsync(GetLecturerId(), id, cancellationToken));
+    }
+
     [HttpPost]
     public async Task<ActionResult<FolderNodeDto>> Create([FromBody] CreateFolderRequestDto request, CancellationToken cancellationToken)
     {

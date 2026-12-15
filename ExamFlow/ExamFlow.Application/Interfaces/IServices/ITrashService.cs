@@ -8,5 +8,9 @@ public interface ITrashService
 
     Task RestoreAsync(long lecturerId, string type, long id, CancellationToken cancellationToken = default);
 
+    Task<BulkActionResultDto> RestoreAllAsync(long lecturerId, CancellationToken cancellationToken = default);
+
     Task PermanentDeleteAsync(long lecturerId, string type, long id, CancellationToken cancellationToken = default);
+
+    Task<BulkActionResultDto> EmptyTrashAsync(long lecturerId, CancellationToken cancellationToken = default);
 }

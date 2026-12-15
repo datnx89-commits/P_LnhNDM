@@ -48,6 +48,13 @@ public class NotificationRepository : INotificationRepository
             .FirstOrDefaultAsync(n => n.Id == id && n.UserId == userId, cancellationToken);
     }
 
+    public Task<int> GetUnreadCountAsync(long userId, CancellationToken cancellationToken = default)
+    {
+        return _dbContext.Notifications
+            .AsNoTracking()
+            .CountAsync(n => n.UserId == userId && !n.IsRead, cancellationToken);
+    }
+
     public async Task MarkAllReadAsync(long userId, DateTime readAtUtc, CancellationToken cancellationToken = default)
     {
         List<Notification> unreadItems = await _dbContext.Notifications
@@ -59,6 +66,25 @@ public class NotificationRepository : INotificationRepository
             item.IsRead = true;
             item.ReadAt = readAtUtc;
         }
+    }
+
+    public void Remove(Notification notification)
+    {
+        _dbContext.Notifications.Remove(notification);
+    }
+
+    public async Task<int> DeleteReadByUserAsync(long userId, CancellationToken cancellationToken = default)
+    {
+        List<Notification> readItems = await _dbContext.Notifications
+            .Where(n => n.UserId == userId && n.IsRead)
+            .ToListAsync(cancellationToken);
+
+        if (readItems.Count > 0)
+        {
+            _dbContext.Notifications.RemoveRange(readItems);
+        }
+
+        return readItems.Count;
     }
 
     public async Task AddAsync(Notification notification, CancellationToken cancellationToken = default)

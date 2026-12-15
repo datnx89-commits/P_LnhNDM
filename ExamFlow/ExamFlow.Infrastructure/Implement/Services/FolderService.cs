@@ -28,6 +28,49 @@ public class FolderService : IFolderService
         return ordered;
     }
 
+    public async Task<FolderDetailDto> GetDetailAsync(long lecturerId, long folderId, CancellationToken cancellationToken = default)
+    {
+        List<Folder> allFolders = await _folderRepository.GetActiveByOwnerAsync(lecturerId, cancellationToken);
+        Folder folder = allFolders.FirstOrDefault(f => f.Id == folderId)
+            ?? throw new AppException(404, "Không tìm thấy thư mục.");
+
+        List<long> subtreeIds = CollectSubtreeIds(folderId, allFolders);
+        List<Exam> subtreeExams = await _folderRepository.GetActiveExamsInFoldersAsync(lecturerId, subtreeIds, cancellationToken);
+
+        var pathSegments = new List<string>();
+        string? subjectName = folder.Subject?.Name;
+        string? gradeLevelName = folder.GradeLevel?.Name;
+
+        Folder? cursor = folder;
+        while (cursor is not null)
+        {
+            pathSegments.Insert(0, cursor.Name);
+            subjectName ??= cursor.Subject?.Name;
+            gradeLevelName ??= cursor.GradeLevel?.Name;
+            cursor = cursor.ParentId.HasValue
+                ? allFolders.FirstOrDefault(f => f.Id == cursor.ParentId.Value)
+                : null;
+        }
+
+        return new FolderDetailDto
+        {
+            Id = folder.Id,
+            ParentId = folder.ParentId,
+            Level = folder.Level,
+            Name = folder.Name,
+            FolderPath = string.Join(" / ", pathSegments),
+            SubjectName = subjectName,
+            GradeLevelName = gradeLevelName,
+            SortOrder = folder.SortOrder,
+            SubfolderCount = subtreeIds.Count - 1,
+            DirectExamCount = subtreeExams.Count(e => e.FolderId == folderId),
+            TotalExamCount = subtreeExams.Count,
+            PublicExamCount = subtreeExams.Count(e => e.Visibility == "PUBLIC"),
+            CreatedAt = folder.CreatedAt,
+            UpdatedAt = folder.UpdatedAt
+        };
+    }
+
     public async Task<FolderNodeDto> CreateAsync(long lecturerId, CreateFolderRequestDto request, CancellationToken cancellationToken = default)
     {
         DateTime nowUtc = DateTime.UtcNow;

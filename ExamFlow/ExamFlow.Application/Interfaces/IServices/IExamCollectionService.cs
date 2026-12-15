@@ -12,6 +12,12 @@ public interface IExamCollectionService
 
     Task<ExamCollectionDetailDto> UpdateAsync(long lecturerId, long collectionId, SaveCollectionRequestDto request, CancellationToken cancellationToken = default);
 
+    Task<ExamCollectionDetailDto> AddExamAsync(long lecturerId, long collectionId, AddCollectionExamRequestDto request, CancellationToken cancellationToken = default);
+
+    Task<ExamCollectionDetailDto> RemoveExamAsync(long lecturerId, long collectionId, long examId, CancellationToken cancellationToken = default);
+
+    Task<ExamCollectionDetailDto> CloneAsync(long lecturerId, long collectionId, CloneCollectionRequestDto? request = null, CancellationToken cancellationToken = default);
+
     Task<ShareSlugResponseDto> GetOrCreateShareSlugAsync(long lecturerId, long collectionId, CancellationToken cancellationToken = default);
 
     Task SoftDeleteAsync(long lecturerId, long collectionId, CancellationToken cancellationToken = default);

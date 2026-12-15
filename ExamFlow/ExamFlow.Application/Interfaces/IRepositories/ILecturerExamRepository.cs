@@ -8,6 +8,8 @@ public interface ILecturerExamRepository
 
     Task<Exam?> GetByIdForOwnerAsync(long id, long ownerId, bool includeQuestions = false, CancellationToken cancellationToken = default);
 
+    Task<List<Exam>> GetByIdsForOwnerAsync(List<long> ids, long ownerId, CancellationToken cancellationToken = default);
+
     Task<Dictionary<long, double>> GetAverageScoresByExamIdsAsync(List<long> examIds, CancellationToken cancellationToken = default);
 
     Task<List<AttemptAnswer>> GetSubmittedAnswersByExamIdAsync(long examId, CancellationToken cancellationToken = default);

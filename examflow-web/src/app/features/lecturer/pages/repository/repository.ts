@@ -10,6 +10,7 @@ import { EfIcon } from '@shared/components/ef-icon/ef-icon';
 import { extractApiError } from '@shared/utils/http-error';
 import {
   AnswerVisibilityMode,
+  FolderDetail,
   FolderNode,
   LecturerExamSummary,
   VisibilityMode,
@@ -54,6 +55,7 @@ export class LecturerRepositoryPage implements OnInit {
   protected readonly moveFolderId = signal<number>(0);
 
   protected readonly folderActionTarget = signal<FolderNode | null>(null);
+  protected readonly folderDetail = signal<FolderDetail | null>(null);
   protected readonly folderRenameText = signal('');
   protected readonly folderEditSortOrder = signal(0);
   protected readonly folderEditSubjectId = signal('');
@@ -62,6 +64,20 @@ export class LecturerRepositoryPage implements OnInit {
 
   protected readonly confirmDeleteExamTarget = signal<LecturerExamSummary | null>(null);
   protected readonly confirmDeleteFolderTarget = signal<FolderNode | null>(null);
+
+  protected readonly selectedExamIds = signal<Set<number>>(new Set());
+  protected readonly showBulkMoveModal = signal(false);
+  protected readonly bulkMoveFolderId = signal<number>(0);
+  protected readonly showBulkPublishModal = signal(false);
+  protected readonly bulkVisibility = signal<VisibilityMode>('PUBLIC');
+  protected readonly bulkAnswerMode = signal<AnswerVisibilityMode>('WITH_ANSWERS');
+  protected readonly showBulkDeleteModal = signal(false);
+
+  protected readonly allVisibleExamsSelected = computed(() => {
+    const visible = this.filteredExams();
+    const selected = this.selectedExamIds();
+    return visible.length > 0 && visible.every((e) => selected.has(e.id));
+  });
 
   protected readonly parentFolderIds = computed(() => {
     const ids = new Set<number>();
@@ -167,6 +183,10 @@ export class LecturerRepositoryPage implements OnInit {
   ngOnInit(): void {
     this.loadFolders();
     this.loadExams();
+    this.loadCatalogMetadata();
+  }
+
+  private loadCatalogMetadata(): void {
     this.catalogService
       .getMetadata()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -174,6 +194,12 @@ export class LecturerRepositoryPage implements OnInit {
         next: (meta) => {
           this.subjects.set(meta.subjects);
           this.gradeLevels.set(meta.gradeLevels);
+          if (!this.newFolderSubjectId() && meta.subjects[0]?.id) {
+            this.newFolderSubjectId.set(String(meta.subjects[0].id));
+          }
+          if (!this.newFolderGradeId() && meta.gradeLevels[0]?.id) {
+            this.newFolderGradeId.set(String(meta.gradeLevels[0].id));
+          }
         },
       });
   }
@@ -186,6 +212,7 @@ export class LecturerRepositoryPage implements OnInit {
 
   protected openFolder(folderId: number): void {
     this.activeFolderId.set(folderId);
+    this.selectedExamIds.set(new Set());
     const byId = new Map(this.folders().map((f) => [f.id, f]));
     this.collapsedFolderIds.update((prev) => {
       const next = new Set(prev);
@@ -202,6 +229,105 @@ export class LecturerRepositoryPage implements OnInit {
     const trail = this.breadcrumbFolders();
     const current = trail[trail.length - 1];
     this.activeFolderId.set(current?.parentId ?? null);
+    this.selectedExamIds.set(new Set());
+  }
+
+  protected toggleExamSelect(examId: number): void {
+    this.selectedExamIds.update((prev) => {
+      const next = new Set(prev);
+      if (next.has(examId)) next.delete(examId);
+      else next.add(examId);
+      return next;
+    });
+  }
+
+  protected toggleSelectAllExams(): void {
+    const visible = this.filteredExams();
+    if (this.allVisibleExamsSelected()) {
+      this.selectedExamIds.set(new Set());
+    } else {
+      this.selectedExamIds.set(new Set(visible.map((e) => e.id)));
+    }
+  }
+
+  protected clearExamSelection(): void {
+    this.selectedExamIds.set(new Set());
+  }
+
+  protected openBulkMoveModal(): void {
+    const firstFolder = this.folders()[0]?.id ?? 0;
+    this.bulkMoveFolderId.set(this.activeFolderId() ?? firstFolder);
+    this.showBulkMoveModal.set(true);
+  }
+
+  protected confirmBulkMove(): void {
+    const ids = Array.from(this.selectedExamIds());
+    const targetFolderId = Number(this.bulkMoveFolderId());
+    if (ids.length === 0 || !targetFolderId) return;
+
+    this.api
+      .bulkMoveExams(ids, targetFolderId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.showBulkMoveModal.set(false);
+          this.selectedExamIds.set(new Set());
+          this.loadExams();
+          this.loadFolders();
+          this.toast.show(`Đã di chuyển ${res.affectedCount} bài kiểm tra.`, 'success');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.toast.show(extractApiError(err, 'Không thể di chuyển hàng loạt.'), 'danger');
+        },
+      });
+  }
+
+  protected openBulkPublishModal(): void {
+    this.bulkVisibility.set('PUBLIC');
+    this.bulkAnswerMode.set('WITH_ANSWERS');
+    this.showBulkPublishModal.set(true);
+  }
+
+  protected confirmBulkPublish(): void {
+    const ids = Array.from(this.selectedExamIds());
+    if (ids.length === 0) return;
+
+    this.api
+      .bulkUpdateExamsVisibility(ids, this.bulkVisibility(), this.bulkAnswerMode())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.showBulkPublishModal.set(false);
+          this.selectedExamIds.set(new Set());
+          this.loadExams();
+          this.toast.show(`Đã cập nhật hiển thị cho ${res.affectedCount} bài kiểm tra.`, 'success');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.toast.show(extractApiError(err, 'Không thể cập nhật trạng thái hàng loạt.'), 'danger');
+        },
+      });
+  }
+
+  protected confirmBulkDelete(): void {
+    const ids = Array.from(this.selectedExamIds());
+    if (ids.length === 0) return;
+
+    this.api
+      .bulkDeleteExams(ids)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.showBulkDeleteModal.set(false);
+          this.selectedExamIds.set(new Set());
+          this.loadExams();
+          this.loadFolders();
+          this.toast.show(`Đã chuyển ${res.affectedCount} bài kiểm tra vào Thùng rác (lưu 30 ngày).`, 'success');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.showBulkDeleteModal.set(false);
+          this.toast.show(extractApiError(err, 'Không thể xóa hàng loạt.'), 'danger');
+        },
+      });
   }
 
   protected subfolderCount(folderId: number): number {
@@ -225,6 +351,7 @@ export class LecturerRepositoryPage implements OnInit {
     this.newFolderSubjectId.set(this.subjects()[0]?.id ? String(this.subjects()[0].id) : '');
     this.newFolderGradeId.set(this.gradeLevels()[0]?.id ? String(this.gradeLevels()[0].id) : '');
     this.showNewFolderModal.set(true);
+    this.loadCatalogMetadata();
   }
 
   protected createFolder(): void {
@@ -389,11 +516,21 @@ export class LecturerRepositoryPage implements OnInit {
 
   protected openFolderActions(folder: FolderNode): void {
     this.folderActionTarget.set(folder);
+    this.folderDetail.set(null);
     this.folderRenameText.set(folder.name);
     this.folderEditSortOrder.set(folder.sortOrder);
     this.folderEditSubjectId.set(folder.subjectId ? String(folder.subjectId) : '');
     this.folderEditGradeId.set(folder.gradeLevelId ? String(folder.gradeLevelId) : '');
     this.folderEditParentId.set(folder.parentId ? String(folder.parentId) : '');
+
+    this.api
+      .getFolderDetail(folder.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (detail) => this.folderDetail.set(detail),
+        error: () => undefined,
+      });
+    this.loadCatalogMetadata();
   }
 
   protected saveFolderChanges(target: FolderNode): void {

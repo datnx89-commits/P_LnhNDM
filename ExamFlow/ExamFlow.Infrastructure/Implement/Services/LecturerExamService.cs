@@ -255,6 +255,107 @@ public class LecturerExamService : ILecturerExamService
         await _examRepository.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<BulkActionResultDto> BulkMoveAsync(
+        long lecturerId,
+        BulkMoveExamsRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        List<long> examIds = NormalizeExamIds(request.ExamIds);
+
+        Folder targetFolder = await _folderRepository.GetByIdForOwnerAsync(request.TargetFolderId, lecturerId, false, cancellationToken)
+            ?? throw new AppException(404, "Không tìm thấy thư mục đích.");
+
+        List<Exam> exams = await _examRepository.GetByIdsForOwnerAsync(examIds, lecturerId, cancellationToken);
+        if (exams.Count == 0)
+        {
+            throw new AppException(404, "Không tìm thấy bài kiểm tra nào hợp lệ để di chuyển.");
+        }
+
+        DateTime nowUtc = DateTime.UtcNow;
+        foreach (Exam exam in exams)
+        {
+            exam.FolderId = targetFolder.Id;
+            exam.UpdatedAt = nowUtc;
+        }
+
+        await _examRepository.SaveChangesAsync(cancellationToken);
+        return new BulkActionResultDto { AffectedCount = exams.Count };
+    }
+
+    public async Task<BulkActionResultDto> BulkUpdateVisibilityAsync(
+        long lecturerId,
+        BulkVisibilityExamsRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        List<long> examIds = NormalizeExamIds(request.ExamIds);
+
+        string visibility = (request.Visibility ?? string.Empty).Trim().ToUpperInvariant();
+        if (visibility != "PRIVATE" && visibility != "PUBLIC")
+        {
+            throw new AppException(400, "Trạng thái hiển thị chỉ được là PRIVATE hoặc PUBLIC.");
+        }
+
+        string answerVisibility = visibility == "PRIVATE"
+            ? "NONE"
+            : (request.AnswerVisibility ?? "NONE").Trim().ToUpperInvariant();
+
+        if (answerVisibility != "NONE" && answerVisibility != "WITH_ANSWERS")
+        {
+            throw new AppException(400, "Chế độ đáp án chỉ được là NONE hoặc WITH_ANSWERS.");
+        }
+
+        List<Exam> exams = await _examRepository.GetByIdsForOwnerAsync(examIds, lecturerId, cancellationToken);
+        if (exams.Count == 0)
+        {
+            throw new AppException(404, "Không tìm thấy bài kiểm tra nào hợp lệ để cập nhật.");
+        }
+
+        DateTime nowUtc = DateTime.UtcNow;
+        foreach (Exam exam in exams)
+        {
+            exam.Visibility = visibility;
+            exam.AnswerVisibility = answerVisibility;
+            exam.UpdatedAt = nowUtc;
+        }
+
+        await _examRepository.SaveChangesAsync(cancellationToken);
+        return new BulkActionResultDto { AffectedCount = exams.Count };
+    }
+
+    public async Task<BulkActionResultDto> BulkSoftDeleteAsync(
+        long lecturerId,
+        BulkDeleteExamsRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        List<long> examIds = NormalizeExamIds(request.ExamIds);
+
+        List<Exam> exams = await _examRepository.GetByIdsForOwnerAsync(examIds, lecturerId, cancellationToken);
+        if (exams.Count == 0)
+        {
+            throw new AppException(404, "Không tìm thấy bài kiểm tra nào hợp lệ để xóa.");
+        }
+
+        DateTime nowUtc = DateTime.UtcNow;
+        foreach (Exam exam in exams)
+        {
+            exam.DeletedAt = nowUtc;
+            exam.UpdatedAt = nowUtc;
+        }
+
+        await _examRepository.SaveChangesAsync(cancellationToken);
+        return new BulkActionResultDto { AffectedCount = exams.Count };
+    }
+
+    private static List<long> NormalizeExamIds(List<long>? examIds)
+    {
+        List<long> distinct = (examIds ?? new List<long>()).Where(id => id > 0).Distinct().ToList();
+        if (distinct.Count == 0)
+        {
+            throw new AppException(400, "Vui lòng chọn ít nhất 1 bài kiểm tra.");
+        }
+        return distinct;
+    }
+
     public async Task<List<PublicExamStatDto>> GetPublicStatsAsync(long lecturerId, CancellationToken cancellationToken = default)
     {
         List<Exam> publicExams = (await _examRepository.GetActiveByOwnerAsync(lecturerId, cancellationToken))
