@@ -60,7 +60,8 @@ export class LecturerExamDetailPage implements OnInit {
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!id) return;
-    this.loadExam(id);
+    const autoEdit = this.route.snapshot.queryParamMap.get('edit') === '1';
+    this.loadExam(id, autoEdit);
   }
 
   protected startEdit(): void {
@@ -235,7 +236,7 @@ export class LecturerExamDetailPage implements OnInit {
     );
   }
 
-  private loadExam(id: number): void {
+  private loadExam(id: number, autoEdit = false): void {
     this.loading.set(true);
     this.api
       .getExamDetail(id)
@@ -244,6 +245,9 @@ export class LecturerExamDetailPage implements OnInit {
         next: (detail) => {
           this.loading.set(false);
           this.exam.set(detail);
+          if (autoEdit) {
+            this.startEdit();
+          }
         },
         error: () => {
           this.loading.set(false);

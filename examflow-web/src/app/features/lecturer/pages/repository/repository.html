@@ -176,7 +176,7 @@
             <td class="text-center">{{ exam.questionCount }}</td>
             <td class="th-s1">
               <div class="flex gap-xxs flex-wrap div-s5">
-                <a [routerLink]="['/lecturer/exams', exam.id, 'edit']" class="btn btn-secondary btn-xs">Sửa</a>
+                <a [routerLink]="['/lecturer/exams', exam.id]" [queryParams]="{ edit: 1 }" class="btn btn-secondary btn-xs">Sửa</a>
                 <button type="button" class="btn btn-ghost btn-xs" (click)="openPublishModal(exam)">
                   {{ exam.visibility === 'PUBLIC' ? 'Ẩn / Cài đặt' : 'Công khai' }}
                 </button>
