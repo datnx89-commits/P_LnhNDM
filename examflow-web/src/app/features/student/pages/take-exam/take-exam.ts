@@ -37,7 +37,7 @@ export class StudentTakeExamPage implements OnInit {
   protected readonly reportModalOpen = signal(false);
   protected readonly reportQuestion = signal<Question | null>(null);
   protected readonly reportCategories = REPORT_CATEGORIES;
-  protected reportCategory: string = REPORT_CATEGORIES[0];
+  protected reportCategory: string = REPORT_CATEGORIES[0].value;
   protected reportDescription = '';
   private storageKey = '';
   private submitKey: string | null = null;

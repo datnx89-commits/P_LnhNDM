@@ -9,12 +9,12 @@ public class GlobalExceptionMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly ILogger<GlobalExceptionMiddleware> _logger;
-    private readonly IHostEnvironment _environment;
+    private readonly IHostEnvironment? _environment;
 
     public GlobalExceptionMiddleware(
         RequestDelegate next,
         ILogger<GlobalExceptionMiddleware> logger,
-        IHostEnvironment environment)
+        IHostEnvironment? environment = null)
     {
         _next = next;
         _logger = logger;
@@ -34,7 +34,7 @@ public class GlobalExceptionMiddleware
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled exception while processing {Path}", context.Request.Path);
-            string detail = _environment.IsDevelopment()
+            string detail = _environment?.IsDevelopment() == true
                 ? (ex.InnerException?.Message ?? ex.Message)
                 : "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.";
             await WriteProblemDetailsAsync(context, 500, "Internal Server Error", detail, "INTERNAL_ERROR");

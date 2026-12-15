@@ -22,16 +22,34 @@ public class TrashService : ITrashService
         DateTime nowUtc = DateTime.UtcNow;
         var items = new List<TrashItemDto>();
 
+        List<Folder> deletedFolders = (filter == "ALL" || filter == "FOLDER" || filter == "EXAM")
+            ? await _trashRepository.GetDeletedFoldersAsync(lecturerId, cancellationToken)
+            : new List<Folder>();
+        HashSet<long> deletedFolderIds = deletedFolders.Select(f => f.Id).ToHashSet();
+
+        List<Exam> deletedExams = (filter == "ALL" || filter == "FOLDER" || filter == "EXAM")
+            ? await _trashRepository.GetDeletedExamsAsync(lecturerId, cancellationToken)
+            : new List<Exam>();
+
         if (filter == "ALL" || filter == "FOLDER")
         {
-            List<Folder> folders = await _trashRepository.GetDeletedFoldersAsync(lecturerId, cancellationToken);
-            items.AddRange(folders.Select(f => ToTrashItem(f.Id, "FOLDER", f.Name, f.DeletedAt!.Value, nowUtc)));
+            // Chỉ hiện thư mục cao nhất của mỗi nhánh đã xóa, không phân mảnh thư mục con ra từng dòng.
+            foreach (Folder folder in deletedFolders.Where(f => !f.ParentId.HasValue || !deletedFolderIds.Contains(f.ParentId.Value)))
+            {
+                List<long> subtreeIds = CollectSubtreeIds(folder.Id, deletedFolders);
+                int childFolderCount = subtreeIds.Count - 1;
+                int childExamCount = deletedExams.Count(e => subtreeIds.Contains(e.FolderId));
+                string displayName = FormatFolderTrashName(folder.Name, childFolderCount, childExamCount);
+                items.Add(ToTrashItem(folder.Id, "FOLDER", displayName, folder.DeletedAt!.Value, nowUtc));
+            }
         }
 
         if (filter == "ALL" || filter == "EXAM")
         {
-            List<Exam> exams = await _trashRepository.GetDeletedExamsAsync(lecturerId, cancellationToken);
-            items.AddRange(exams.Select(e => ToTrashItem(e.Id, "EXAM", e.Title, e.DeletedAt!.Value, nowUtc)));
+            // Chỉ hiện bài kiểm tra bị xóa lẻ (thư mục chứa nó vẫn còn hoạt động).
+            items.AddRange(deletedExams
+                .Where(e => !deletedFolderIds.Contains(e.FolderId))
+                .Select(e => ToTrashItem(e.Id, "EXAM", e.Title, e.DeletedAt!.Value, nowUtc)));
         }
 
         if (filter == "ALL" || filter == "COLLECTION")
@@ -50,16 +68,38 @@ public class TrashService : ITrashService
 
         if (itemType == "FOLDER")
         {
-            Folder folder = await _trashRepository.GetDeletedFolderByIdAsync(id, lecturerId, cancellationToken)
+            List<Folder> deletedFolders = await _trashRepository.GetDeletedFoldersAsync(lecturerId, cancellationToken);
+            Folder root = deletedFolders.FirstOrDefault(f => f.Id == id)
                 ?? throw new AppException(404, "Không tìm thấy thư mục trong Thùng rác.");
 
-            if (folder.ParentId.HasValue && !await _trashRepository.FolderExistsActiveAsync(folder.ParentId.Value, lecturerId, cancellationToken))
+            if (root.ParentId.HasValue && !await _trashRepository.FolderExistsActiveAsync(root.ParentId.Value, lecturerId, cancellationToken))
             {
                 throw new AppException(400, "Vui lòng khôi phục thư mục cha trước khi khôi phục thư mục con.");
             }
 
-            folder.DeletedAt = null;
-            folder.UpdatedAt = nowUtc;
+            // Khôi phục trọn nhánh: thư mục cha + toàn bộ thư mục con + bài kiểm tra bên trong.
+            List<long> subtreeIds = CollectSubtreeIds(id, deletedFolders);
+            foreach (long folderId in subtreeIds)
+            {
+                Folder? toRestore = await _trashRepository.GetDeletedFolderByIdAsync(folderId, lecturerId, cancellationToken);
+                if (toRestore is not null)
+                {
+                    toRestore.DeletedAt = null;
+                    toRestore.UpdatedAt = nowUtc;
+                }
+            }
+
+            List<Exam> deletedExams = await _trashRepository.GetDeletedExamsAsync(lecturerId, cancellationToken);
+            foreach (Exam exam in deletedExams.Where(e => subtreeIds.Contains(e.FolderId)))
+            {
+                Exam? trackedExam = await _trashRepository.GetDeletedExamByIdAsync(exam.Id, lecturerId, cancellationToken);
+                if (trackedExam is not null)
+                {
+                    trackedExam.DeletedAt = null;
+                    trackedExam.UpdatedAt = nowUtc;
+                }
+            }
+
             await _trashRepository.SaveChangesAsync(cancellationToken);
             return;
         }
@@ -110,11 +150,32 @@ public class TrashService : ITrashService
 
         if (itemType == "FOLDER")
         {
-            Folder folder = await _trashRepository.GetDeletedFolderByIdAsync(id, lecturerId, cancellationToken)
-                ?? throw new AppException(404, "Không tìm thấy thư mục trong Thùng rác.");
+            List<Folder> deletedFolders = await _trashRepository.GetDeletedFoldersAsync(lecturerId, cancellationToken);
+            if (deletedFolders.All(f => f.Id != id))
+            {
+                throw new AppException(404, "Không tìm thấy thư mục trong Thùng rác.");
+            }
 
-            _trashRepository.RemoveFolder(folder);
-            await _trashRepository.SaveChangesAsync(cancellationToken);
+            // Thu thập toàn bộ nhánh thư mục con (cha trước, con sau).
+            List<long> subtreeIds = CollectSubtreeIds(id, deletedFolders);
+
+            // Xóa vĩnh viễn toàn bộ bài kiểm tra nằm trong các thư mục này trước (tránh lỗi FK_exams_folder).
+            List<Exam> deletedExams = await _trashRepository.GetDeletedExamsAsync(lecturerId, cancellationToken);
+            foreach (Exam exam in deletedExams.Where(e => subtreeIds.Contains(e.FolderId)))
+            {
+                await _trashRepository.HardDeleteExamAsync(exam.Id, cancellationToken);
+            }
+
+            // Xóa thư mục theo thứ tự ngược (con sâu nhất trước, cha cuối cùng) để không vướng FK_folders_parent.
+            for (int i = subtreeIds.Count - 1; i >= 0; i--)
+            {
+                Folder? toRemove = await _trashRepository.GetDeletedFolderByIdAsync(subtreeIds[i], lecturerId, cancellationToken);
+                if (toRemove is not null)
+                {
+                    _trashRepository.RemoveFolder(toRemove);
+                    await _trashRepository.SaveChangesAsync(cancellationToken);
+                }
+            }
             return;
         }
 
@@ -129,6 +190,33 @@ public class TrashService : ITrashService
         }
 
         throw new AppException(400, "Loại mục Thùng rác không hợp lệ (chỉ nhận FOLDER, EXAM hoặc COLLECTION).");
+    }
+
+    private static string FormatFolderTrashName(string name, int childFolderCount, int childExamCount)
+    {
+        var parts = new List<string>();
+        if (childFolderCount > 0) parts.Add($"{childFolderCount} thư mục con");
+        if (childExamCount > 0) parts.Add($"{childExamCount} đề");
+        return parts.Count == 0 ? name : $"{name} ({string.Join(", ", parts)})";
+    }
+
+    private static List<long> CollectSubtreeIds(long rootId, List<Folder> allFolders)
+    {
+        var result = new List<long> { rootId };
+        var queue = new Queue<long>();
+        queue.Enqueue(rootId);
+
+        while (queue.Count > 0)
+        {
+            long currentId = queue.Dequeue();
+            foreach (Folder child in allFolders.Where(f => f.ParentId == currentId))
+            {
+                result.Add(child.Id);
+                queue.Enqueue(child.Id);
+            }
+        }
+
+        return result;
     }
 
     private static TrashItemDto ToTrashItem(long id, string itemType, string name, DateTime deletedAt, DateTime nowUtc)

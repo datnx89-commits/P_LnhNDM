@@ -33,7 +33,7 @@
     <div class="card__header">
       <div>
         <div class="card__title">Nội dung đề thi (Xem trước)</div>
-        <div class="card__subtitle">Ẩn đáp án đúng mặc định để học sinh tự luyện (BR-13)</div>
+        <div class="card__subtitle">Ẩn đáp án đúng mặc định để học sinh tự luyện</div>
       </div>
     </div>
 
@@ -63,7 +63,7 @@
       <div class="card__header">
         <div>
           <div class="card__title">Tùy chọn A — Tự luyện Offline (PDF)</div>
-          <div class="card__subtitle">Mặc định ẩn đáp án để tự luyện (BR-13)</div>
+          <div class="card__subtitle">Mặc định ẩn đáp án để tự luyện</div>
         </div>
       </div>
       <div class="flex-col gap-md">
@@ -92,7 +92,7 @@
       <div class="card__header">
         <div>
           <div class="card__title">Tùy chọn B — Làm bài trực tuyến (Online)</div>
-          <div class="card__subtitle">Tự động chấm điểm ngay sau khi nộp (BR-12)</div>
+          <div class="card__subtitle">Tự động chấm điểm ngay sau khi nộp</div>
         </div>
       </div>
       <div class="flex-col gap-md">
@@ -151,7 +151,7 @@
     <div class="modal-backdrop" (click)="reportModalOpen.set(false)">
       <div class="modal-panel" (click)="$event.stopPropagation()">
         <div class="modal-header">
-          <h3 class="modal-title">Gửi báo cáo lỗi đề (UC43 · BR-16)</h3>
+          <h3 class="modal-title">Gửi báo cáo lỗi đề</h3>
           <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="reportModalOpen.set(false)">
             <ef-icon name="close" [size]="16" />
           </button>
@@ -160,11 +160,21 @@
           <div class="form-field">
             <label class="field-label">Nhóm lỗi</label>
             <select class="select-input" [(ngModel)]="reportCategory">
-              @for (cat of reportCategories; track cat) {
-                <option [value]="cat">{{ cat }}</option>
+              @for (cat of reportCategories; track cat.value) {
+                <option [value]="cat.value">{{ cat.label }}</option>
               }
             </select>
           </div>
+          @if (isContentReport() && data.questions.length > 0) {
+            <div class="form-field">
+              <label class="field-label">Câu hỏi bị lỗi (gửi trực tiếp tới Giảng viên)</label>
+              <select class="select-input" [(ngModel)]="reportQuestionId">
+                @for (q of data.questions; track q.id) {
+                  <option [ngValue]="q.id">Câu {{ q.order }}: {{ q.content }}</option>
+                }
+              </select>
+            </div>
+          }
           <div class="form-field">
             <label class="field-label">Mô tả chi tiết</label>
             <textarea class="textarea-input" rows="4" placeholder="Nhập vị trí câu hỏi và nội dung cần kiểm tra..." [(ngModel)]="reportDescription"></textarea>

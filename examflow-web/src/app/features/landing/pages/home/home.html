@@ -122,24 +122,24 @@
     <a routerLink="/library" class="btn btn-secondary btn-sm">Xem tất cả thư viện →</a>
   </div>
 
-  @if (publicExams.length === 0) {
+  @if (publicExams().length === 0) {
     <div class="card div-s4">Hiện chưa có đề thi công khai nào để hiển thị.</div>
   } @else {
     <div class="div-s5">
-      @for (exam of publicExams; track exam.id) {
+      @for (exam of publicExams(); track exam.id) {
         <div class="card div-s6">
           <div>
             <div class="flex gap-xxs flex-wrap">
               <span class="badge badge-sky">{{ exam.subjectName }}</span>
-              <span class="badge badge-emerald">{{ exam.paperSize }}</span>
+              <span class="badge badge-emerald">{{ exam.defaultPaperSize }}</span>
             </div>
             <h3 class="h3-s1">
               <a [routerLink]="['/library/exams', exam.id]">{{ exam.title }}</a>
             </h3>
-            <div class="type-body-sm div-s7">{{ exam.gradeLevelName }} · {{ exam.durationMinutes }} phút</div>
+            <div class="type-body-sm div-s7">{{ exam.gradeLevelName || 'Chung' }} · {{ exam.lecturerName }}</div>
           </div>
           <div class="flex justify-between items-center div-s8">
-            <span class="type-mono span-s2">{{ exam.questionCount }} câu · {{ exam.attemptCount }} lượt làm</span>
+            <span class="type-mono span-s2">{{ exam.questionCount }} câu · {{ exam.hasAnswerKey ? 'Có đáp án' : 'Chỉ đề' }}</span>
             <a [routerLink]="['/library/exams', exam.id]" class="btn btn-secondary btn-xs">Xem đề →</a>
           </div>
         </div>

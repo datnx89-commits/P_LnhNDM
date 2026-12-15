@@ -4,7 +4,7 @@
       <ef-icon name="arrow-left" [size]="14" />
       <span>Quay lại kho</span>
     </a>
-    <div class="type-eyebrow type-eyebrow--sky div-s1">L-03 · UC12–UC16 · SOẠN THẢO &amp; LIVE PREVIEW</div>
+    <div class="type-eyebrow type-eyebrow--sky div-s1">SOẠN THẢO &amp; LIVE PREVIEW</div>
     <div class="flex items-center gap-xs flex-wrap div-s2">
       <h1 class="type-heading h1-s1">
         {{ isEdit() ? 'Chỉnh sửa đề kiểm tra' : 'Soạn thảo bài kiểm tra mới' }}
@@ -56,10 +56,10 @@
       </div>
       <div class="field-row-2">
         <div class="form-field">
-          <label class="field-label" for="ed-folder">Thư mục lưu trữ (BR-06)</label>
+          <label class="field-label" for="ed-folder">Thư mục lưu trữ</label>
           <select id="ed-folder" class="select-input" [ngModel]="folderId()" (ngModelChange)="onFieldChange(folderId, +$event)">
             @for (f of folders(); track f.id) {
-              <option [value]="f.id">{{ f.name }} (C{{ f.level }})</option>
+              <option [value]="f.id">{{ f.name }}</option>
             }
           </select>
         </div>
@@ -119,7 +119,7 @@
 
 @if (syntaxWarnings().length > 0) {
   <div class="card">
-    <strong>Cảnh báo cú pháp (BR-07):</strong>
+    <strong>Cảnh báo cú pháp:</strong>
     <ul class="type-body-sm">
       @for (w of syntaxWarnings(); track w) {
         <li>{{ w }}</li>
@@ -274,7 +274,7 @@
   <div class="modal-backdrop" (click)="showShareModal.set(false)">
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 class="modal-title">Link &amp; Mã QR chia sẻ (UC20)</h3>
+        <h3 class="modal-title">Link &amp; Mã QR chia sẻ</h3>
         <button type="button" class="btn btn-ghost btn-icon" (click)="showShareModal.set(false)">
           <ef-icon name="close" [size]="16" />
         </button>

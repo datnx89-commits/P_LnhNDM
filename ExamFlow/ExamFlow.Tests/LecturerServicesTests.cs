@@ -77,6 +77,48 @@ public class LecturerServicesTests
     }
 
     [Fact]
+    public async Task FolderUpdate_UpdatesSortOrder_GradeLevel_And_EnforcesParentHierarchy()
+    {
+        var root1 = new Folder { Id = 1, OwnerId = 1, Level = 1, SubjectId = 10, Name = "Toán" };
+        var root2 = new Folder { Id = 2, OwnerId = 1, Level = 1, SubjectId = 11, Name = "Lý" };
+        var child = new Folder { Id = 3, OwnerId = 1, ParentId = 1, Level = 2, GradeLevelId = 20, Name = "10A1" };
+        var repo = new FakeFolderRepo(root1, root2, child);
+        var catalog = new FakeCatalogRepo(gradeLevel: new GradeLevel { Id = 21, Name = "Lớp 11" });
+        var service = new FolderService(repo, catalog);
+
+        FolderNodeDto updated = await service.UpdateAsync(1, 3, new UpdateFolderRequestDto
+        {
+            Name = "11A1",
+            SortOrder = 5,
+            GradeLevelId = 21,
+            ParentId = 2
+        });
+
+        Assert.Equal("11A1", updated.Name);
+        Assert.Equal(5, updated.SortOrder);
+        Assert.Equal(21, updated.GradeLevelId);
+        Assert.Equal(2, updated.ParentId);
+
+        AppException ex = await Assert.ThrowsAsync<AppException>(() =>
+            service.UpdateAsync(1, 1, new UpdateFolderRequestDto { ParentId = 2 }));
+        Assert.Equal(400, ex.StatusCode);
+    }
+
+    [Fact]
+    public async Task FolderCreate_DuplicateNameInSameParent_Throws_409()
+    {
+        var existing = new Folder { Id = 1, OwnerId = 1, ParentId = null, Level = 1, SubjectId = 10, Name = "Hóa học 10" };
+        var repo = new FakeFolderRepo(existing);
+        var catalog = new FakeCatalogRepo(subject: new Subject { Id = 10, Name = "Hóa học" });
+        var service = new FolderService(repo, catalog);
+
+        AppException ex = await Assert.ThrowsAsync<AppException>(() =>
+            service.CreateAsync(1, new CreateFolderRequestDto { SubjectId = 10, Name = "  hóa học 10  " }));
+
+        Assert.Equal(409, ex.StatusCode);
+    }
+
+    [Fact]
     public async Task CollectionCreate_WithPrivateExam_Throws_400_BR15()
     {
         var service = new ExamCollectionService(new FakeCollectionRepo(publicIds: new() { 10 }));
@@ -118,18 +160,60 @@ public class LecturerServicesTests
 
         Assert.Equal("RESOLVED", result.Status);
         Assert.Equal(42, fakeNotif.LastUserId);
-        Assert.Equal("ERROR_REPORT_RESOLVED", fakeNotif.LastType);
+        Assert.Equal("EXAM_ERROR_RESOLVED", fakeNotif.LastType);
+    }
+
+    [Fact]
+    public async Task TrashPermanentDelete_Folder_DeletesExamsAndChildrenBottomUp()
+    {
+        var now = DateTime.UtcNow;
+        var root = new Folder { Id = 1, OwnerId = 1, Level = 1, Name = "Hóa học", DeletedAt = now };
+        var child = new Folder { Id = 2, OwnerId = 1, ParentId = 1, Level = 2, Name = "Lớp 10", DeletedAt = now };
+        var grandChild = new Folder { Id = 3, OwnerId = 1, ParentId = 2, Level = 3, Name = "Chương 1", DeletedAt = now };
+        var exam = new Exam { Id = 99, OwnerId = 1, FolderId = 3, Title = "Đề 15p", DeletedAt = now };
+        var repo = new FakeTrashRepo(new() { root, child, grandChild }, new() { exam });
+        var service = new TrashService(repo);
+
+        await service.PermanentDeleteAsync(1, "FOLDER", 1);
+
+        Assert.Equal(new List<long> { 99 }, repo.HardDeletedExamIds);
+        Assert.Equal(new List<long> { 3, 2, 1 }, repo.RemovedFolderIds);
+    }
+
+    [Fact]
+    public async Task TrashGetAndRestore_GroupsDeletedSubtreeUnderRootFolder()
+    {
+        var now = DateTime.UtcNow;
+        var root = new Folder { Id = 1, OwnerId = 1, Level = 1, Name = "Hóa học", DeletedAt = now };
+        var child = new Folder { Id = 2, OwnerId = 1, ParentId = 1, Level = 2, Name = "Lớp 10", DeletedAt = now };
+        var examInRoot = new Exam { Id = 99, OwnerId = 1, FolderId = 2, Title = "Đề 15p", DeletedAt = now };
+        var standaloneExam = new Exam { Id = 100, OwnerId = 1, FolderId = 50, Title = "Đề lẻ", DeletedAt = now };
+        var repo = new FakeTrashRepo(new() { root, child }, new() { examInRoot, standaloneExam });
+        var service = new TrashService(repo);
+
+        List<TrashItemDto> list = await service.GetTrashAsync(1, "ALL");
+
+        Assert.Equal(2, list.Count);
+        Assert.Contains(list, i => i.ItemType == "FOLDER" && i.Id == 1 && i.Name == "Hóa học (1 thư mục con, 1 đề)");
+        Assert.Contains(list, i => i.ItemType == "EXAM" && i.Id == 100);
+
+        await service.RestoreAsync(1, "FOLDER", 1);
+
+        Assert.Null(root.DeletedAt);
+        Assert.Null(child.DeletedAt);
+        Assert.Null(examInRoot.DeletedAt);
+        Assert.NotNull(standaloneExam.DeletedAt);
     }
 
     private class FakeFolderRepo : IFolderRepository
     {
-        private readonly Folder? _existing;
+        private readonly List<Folder> _existing;
         public Folder? LastAdded { get; private set; }
-        public FakeFolderRepo(Folder? existing = null) => _existing = existing;
+        public FakeFolderRepo(params Folder[] existing) => _existing = existing.ToList();
 
-        public Task<List<Folder>> GetActiveByOwnerAsync(long ownerId, CancellationToken ct = default) => Task.FromResult(new List<Folder>());
+        public Task<List<Folder>> GetActiveByOwnerAsync(long ownerId, CancellationToken ct = default) => Task.FromResult(_existing);
         public Task<Folder?> GetByIdForOwnerAsync(long id, long ownerId, bool includeDeleted = false, CancellationToken ct = default) =>
-            Task.FromResult(_existing?.Id == id ? _existing : null);
+            Task.FromResult(_existing.FirstOrDefault(f => f.Id == id));
         public Task<Dictionary<long, int>> GetActiveExamCountsByOwnerAsync(long ownerId, CancellationToken ct = default) => Task.FromResult(new Dictionary<long, int>());
         public Task<List<Exam>> GetActiveExamsInFoldersAsync(long ownerId, List<long> folderIds, CancellationToken ct = default) => Task.FromResult(new List<Exam>());
         public Task AddAsync(Folder folder, CancellationToken ct = default) { LastAdded = folder; return Task.CompletedTask; }
@@ -193,5 +277,31 @@ public class LecturerServicesTests
             LastType = type;
             return Task.CompletedTask;
         }
+    }
+
+    private class FakeTrashRepo : ITrashRepository
+    {
+        private readonly List<Folder> _folders;
+        private readonly List<Exam> _exams;
+        public List<long> HardDeletedExamIds { get; } = new();
+        public List<long> RemovedFolderIds { get; } = new();
+
+        public FakeTrashRepo(List<Folder> folders, List<Exam> exams)
+        {
+            _folders = folders;
+            _exams = exams;
+        }
+
+        public Task<List<Folder>> GetDeletedFoldersAsync(long ownerId, CancellationToken ct = default) => Task.FromResult(_folders);
+        public Task<List<Exam>> GetDeletedExamsAsync(long ownerId, CancellationToken ct = default) => Task.FromResult(_exams);
+        public Task<List<ExamCollection>> GetDeletedCollectionsAsync(long ownerId, CancellationToken ct = default) => Task.FromResult(new List<ExamCollection>());
+        public Task<Folder?> GetDeletedFolderByIdAsync(long id, long ownerId, CancellationToken ct = default) => Task.FromResult(_folders.FirstOrDefault(f => f.Id == id));
+        public Task<Exam?> GetDeletedExamByIdAsync(long id, long ownerId, CancellationToken ct = default) => Task.FromResult(_exams.FirstOrDefault(e => e.Id == id));
+        public Task<ExamCollection?> GetDeletedCollectionByIdAsync(long id, long ownerId, CancellationToken ct = default) => Task.FromResult<ExamCollection?>(null);
+        public Task<bool> FolderExistsActiveAsync(long folderId, long ownerId, CancellationToken ct = default) => Task.FromResult(false);
+        public Task HardDeleteExamAsync(long examId, CancellationToken ct = default) { HardDeletedExamIds.Add(examId); return Task.CompletedTask; }
+        public void RemoveFolder(Folder folder) => RemovedFolderIds.Add(folder.Id);
+        public void RemoveCollection(ExamCollection collection) { }
+        public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
     }
 }

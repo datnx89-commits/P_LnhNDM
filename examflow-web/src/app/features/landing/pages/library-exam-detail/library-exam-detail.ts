@@ -1,11 +1,11 @@
-import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { map, switchMap } from 'rxjs';
 import { SessionService } from '@core/services/session';
 import { ToastService } from '@core/services/toast';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
-import { findPublicExam } from '../../data/public-library.mock';
+import { PublicExamDetail, PublicLibraryApiService } from '../../services/public-library-api';
 
 @Component({
   selector: 'ef-library-exam-detail-page',
@@ -14,21 +14,47 @@ import { findPublicExam } from '../../data/public-library.mock';
   templateUrl: './library-exam-detail.html',
   styleUrl: './library-exam-detail.css',
 })
-export class LibraryExamDetailPage {
+export class LibraryExamDetailPage implements OnInit {
   protected readonly session = inject(SessionService);
+  private readonly api = inject(PublicLibraryApiService);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
-  private readonly examId = toSignal(
-    this.route.paramMap.pipe(map((p) => Number(p.get('id')) || 101)),
-    {
-      initialValue: 101,
-    },
-  );
+  protected readonly detail = signal<PublicExamDetail | null>(null);
+  protected readonly loading = signal(true);
 
-  protected readonly exam = computed(() => findPublicExam(this.examId()));
+  ngOnInit(): void {
+    this.route.paramMap
+      .pipe(
+        map((p) => Number(p.get('id'))),
+        switchMap((id) => {
+          this.loading.set(true);
+          return this.api.getExamDetail(id);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (data) => {
+          this.detail.set(data);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.detail.set(null);
+          this.loading.set(false);
+        },
+      });
+  }
 
-  protected downloadCleanPdf(): void {
-    this.toast.show('Đang tải PDF sạch (ẩn đáp án - BR-13).', 'success');
+  protected openPdfAction(): void {
+    const id = this.detail()?.exam.id;
+    if (!id) return;
+    if (this.session.role() === 'STUDENT') {
+      void this.router.navigate(['/student/exams', id]);
+      return;
+    }
+    this.toast.show('Vui lòng đăng nhập tài khoản Sinh viên để tải PDF và làm bài.', 'info');
+    void this.router.navigate(['/auth/login'], { queryParams: { returnUrl: `/student/exams/${id}` } });
   }
 }

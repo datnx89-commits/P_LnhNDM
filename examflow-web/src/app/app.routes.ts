@@ -3,14 +3,6 @@ import { authGuard } from '@core/guards/auth-guard';
 import { roleGuard } from '@core/guards/role-guard';
 
 export const routes: Routes = [
-  { path: 'login', redirectTo: 'auth/login', pathMatch: 'full' },
-  { path: 'register', redirectTo: 'auth/register', pathMatch: 'full' },
-  { path: 'forgot-password', redirectTo: 'auth/forgot-password', pathMatch: 'full' },
-  { path: 'reset-password', redirectTo: 'auth/reset-password', pathMatch: 'full' },
-  { path: 'verify-email', redirectTo: 'auth/verify-email', pathMatch: 'full' },
-  { path: 'onboarding/select-role', redirectTo: 'auth/select-role', pathMatch: 'full' },
-  { path: 'profile', redirectTo: 'account/profile', pathMatch: 'full' },
-  { path: 'notifications', redirectTo: 'account/notifications', pathMatch: 'full' },
   {
     path: 'auth',
     loadChildren: () => import('@features/auth/auth.routes').then((m) => m.AUTH_ROUTES),

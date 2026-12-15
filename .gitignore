@@ -51,3 +51,6 @@ secrets.json
 **/appsettings.*.Local.json
 **/.env
 **/.env.*
+
+# Uploaded local test files
+ExamFlow/ExamFlow.API/wwwroot/uploads/
