@@ -53,7 +53,7 @@
                 <div class="flex gap-xxs div-s3">
                   @if (report.examId) {
                     <a [routerLink]="['/lecturer/exams', report.examId]" class="btn btn-ghost btn-xs">Xem chi tiết</a>
-                    <a [routerLink]="['/lecturer/exams', report.examId]" [queryParams]="{ edit: 1 }" class="btn btn-secondary btn-xs">Sửa đề</a>
+                    <a [routerLink]="['/lecturer/exams', report.examId]" [queryParams]="{ edit: true }" class="btn btn-secondary btn-xs">Sửa đề</a>
                   }
                   @if (report.status === 'PENDING') {
                     <button type="button" class="btn btn-primary btn-xs" (click)="openResolveModal(report)">Xử lý &amp; Phản hồi</button>

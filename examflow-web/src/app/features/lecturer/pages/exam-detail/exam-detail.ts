@@ -60,7 +60,7 @@ export class LecturerExamDetailPage implements OnInit {
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!id) return;
-    const autoEdit = this.route.snapshot.queryParamMap.get('edit') === '1';
+    const autoEdit = this.route.snapshot.queryParamMap.get('edit') === 'true';
     this.loadExam(id, autoEdit);
   }
 
