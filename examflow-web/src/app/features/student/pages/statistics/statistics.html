@@ -4,7 +4,12 @@
       <div class="type-eyebrow type-eyebrow--sky">THỐNG KÊ ÔN TẬP</div>
       <h1 class="type-heading h1-s1">Thống kê ôn tập theo môn học.</h1>
     </div>
-    <span class="badge badge-sky">Tất cả thời gian</span>
+    <form class="flex gap-xs items-center" (submit)="$event.preventDefault(); applyFilter()">
+      <input class="text-input" type="date" name="from" [(ngModel)]="from" aria-label="Từ ngày" />
+      <input class="text-input" type="date" name="to" [(ngModel)]="to" aria-label="Đến ngày" />
+      <button class="btn btn-secondary btn-sm" type="submit">Lọc</button>
+      <button class="btn btn-secondary btn-sm" type="button" (click)="exportCsv()">Xuất CSV</button>
+    </form>
   </div>
 
   <div class="alert alert--sky">
@@ -34,7 +39,8 @@
           @for (stat of stats(); track stat.subjectId) {
             <tr>
               <td>
-                <strong>{{ stat.subjectName }}</strong>
+                <button type="button" class="btn btn-ghost btn-xs" (click)="selectSubject(stat.subjectId)">{{ stat.subjectName }}</button>
+                @if (selectedSubject() === stat.subjectId) { <div class="type-body-sm">{{ stat.correctAnswers }} / {{ stat.totalQuestions }} câu đúng</div> }
               </td>
               <td class="text-center">{{ stat.gradedAttempts }}</td>
               <td class="text-center">
@@ -51,5 +57,19 @@
       </table>
     </div>
   </div>
+  @if (selectedSubject() !== null) {
+    <div class="card">
+      <div class="card__title">Biến động điểm Online (tối đa 20 lượt gần nhất)</div>
+      @if (trendError()) { <div class="alert alert--amber">{{ trendError() }}</div> }
+      <div class="bar-chart">
+        @for (attempt of trend(); track attempt.attemptId) {
+          <div class="bar-row">
+            <div class="bar-row__head"><span>Lượt #{{ attempt.attemptId }}</span><strong>{{ attempt.scorePercentage }}%</strong></div>
+            <div class="bar-row__track"><div class="bar-row__fill" [style.width.%]="attempt.scorePercentage"></div></div>
+          </div>
+        }
+      </div>
+    </div>
+  }
   }
 </div>

@@ -10,17 +10,25 @@ public sealed class StudentInsightsService(
     IStudentInsightsRepository repository,
     IStudentBookmarksService bookmarks) : IStudentInsightsService
 {
-    public async Task<PagedResultDto<StudentAttemptSummaryDto>> GetAttemptsAsync(
+    public Task<PagedResultDto<StudentAttemptSummaryDto>> GetAttemptsAsync(
         long studentId, long? subjectId, string? mode, int page, int pageSize,
         CancellationToken cancellationToken)
+        => SearchAttemptsAsync(studentId, subjectId, mode, null, null, null, page, pageSize, cancellationToken);
+
+    public async Task<PagedResultDto<StudentAttemptSummaryDto>> SearchAttemptsAsync(
+        long studentId, long? subjectId, string? mode, string? query, DateTime? from, DateTime? to,
+        int page, int pageSize, CancellationToken cancellationToken)
     {
         if (page < 1 || pageSize is < 1 or > 100)
             throw new AppException(400, "Page phải từ 1 và pageSize phải từ 1 đến 100.");
         if (mode is not null and not ("ONLINE" or "OFFLINE_CHECK"))
             throw new AppException(400, "Mode không được hỗ trợ.");
+        if (query?.Length > 200 || (from.HasValue && to.HasValue && from > to)
+            || to?.Date == DateTime.MaxValue.Date)
+            throw new AppException(400, "Bộ lọc lịch sử không hợp lệ.");
 
-        var (items, total) = await repository.GetAttemptsAsync(
-            studentId, subjectId, mode, page, pageSize, cancellationToken);
+        var (items, total) = await repository.SearchAttemptsAsync(
+            studentId, subjectId, mode, query?.Trim(), from, to, page, pageSize, cancellationToken);
 
         return new PagedResultDto<StudentAttemptSummaryDto>
         {
@@ -75,6 +83,10 @@ public sealed class StudentInsightsService(
         return new StudentAttemptDetailDto(summary, order, answers);
     }
 
+    public Task<IReadOnlyList<StudentAttemptSummaryDto>> GetInProgressAsync(
+        long studentId, CancellationToken cancellationToken) =>
+        repository.GetInProgressAsync(studentId, cancellationToken);
+
     public async Task<StudentDashboardDto> GetDashboardAsync(
         long studentId, CancellationToken cancellationToken)
     {
@@ -87,6 +99,14 @@ public sealed class StudentInsightsService(
     public Task<IReadOnlyList<StudentSubjectStatsDto>> GetStatsAsync(
         long studentId, CancellationToken cancellationToken) =>
         repository.GetSubjectStatsAsync(studentId, cancellationToken);
+
+    public Task<IReadOnlyList<StudentSubjectStatsDto>> GetStatsAsync(
+        long studentId, DateTime? from, DateTime? to, CancellationToken cancellationToken)
+    {
+        if ((from.HasValue && to.HasValue && from > to) || to?.Date == DateTime.MaxValue.Date)
+            throw new AppException(400, "Khoảng thời gian không hợp lệ.");
+        return repository.GetSubjectStatsAsync(studentId, from, to, cancellationToken);
+    }
 
     private static long[] ReadOrder(string? snapshot)
     {

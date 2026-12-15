@@ -56,6 +56,30 @@ public class AdminGradeLevelDto
     public DateTime UpdatedAt { get; set; }
 }
 
+public class AdminConvertCategoryRequestDto
+{
+    public string SourceType { get; set; } = string.Empty;
+
+    public long SourceId { get; set; }
+
+    public string TargetType { get; set; } = string.Empty;
+
+    public string Name { get; set; } = string.Empty;
+
+    public string? Code { get; set; }
+
+    public int? SortOrder { get; set; }
+}
+
+public class AdminConvertedCategoryDto
+{
+    public string CategoryType { get; set; } = string.Empty;
+
+    public AdminSubjectDto? Subject { get; set; }
+
+    public AdminGradeLevelDto? GradeLevel { get; set; }
+}
+
 public class AdminCreateGradeLevelRequestDto
 {
     public string Name { get; set; } = string.Empty;

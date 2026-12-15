@@ -9,8 +9,12 @@ namespace ExamFlow.Infrastructure.Implement.Repositories;
 
 public sealed class StudentBookmarksRepository(ExamFlowDbContext db) : IStudentBookmarksRepository
 {
-    public async Task<(IReadOnlyList<StudentExamSummaryDto> Items, int Total)> GetBookmarksAsync(
+    public Task<(IReadOnlyList<StudentExamSummaryDto> Items, int Total)> GetBookmarksAsync(
         long studentId, long? subjectId, int page, int pageSize, CancellationToken cancellationToken = default)
+        => SearchBookmarksAsync(studentId, subjectId, null, page, pageSize, cancellationToken);
+
+    public async Task<(IReadOnlyList<StudentExamSummaryDto> Items, int Total)> SearchBookmarksAsync(
+        long studentId, long? subjectId, string? search, int page, int pageSize, CancellationToken cancellationToken = default)
     {
         var query = from bookmark in db.ExamBookmarks.AsNoTracking()
                     join exam in db.VPublicLibraryExams.AsNoTracking()
@@ -24,6 +28,8 @@ public sealed class StudentBookmarksRepository(ExamFlowDbContext db) : IStudentB
 
         if (subjectId is long id)
             query = query.Where(row => row.exam.SubjectId == id);
+        if (!string.IsNullOrWhiteSpace(search))
+            query = query.Where(row => row.exam.Title.Contains(search));
 
         var total = await query.CountAsync(cancellationToken);
         var rows = await query.OrderByDescending(row => row.bookmark.CreatedAt)

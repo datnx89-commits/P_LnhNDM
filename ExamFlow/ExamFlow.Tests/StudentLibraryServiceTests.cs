@@ -304,6 +304,11 @@ public sealed class StudentLibraryServiceTests
             var reportItem = Assert.Single(myReports);
             Assert.Equal(created.Id, reportItem.Id);
             Assert.Equal("Đề công khai Toán", reportItem.ExamTitle);
+            var forbiddenWithdraw = await Assert.ThrowsAsync<AppException>(() =>
+                reports.WithdrawAsync(11, created.Id, CancellationToken.None));
+            Assert.Equal(404, forbiddenWithdraw.StatusCode);
+            await reports.WithdrawAsync(10, created.Id, CancellationToken.None);
+            Assert.Equal("WITHDRAWN", Assert.Single(await reports.GetAsync(10, CancellationToken.None)).Status);
         }
     }
 }

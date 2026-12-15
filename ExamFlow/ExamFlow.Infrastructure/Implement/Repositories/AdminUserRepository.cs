@@ -114,6 +114,11 @@ public class AdminUserRepository : IAdminUserRepository
         return (items, totalItems);
     }
 
+    public Task<User?> GetByIdReadOnlyAsync(long id, CancellationToken cancellationToken = default)
+    {
+        return _dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+    }
+
     public Task<User?> GetByIdForUpdateAsync(long id, CancellationToken cancellationToken = default)
     {
         return _dbContext.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
@@ -130,9 +135,29 @@ public class AdminUserRepository : IAdminUserRepository
             .CountAsync(u => u.Role == "ADMIN" && u.Status == "ACTIVE", cancellationToken);
     }
 
+    public async Task<bool> HasBlockingReferencesAsync(long userId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Folders.AsNoTracking().AnyAsync(f => f.OwnerId == userId, cancellationToken)
+            || await _dbContext.Exams.AsNoTracking().AnyAsync(e => e.OwnerId == userId || e.ModeratedBy == userId, cancellationToken)
+            || await _dbContext.ExamCollections.AsNoTracking().AnyAsync(c => c.OwnerId == userId, cancellationToken)
+            || await _dbContext.HeaderTemplates.AsNoTracking().AnyAsync(h => h.OwnerId == userId, cancellationToken)
+            || await _dbContext.PrintLayoutPresets.AsNoTracking().AnyAsync(p => p.OwnerId == userId, cancellationToken)
+            || await _dbContext.ExamBookmarks.AsNoTracking().AnyAsync(b => b.StudentId == userId, cancellationToken)
+            || await _dbContext.ExamAttempts.AsNoTracking().AnyAsync(a => a.StudentId == userId, cancellationToken)
+            || await _dbContext.ExamErrorReports.AsNoTracking().AnyAsync(r => r.ReporterId == userId || r.HandlerId == userId, cancellationToken)
+            || await _dbContext.Subjects.AsNoTracking().AnyAsync(s => s.CreatedBy == userId, cancellationToken)
+            || await _dbContext.GradeLevels.AsNoTracking().AnyAsync(g => g.CreatedBy == userId, cancellationToken)
+            || await _dbContext.AuditLogs.AsNoTracking().AnyAsync(l => l.ActorId == userId, cancellationToken);
+    }
+
     public async Task AddAsync(User user, CancellationToken cancellationToken = default)
     {
         await _dbContext.Users.AddAsync(user, cancellationToken);
+    }
+
+    public void Remove(User user)
+    {
+        _dbContext.Users.Remove(user);
     }
 
     private static string? ExtractReasonFromJson(string? detailsJson)

@@ -16,9 +16,9 @@ public sealed class StudentBookmarksController(IStudentBookmarksService bookmark
 
     [HttpGet]
     public Task<PagedResultDto<StudentExamSummaryDto>> Get(
-        [FromQuery] long? subjectId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20,
+        [FromQuery] long? subjectId, [FromQuery] string? q, [FromQuery] int page = 1, [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default) =>
-        bookmarks.GetAsync(StudentId, subjectId, page, pageSize, cancellationToken);
+        bookmarks.SearchAsync(StudentId, subjectId, q, page, pageSize, cancellationToken);
 
     [HttpPut("{examId:long}")]
     public async Task<IActionResult> Save(long examId, CancellationToken cancellationToken)

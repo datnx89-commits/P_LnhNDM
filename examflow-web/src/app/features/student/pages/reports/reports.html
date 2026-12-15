@@ -6,6 +6,13 @@
     </div>
   </div>
 
+  <div class="flex gap-xs items-center">
+    <input class="text-input" [(ngModel)]="search" placeholder="Tìm báo cáo" aria-label="Tìm báo cáo" />
+    <select class="select-input" [(ngModel)]="status" aria-label="Lọc trạng thái">
+      <option value="ALL">Tất cả trạng thái</option><option value="PENDING">Chờ xử lý</option><option value="RESOLVED">Đã xử lý</option><option value="WITHDRAWN">Đã thu hồi</option>
+    </select>
+  </div>
+
   @if (loading()) { <div class="card type-body-sm">Đang tải báo cáo...</div> }
   @if (error()) { <div class="alert alert--amber">{{ error() }} <button class="btn btn-secondary btn-xs" (click)="load()">Thử lại</button></div> }
   @if (!loading() && !error()) {
@@ -19,15 +26,16 @@
             <th>Nội dung báo cáo</th>
             <th>Trạng thái</th>
             <th>Phản hồi từ Giảng viên / Admin</th>
+            <th>Thao tác</th>
           </tr>
         </thead>
         <tbody>
-          @if (reports().length === 0) {
+          @if (filtered().length === 0) {
             <tr>
-              <td colspan="5" class="text-center type-body-sm td-s1">Bạn chưa gửi báo cáo lỗi nào.</td>
+              <td colspan="6" class="text-center type-body-sm td-s1">Không có báo cáo phù hợp.</td>
             </tr>
           } @else {
-            @for (rep of reports(); track rep.id) {
+            @for (rep of filtered(); track rep.id) {
               <tr>
                 <td>
                   @if (rep.examId) { <a class="a-s1" [routerLink]="['/student/exams', rep.examId]">{{ rep.examTitle || 'Đề #' + rep.examId }}</a> }
@@ -42,10 +50,11 @@
                 <td>{{ rep.description }}</td>
                 <td>
                   <span class="badge" [class]="rep.status === 'RESOLVED' ? 'badge-emerald' : 'badge-amber'">
-                    {{ rep.status === 'RESOLVED' ? 'Đã xử lý' : 'Chờ xử lý' }}
+                    {{ rep.status === 'RESOLVED' ? 'Đã xử lý' : rep.status === 'WITHDRAWN' ? 'Đã thu hồi' : 'Chờ xử lý' }}
                   </span>
                 </td>
                 <td>{{ rep.handlerNote ?? '—' }}</td>
+                <td>@if (rep.status === 'PENDING') { <button type="button" class="btn btn-secondary btn-xs" (click)="withdraw(rep.id)">Thu hồi</button> }</td>
               </tr>
             }
           }
