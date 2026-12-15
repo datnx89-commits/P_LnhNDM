@@ -1,7 +1,6 @@
 <div class="page-header">
   <div>
-    <div class="type-eyebrow type-eyebrow--fuchsia">QUẢN LÝ NGƯỜI DÙNG</div>
-    <h1 class="type-heading h1-s1">Quản lý người dùng &amp; Phân quyền.</h1>
+    <h1 class="type-heading h1-s1">Quản lý người dùng &amp; Phân quyền</h1>
   </div>
   <button type="button" class="btn btn-primary btn-sm" (click)="openCreateModal()">+ Tạo tài khoản mới</button>
 </div>
@@ -53,6 +52,7 @@
       <thead>
         <tr>
           <th>Người dùng</th>
+          <th>Số điện thoại</th>
           <th>Vai trò</th>
           <th>Trạng thái</th>
           <th class="th-s1">Token Ver.</th>
@@ -62,7 +62,7 @@
       <tbody>
         @if (loading()) {
           <tr>
-            <td colspan="5" class="text-center type-body-sm td-s1">Đang tải danh sách người dùng...</td>
+            <td colspan="6" class="text-center type-body-sm td-s1">Đang tải danh sách người dùng...</td>
           </tr>
         } @else {
           @for (user of users(); track user.id) {
@@ -72,11 +72,15 @@
                 @if (isSelf(user)) {
                   <span class="badge badge-sky" style="margin-left: 6px;">Bạn</span>
                 }
+                @if (isSuperAdminUser(user)) {
+                  <span class="badge badge-ink" style="margin-left: 6px;">Admin tổng</span>
+                }
                 <div class="type-body-sm div-s2">{{ user.email }}</div>
                 @if (user.status === 'LOCKED' && user.lockReason) {
                   <div class="type-body-sm div-s3">Lý do khóa: {{ user.lockReason }}</div>
                 }
               </td>
+              <td class="type-mono">{{ user.phone || '—' }}</td>
               <td>
                 <span class="badge" [class]="roleBadgeClass(user.role)">{{ roleLabel(user.role) }}</span>
               </td>
@@ -88,24 +92,38 @@
               <td class="type-mono th-s1">v{{ user.tokenVersion }}</td>
               <td class="th-s1">
                 <div class="flex gap-xxs div-s4">
-                  <button type="button" class="btn btn-secondary btn-xs" (click)="openEditModal(user)">Sửa / Đổi quyền</button>
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-xs"
+                    [disabled]="isSuperAdminUser(user) && !isSuperAdmin()"
+                    (click)="openEditModal(user)">
+                    {{ isSuperAdmin() ? 'Sửa / Đổi quyền' : 'Xem / Đổi vai trò' }}
+                  </button>
                   @if (user.status !== 'PENDING_EMAIL') {
                     <button
                       type="button"
                       class="btn btn-xs"
                       [class]="user.status === 'ACTIVE' ? 'btn-danger' : 'btn-secondary'"
-                      [disabled]="isSelf(user) && user.status === 'ACTIVE'"
+                      [disabled]="!canModifyAccountState(user)"
                       [title]="isSelf(user) ? 'Không thể tự khóa tài khoản của chính bạn' : ''"
                       (click)="openLockModal(user)">
                       {{ user.status === 'ACTIVE' ? 'Khóa' : 'Mở khóa' }}
                     </button>
                   }
+                  <button
+                    type="button"
+                    class="btn btn-danger btn-xs"
+                    [disabled]="!canModifyAccountState(user)"
+                    [title]="isSelf(user) ? 'Không thể tự xóa tài khoản của chính bạn' : ''"
+                    (click)="openDeleteModal(user)">
+                    Xóa
+                  </button>
                 </div>
               </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="5" class="text-center type-body-sm td-s1">Không tìm thấy tài khoản phù hợp với bộ lọc hiện tại.</td>
+              <td colspan="6" class="text-center type-body-sm td-s1">Không tìm thấy tài khoản phù hợp với bộ lọc hiện tại.</td>
             </tr>
           }
         }
@@ -170,7 +188,7 @@
   <div class="modal-backdrop" (click)="closeModals()">
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 class="modal-title">Chỉnh sửa &amp; Phân quyền</h3>
+        <h3 class="modal-title">{{ isSuperAdmin() ? 'Chỉnh sửa & Phân quyền' : 'Thông tin & Phân quyền' }}</h3>
         <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModals()" [disabled]="submitting()">
           <ef-icon name="close" [size]="16" />
         </button>
@@ -180,18 +198,23 @@
           @if (formError()) {
             <div class="alert alert--rose">{{ formError() }}</div>
           }
+          @if (!isSuperAdmin()) {
+            <div class="alert alert--sky">
+              Bạn chỉ có quyền xem thông tin cá nhân và thay đổi vai trò. Chỉ tài khoản Admin tổng (admin&#64;examflow.vn) mới được chỉnh sửa họ tên và số điện thoại.
+            </div>
+          }
           <div class="type-body-sm">{{ target.email }}</div>
           <div class="form-field">
             <label class="field-label" for="adm-edit-name">Họ và tên</label>
-            <input id="adm-edit-name" type="text" name="editFullName" class="text-input" [(ngModel)]="editForm.fullName" required />
+            <input id="adm-edit-name" type="text" name="editFullName" class="text-input" [(ngModel)]="editForm.fullName" [disabled]="!isSuperAdmin()" [required]="isSuperAdmin()" />
           </div>
           <div class="form-field">
             <label class="field-label" for="adm-edit-phone">Số điện thoại</label>
-            <input id="adm-edit-phone" type="text" name="editPhone" class="text-input" [(ngModel)]="editForm.phone" />
+            <input id="adm-edit-phone" type="text" name="editPhone" class="text-input" [(ngModel)]="editForm.phone" [disabled]="!isSuperAdmin()" />
           </div>
           <div class="form-field">
             <label class="field-label" for="adm-edit-role">Vai trò</label>
-            <select id="adm-edit-role" name="editRole" class="select-input" [(ngModel)]="editForm.role" [disabled]="isSelf(target)">
+            <select id="adm-edit-role" name="editRole" class="select-input" [(ngModel)]="editForm.role" [disabled]="isSelf(target) || (isSuperAdminUser(target) && !isSuperAdmin())">
               <option value="LECTURER">Giảng viên</option>
               <option value="STUDENT">Sinh viên</option>
               <option value="ADMIN">Quản trị viên</option>
@@ -232,14 +255,13 @@
               <span>
                 Khóa tài khoản
                 <strong>{{ target.fullName }}</strong>
-                ({{ target.email }}) sẽ thu hồi toàn bộ phiên đăng nhập hiện tại (tăng Token Ver. lên v{{ target.tokenVersion + 1 }}
-                ) và ghi nhật ký hệ thống.
+                ({{ target.email }}) sẽ thu hồi toàn bộ phiên đăng nhập hiện tại (tăng Token Ver. lên v{{ target.tokenVersion + 1 }}) và ghi nhật ký.
               </span>
             } @else {
               <span>
                 Mở khóa tài khoản
                 <strong>{{ target.fullName }}</strong>
-                ({{ target.email }}) cho phép người dùng đăng nhập lại và ghi Audit Log.
+                ({{ target.email }}) cho phép người dùng đăng nhập lại và ghi nhật ký.
               </span>
             }
           </div>
@@ -255,7 +277,7 @@
               name="lockReason"
               class="textarea-input"
               rows="3"
-              placeholder="Nhập lý do xác nhận lưu vào Audit Log..."
+              placeholder="Nhập lý do xác nhận..."
               [(ngModel)]="lockReason"
               [required]="target.status === 'ACTIVE'"></textarea>
           </div>
@@ -267,6 +289,36 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+}
+
+@if (deleteTarget(); as target) {
+  <div class="modal-backdrop" (click)="closeModals()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Xác nhận xóa tài khoản</h3>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModals()" [disabled]="submitting()">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        @if (formError()) {
+          <div class="alert alert--rose">{{ formError() }}</div>
+        }
+        <div class="alert alert--rose">
+          <span>
+            Bạn chắc chắn muốn xóa tài khoản <strong>{{ target.fullName }}</strong> ({{ target.email }})?
+            Nếu tài khoản đã có dữ liệu liên quan (đề thi, thư mục, lượt làm bài, báo cáo hoặc nhật ký), hệ thống sẽ từ chối xóa và đề xuất dùng chức năng Khóa tài khoản.
+          </span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeModals()" [disabled]="submitting()">Hủy</button>
+        <button type="button" class="btn btn-danger" [disabled]="submitting()" (click)="confirmDeleteUser()">
+          {{ submitting() ? 'Đang xóa...' : 'Xác nhận xóa' }}
+        </button>
+      </div>
     </div>
   </div>
 }

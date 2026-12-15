@@ -15,6 +15,8 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ExamFlow.Tests;
@@ -96,7 +98,8 @@ public sealed class StudentApiContractAndDiTests
     {
         var middleware = new GlobalExceptionMiddleware(
             _ => throw new AppException(statusCode, "Thông báo lỗi", code: code),
-            NullLogger<GlobalExceptionMiddleware>.Instance);
+            NullLogger<GlobalExceptionMiddleware>.Instance,
+            CreateHostEnvironment());
 
         var context = new DefaultHttpContext
         {
@@ -124,7 +127,8 @@ public sealed class StudentApiContractAndDiTests
     {
         var middleware = new GlobalExceptionMiddleware(
             _ => throw new InvalidOperationException("Unexpected failure"),
-            NullLogger<GlobalExceptionMiddleware>.Instance);
+            NullLogger<GlobalExceptionMiddleware>.Instance,
+            CreateHostEnvironment());
 
         var context = new DefaultHttpContext
         {
@@ -269,5 +273,15 @@ public sealed class StudentApiContractAndDiTests
 
         public Task<StudentErrorReportDto> CreateAsync(long studentId, CreateStudentErrorReportDto request, CancellationToken cancellationToken) =>
             Task.FromResult(new StudentErrorReportDto(1, request.ExamId, request.QuestionId, request.ReportScope, request.Category, request.Description, "PENDING", DateTime.UtcNow));
+    }
+
+    private static IHostEnvironment CreateHostEnvironment() => new TestHostEnvironment();
+
+    private sealed class TestHostEnvironment : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = Environments.Development;
+        public string ApplicationName { get; set; } = nameof(StudentApiContractAndDiTests);
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 }

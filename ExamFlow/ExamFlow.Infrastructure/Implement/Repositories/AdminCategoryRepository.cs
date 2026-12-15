@@ -76,6 +76,11 @@ public class AdminCategoryRepository : IAdminCategoryRepository
         await _dbContext.Subjects.AddAsync(subject, cancellationToken);
     }
 
+    public void RemoveSubject(Subject subject)
+    {
+        _dbContext.Subjects.Remove(subject);
+    }
+
     public async Task<(int FolderCount, int CollectionCount)> GetSubjectUsageAsync(long subjectId, CancellationToken cancellationToken = default)
     {
         int folderCount = await _dbContext.Folders.AsNoTracking()
@@ -141,6 +146,11 @@ public class AdminCategoryRepository : IAdminCategoryRepository
     public async Task AddGradeLevelAsync(GradeLevel gradeLevel, CancellationToken cancellationToken = default)
     {
         await _dbContext.GradeLevels.AddAsync(gradeLevel, cancellationToken);
+    }
+
+    public void RemoveGradeLevel(GradeLevel gradeLevel)
+    {
+        _dbContext.GradeLevels.Remove(gradeLevel);
     }
 
     public async Task<(int FolderCount, int CollectionCount)> GetGradeLevelUsageAsync(long gradeLevelId, CancellationToken cancellationToken = default)

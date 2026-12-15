@@ -1,7 +1,6 @@
 <div class="page-header">
   <div>
-    <div class="type-eyebrow type-eyebrow--fuchsia">KIỂM DUYỆT ĐỀ CÔNG KHAI</div>
-    <h1 class="type-heading h1-s1">Kiểm duyệt đề công khai.</h1>
+    <h1 class="type-heading h1-s1">Kiểm duyệt đề công khai</h1>
   </div>
 </div>
 
@@ -110,11 +109,11 @@
           <div class="alert" [class]="targetHideState() ? 'alert--rose' : 'alert--sky'">
             @if (targetHideState()) {
               <span>
-                Đề <strong>{{ exam.title }}</strong> (GV: {{ exam.lecturerName }}) sẽ bị gỡ khỏi thư viện công khai, gửi thông báo tới giảng viên và lưu nhật ký hệ thống.
+                Đề <strong>{{ exam.title }}</strong> (GV: {{ exam.lecturerName }}) sẽ bị gỡ khỏi thư viện công khai, gửi thông báo tới giảng viên và lưu nhật ký hoạt động.
               </span>
             } @else {
               <span>
-                Đề <strong>{{ exam.title }}</strong> (GV: {{ exam.lecturerName }}) sẽ được hiển thị trở lại trên thư viện công khai, gửi thông báo tới giảng viên và lưu nhật ký hệ thống.
+                Đề <strong>{{ exam.title }}</strong> (GV: {{ exam.lecturerName }}) sẽ được hiển thị trở lại trên thư viện công khai, gửi thông báo tới giảng viên và lưu nhật ký hoạt động.
               </span>
             }
           </div>

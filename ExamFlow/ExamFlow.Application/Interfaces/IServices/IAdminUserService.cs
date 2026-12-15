@@ -26,4 +26,10 @@ public interface IAdminUserService
         long targetUserId,
         AdminUpdateUserStatusRequestDto request,
         CancellationToken cancellationToken = default);
+
+    Task DeleteUserAsync(
+        long actorId,
+        string? ipAddress,
+        long targetUserId,
+        CancellationToken cancellationToken = default);
 }

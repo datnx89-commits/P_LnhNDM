@@ -89,4 +89,17 @@ public class AdminCategoriesController : AdminControllerBase
             cancellationToken);
         return Ok(updated);
     }
+
+    [HttpPost("categories/convert")]
+    public async Task<ActionResult<AdminConvertedCategoryDto>> ConvertCategory(
+        [FromBody] AdminConvertCategoryRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        AdminConvertedCategoryDto converted = await _categoryService.ConvertCategoryAsync(
+            GetCurrentActorId(),
+            GetClientIpAddress(),
+            request,
+            cancellationToken);
+        return Ok(converted);
+    }
 }
