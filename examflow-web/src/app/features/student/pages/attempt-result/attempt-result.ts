@@ -26,6 +26,22 @@ export class StudentAttemptResultPage implements OnInit {
   protected readonly reportModalOpen = signal(false);
   protected readonly reportQuestionId = signal<number | null>(null);
   protected readonly reportTarget = signal('Toàn đề');
+  protected readonly practicing = signal(false);
+  protected readonly practiceAnswers = signal<Record<number, number[]>>({});
+  protected readonly practiceChecked = signal(false);
+  protected readonly downloading = signal(false);
+  protected readonly wrongQuestions = computed(() => {
+    const wrongIds = new Set(this.detail()?.answers.filter(a => a.isCorrect === false).map(a => a.questionId) ?? []);
+    return this.answerKey() ? this.exam()?.questions.filter(q => wrongIds.has(q.id)) ?? [] : [];
+  });
+  protected readonly practiceScore = computed(() => {
+    const keys = new Map(this.answerKey()?.answers.map(a => [a.questionId, a.correctOptionIds]) ?? []);
+    return this.wrongQuestions().filter(q => {
+      const chosen = this.practiceAnswers()[q.id] ?? [];
+      const correct = keys.get(q.id) ?? [];
+      return chosen.length === correct.length && chosen.every(id => correct.includes(id));
+    }).length;
+  });
   protected readonly reportCategories = REPORT_CATEGORIES;
   protected reportCategory: string = REPORT_CATEGORIES[0].value;
   protected reportDescription = '';
@@ -78,6 +94,31 @@ export class StudentAttemptResultPage implements OnInit {
     } catch {
       if (!this.detail()) this.error.set('Không tìm thấy lượt làm hoặc bạn không có quyền xem.');
     }
+  }
+  protected async downloadResultPdf(): Promise<void> {
+    const id = this.detail()?.attempt.attemptId;
+    if (!id || this.downloading()) return;
+    this.downloading.set(true);
+    try {
+      const blob = await firstValueFrom(this.api.resultPdf(id));
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a'); link.href = url; link.download = `result-${id}.pdf`; link.click();
+      URL.revokeObjectURL(url);
+    } catch { this.toast.show('Không xuất được PDF kết quả.', 'warning'); }
+    finally { this.downloading.set(false); }
+  }
+  protected togglePractice(): void {
+    this.practicing.update(value => !value);
+    this.practiceAnswers.set({});
+    this.practiceChecked.set(false);
+  }
+  protected choosePractice(questionId: number, optionId: number, multiple: boolean): void {
+    if (this.practiceChecked()) return;
+    const previous = this.practiceAnswers()[questionId] ?? [];
+    const selected = multiple
+      ? previous.includes(optionId) ? previous.filter(id => id !== optionId) : [...previous, optionId]
+      : [optionId];
+    this.practiceAnswers.update(answers => ({ ...answers, [questionId]: selected }));
   }
   protected openReportModal(questionId: number | null, order?: number): void {
     this.reportQuestionId.set(questionId);

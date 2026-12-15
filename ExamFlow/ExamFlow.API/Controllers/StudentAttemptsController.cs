@@ -15,12 +15,17 @@ public sealed class StudentAttemptsController(
 {
     private long StudentId => long.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
+    [HttpGet("in-progress")]
+    public Task<IReadOnlyList<StudentAttemptSummaryDto>> InProgress(CancellationToken cancellationToken) =>
+        insights.GetInProgressAsync(StudentId, cancellationToken);
+
     [HttpGet]
     public Task<PagedResultDto<StudentAttemptSummaryDto>> Get(
-        [FromQuery] long? subjectId, [FromQuery] string? mode,
+        [FromQuery] long? subjectId, [FromQuery] string? mode, [FromQuery] string? q,
+        [FromQuery] DateTime? from, [FromQuery] DateTime? to,
         [FromQuery] int page = 1, [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default) =>
-        insights.GetAttemptsAsync(StudentId, subjectId, mode, page, pageSize, cancellationToken);
+        insights.SearchAttemptsAsync(StudentId, subjectId, mode, q, from, to, page, pageSize, cancellationToken);
 
     [HttpGet("{attemptId:long}")]
     public Task<StudentAttemptDetailDto> GetOne(long attemptId, CancellationToken cancellationToken) =>

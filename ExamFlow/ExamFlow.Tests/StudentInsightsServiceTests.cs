@@ -95,6 +95,9 @@ public sealed class StudentInsightsServiceTests
             Assert.Equal(4, subject.TotalQuestions);
             Assert.Equal(50, subject.CorrectRate);
             Assert.Equal(50, subject.AverageScore);
+            var filtered = await insights.GetStatsAsync(10, new DateTime(2026, 1, 1),
+                new DateTime(2026, 1, 2), CancellationToken.None);
+            Assert.Equal(0, Assert.Single(filtered).AverageScore);
         }
     }
 
@@ -145,6 +148,12 @@ public sealed class StudentInsightsServiceTests
 
             var history = await insights.GetAttemptsAsync(10, 1, "ONLINE", 1, 20, CancellationToken.None);
             Assert.Equal(6, history.Items.Count);
+            var searched = await insights.SearchAttemptsAsync(10, null, "ONLINE", "Toán",
+                new DateTime(2026, 1, 4), new DateTime(2026, 1, 5), 1, 20, CancellationToken.None);
+            Assert.Equal(2, searched.Pagination.TotalItems);
+            Assert.All(searched.Items, a => Assert.Equal(1, a.ExamId));
+            var drafts = await insights.GetInProgressAsync(10, CancellationToken.None);
+            Assert.Equal(7, Assert.Single(drafts).AttemptId);
             var allHistory = await insights.GetAttemptsAsync(10, null, null, 1, 20, CancellationToken.None);
             var hiddenHistory = Assert.Single(allHistory.Items.Where(a => a.AttemptId == 3));
             Assert.Equal("Đề không còn khả dụng", hiddenHistory.ExamTitle);

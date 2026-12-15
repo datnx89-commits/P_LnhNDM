@@ -400,6 +400,8 @@ public sealed class StudentExamActionServiceTests
     {
         public byte[] Generate(string title, string paperSize, IReadOnlyList<StudentQuestionDto> questions) =>
             throw new NotSupportedException();
+        public byte[] GenerateResult(StudentAttemptDetailDto attempt, IReadOnlyList<StudentQuestionDto> questions,
+            StudentAnswerKeyDto? answerKey) => throw new NotSupportedException();
     }
 
     private sealed class FailOnSaveAnswersRepository(IStudentExamActionRepository inner) : IStudentExamActionRepository

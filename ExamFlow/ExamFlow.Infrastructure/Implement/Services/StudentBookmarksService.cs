@@ -8,14 +8,20 @@ namespace ExamFlow.Infrastructure.Implement.Services;
 
 public sealed class StudentBookmarksService(IStudentBookmarksRepository repository) : IStudentBookmarksService
 {
-    public async Task<PagedResultDto<StudentExamSummaryDto>> GetAsync(
+    public Task<PagedResultDto<StudentExamSummaryDto>> GetAsync(
         long studentId, long? subjectId, int page, int pageSize, CancellationToken cancellationToken)
+        => SearchAsync(studentId, subjectId, null, page, pageSize, cancellationToken);
+
+    public async Task<PagedResultDto<StudentExamSummaryDto>> SearchAsync(
+        long studentId, long? subjectId, string? query, int page, int pageSize, CancellationToken cancellationToken)
     {
         if (page < 1 || pageSize is < 1 or > 100)
             throw new AppException(400, "Page phải từ 1 và pageSize phải từ 1 đến 100.");
 
-        var (items, total) = await repository.GetBookmarksAsync(
-            studentId, subjectId, page, pageSize, cancellationToken);
+        if (query?.Length > 200)
+            throw new AppException(400, "Từ khóa quá dài.");
+        var (items, total) = await repository.SearchBookmarksAsync(
+            studentId, subjectId, query?.Trim(), page, pageSize, cancellationToken);
 
         return new PagedResultDto<StudentExamSummaryDto>
         {

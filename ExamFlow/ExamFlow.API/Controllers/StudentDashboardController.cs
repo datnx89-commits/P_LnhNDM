@@ -18,6 +18,7 @@ public sealed class StudentDashboardController(IStudentInsightsService insights)
         insights.GetDashboardAsync(StudentId, cancellationToken);
 
     [HttpGet("stats/by-subject")]
-    public Task<IReadOnlyList<StudentSubjectStatsDto>> GetStats(CancellationToken cancellationToken) =>
-        insights.GetStatsAsync(StudentId, cancellationToken);
+    public Task<IReadOnlyList<StudentSubjectStatsDto>> GetStats(
+        [FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken cancellationToken) =>
+        insights.GetStatsAsync(StudentId, from, to, cancellationToken);
 }
