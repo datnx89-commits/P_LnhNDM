@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
+using System.Threading.RateLimiting;
 using ExamFlow.API.Middleware;
 using ExamFlow.Application.Interfaces.IRepositories;
 using ExamFlow.Application.Interfaces.IServices;
@@ -8,6 +10,8 @@ using ExamFlow.Infrastructure.DbContext;
 using ExamFlow.Infrastructure.Implement.Repositories;
 using ExamFlow.Infrastructure.Implement.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -73,6 +77,9 @@ builder.Services.AddScoped<IExamCollectionService, ExamCollectionService>();
 builder.Services.AddScoped<ITrashService, TrashService>();
 builder.Services.AddScoped<ILecturerErrorReportService, LecturerErrorReportService>();
 
+// Dependency Injection: Student (TV4)
+builder.Services.AddStudentServices();
+
 // Dependency Injection: Services (TV5 - Admin)
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
@@ -129,6 +136,20 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("StudentPdf", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? context.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
 
 builder.Services.AddCors(options =>
 {
@@ -141,7 +162,32 @@ builder.Services.AddCors(options =>
     });
 });
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var message = context.ModelState.Values
+                .SelectMany(value => value.Errors)
+                .Select(error => error.ErrorMessage)
+                .FirstOrDefault(error => !string.IsNullOrWhiteSpace(error))
+                ?? "Dữ liệu đầu vào không hợp lệ.";
+
+            var problem = new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Bad Request",
+                Detail = message,
+                Instance = context.HttpContext.Request.Path
+            };
+            problem.Extensions["code"] = "VALIDATION_ERROR";
+            problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+            return new BadRequestObjectResult(problem)
+            {
+                ContentTypes = { "application/problem+json" }
+            };
+        };
+    });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -170,14 +216,41 @@ builder.Services.AddSwaggerGen(options =>
 var app = builder.Build();
 
 app.UseMiddleware<GlobalExceptionMiddleware>();
+app.UseStatusCodePages(async statusContext =>
+{
+    var http = statusContext.HttpContext;
+    var status = http.Response.StatusCode;
+    if (status is not (401 or 403 or 404 or 429))
+        return;
+
+    var problem = new ProblemDetails
+    {
+        Status = status,
+        Title = status switch
+        {
+            401 => "Unauthorized",
+            403 => "Forbidden",
+            404 => "Not Found",
+            _ => "Too Many Requests"
+        },
+        Instance = http.Request.Path
+    };
+    problem.Extensions["code"] = $"HTTP_{status}";
+    problem.Extensions["traceId"] = http.TraceIdentifier;
+    http.Response.ContentType = "application/problem+json";
+    await http.Response.WriteAsync(JsonSerializer.Serialize(problem,
+        new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
+});
 
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+    app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
 }
 
 app.UseStaticFiles();
+app.UseRouting();
 app.UseCors("AngularClient");
 if (!app.Environment.IsDevelopment())
 {
@@ -185,6 +258,7 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 
 app.Run();

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   ActivatedRoute,
   NavigationEnd,
@@ -9,7 +9,7 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import { filter, finalize, map, startWith } from 'rxjs';
+import { filter, finalize, fromEvent, map, merge, startWith } from 'rxjs';
 import { UserRole } from '@core/models/session.model';
 import { SessionService } from '@core/services/session';
 import { ToastService } from '@core/services/toast';
@@ -23,15 +23,17 @@ import { EfIcon } from '@shared/components/ef-icon/ef-icon';
   templateUrl: './app-shell-layout.html',
   styleUrl: './app-shell-layout.css',
 })
-export class AppShellLayout {
+export class AppShellLayout implements OnInit {
   protected readonly session = inject(SessionService);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly mobileSidebarOpen = signal(false);
   protected readonly userMenuOpen = signal(false);
+  protected readonly pendingReportCount = signal(0);
 
   private readonly navState = toSignal(
     this.router.events.pipe(
@@ -60,6 +62,21 @@ export class AppShellLayout {
     return sessionRole === 'GUEST' ? 'LECTURER' : sessionRole;
   });
 
+  // Tách 2 không gian riêng cho Giảng viên: Quản lý Kho (TV3) và Soạn đề & In ấn (TV2).
+  protected readonly lecturerSpace = computed<'warehouse' | 'authoring'>(() => {
+    const url = this.navState().url;
+    if (
+      url.startsWith('/lecturer/exams/new')
+      || /\/lecturer\/exams\/\d+\/edit/.test(url)
+      || url.startsWith('/lecturer/print-settings')
+      || url.startsWith('/lecturer/answer-sheets')
+      || url.startsWith('/lecturer/syntax-guide')
+    ) {
+      return 'authoring';
+    }
+    return 'warehouse';
+  });
+
   protected readonly roleLabel = computed(() => {
     switch (this.activeRole()) {
       case 'STUDENT':
@@ -86,6 +103,29 @@ export class AppShellLayout {
     const data = this.navState().data;
     return (data['breadcrumb'] as string) || (data['title'] as string) || 'Tổng quan';
   });
+
+  ngOnInit(): void {
+    merge(
+      this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)),
+      fromEvent(window, 'ef:reports-changed'),
+    )
+      .pipe(startWith(null), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refreshPendingReports());
+  }
+
+  private refreshPendingReports(): void {
+    if (this.session.role() !== 'LECTURER') {
+      this.pendingReportCount.set(0);
+      return;
+    }
+    this.http
+      .get<unknown[]>(`${environment.apiBaseUrl}/lecturer/error-reports?status=PENDING`)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) => this.pendingReportCount.set(list.length),
+        error: () => undefined,
+      });
+  }
 
   protected toggleSidebar(): void {
     this.mobileSidebarOpen.update((v) => !v);

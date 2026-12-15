@@ -1,17 +1,22 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ToastService } from '@core/services/toast';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
 import { extractApiError } from '@shared/utils/http-error';
-import { ExamCollectionDetail, LecturerExamSummary } from '../../models/lecturer-workspace.model';
+import {
+  ExamCollectionDetail,
+  LecturerExamDetail,
+  LecturerExamSummary,
+} from '../../models/lecturer-workspace.model';
 import { LecturerWorkspaceApiService } from '../../services/lecturer-workspace-api';
 
 @Component({
   selector: 'ef-lecturer-collection-detail',
   standalone: true,
-  imports: [RouterLink, EfIcon],
+  imports: [RouterLink, FormsModule, EfIcon],
   templateUrl: './collection-detail.html',
   styleUrl: './collection-detail.css',
 })
@@ -26,10 +31,22 @@ export class LecturerCollectionDetailPage implements OnInit {
   protected readonly collection = signal<ExamCollectionDetail | null>(null);
   protected readonly publicExams = signal<LecturerExamSummary[]>([]);
   protected readonly showAddModal = signal(false);
+  protected readonly addSearchQuery = signal('');
+  protected readonly previewExam = signal<LecturerExamDetail | null>(null);
+  protected readonly previewLoading = signal(false);
   protected readonly confirmRemoveExamTarget = signal<LecturerExamSummary | null>(null);
   protected readonly selectedToAdd = signal<Set<number>>(new Set());
 
   protected readonly collectionExams = computed(() => this.collection()?.exams ?? []);
+
+  protected readonly filteredPublicExams = computed(() => {
+    const q = this.addSearchQuery().trim().toLowerCase();
+    const list = this.publicExams();
+    if (!q) return list;
+    return list.filter((e) =>
+      `${e.title} ${e.subjectName} ${e.gradeLevelName} ${e.folderPath}`.toLowerCase().includes(q),
+    );
+  });
 
   ngOnInit(): void {
     if (!this.collectionId) return;
@@ -38,6 +55,34 @@ export class LecturerCollectionDetailPage implements OnInit {
       .getExams({ visibility: 'PUBLIC', page: 1, pageSize: 100 })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (res) => this.publicExams.set(res.items) });
+  }
+
+  protected toggleCollectionVisibility(): void {
+    const col = this.collection();
+    if (!col) return;
+    const nextVisibility = col.visibility === 'PUBLIC' ? 'PRIVATE' : 'PUBLIC';
+    this.api
+      .updateCollection(col.id, {
+        title: col.title,
+        description: col.description,
+        subjectId: col.subjectId,
+        gradeLevelId: col.gradeLevelId,
+        visibility: nextVisibility,
+        examIds: col.exams.map((e) => e.id),
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.collection.set(updated);
+          this.toast.show(
+            nextVisibility === 'PUBLIC' ? 'Đã công khai bộ đề.' : 'Đã chuyển bộ đề sang Riêng tư.',
+            'success',
+          );
+        },
+        error: (err: HttpErrorResponse) => {
+          this.toast.show(extractApiError(err, 'Không thể đổi trạng thái bộ đề.'), 'danger');
+        },
+      });
   }
 
   protected copyShareLink(): void {
@@ -59,7 +104,33 @@ export class LecturerCollectionDetailPage implements OnInit {
 
   protected openAddModal(): void {
     this.selectedToAdd.set(new Set(this.collectionExams().map((e) => e.id)));
+    this.addSearchQuery.set('');
+    this.previewExam.set(null);
+    this.previewLoading.set(false);
     this.showAddModal.set(true);
+  }
+
+  protected openPreview(exam: LecturerExamSummary): void {
+    this.previewLoading.set(true);
+    this.previewExam.set(null);
+    this.api
+      .getExamDetail(exam.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (detail) => {
+          this.previewExam.set(detail);
+          this.previewLoading.set(false);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.previewLoading.set(false);
+          this.toast.show(extractApiError(err, 'Không tải được chi tiết bài kiểm tra.'), 'danger');
+        },
+      });
+  }
+
+  protected closePreview(): void {
+    this.previewExam.set(null);
+    this.previewLoading.set(false);
   }
 
   protected toggleSelect(id: number): void {

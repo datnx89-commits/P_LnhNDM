@@ -26,11 +26,17 @@
           @for (report of reports(); track report.id) {
             <tr>
               <td>
-                <strong>{{ report.examTitle }}</strong>
+                @if (report.examId) {
+                  <a [routerLink]="['/lecturer/exams', report.examId]" style="font-weight: 600; color: var(--color-ink)">
+                    {{ report.examTitle }}
+                  </a>
+                } @else {
+                  <strong>{{ report.examTitle }}</strong>
+                }
                 <div class="type-body-sm div-s1">{{ report.questionLabel }} · Người gửi: {{ report.reporterName }}</div>
               </td>
               <td>
-                <span class="badge badge-amber">{{ report.category }}</span>
+                <span class="badge badge-amber">{{ categoryLabel(report.category) }}</span>
               </td>
               <td>
                 <div>{{ report.description }}</div>
@@ -46,9 +52,12 @@
               <td class="th-s1">
                 <div class="flex gap-xxs div-s3">
                   @if (report.examId) {
+                    <a [routerLink]="['/lecturer/exams', report.examId]" class="btn btn-ghost btn-xs">Xem chi tiết</a>
                     <a [routerLink]="['/lecturer/exams', report.examId, 'edit']" class="btn btn-secondary btn-xs">Sửa đề</a>
                   }
-                  <button type="button" class="btn btn-primary btn-xs" (click)="openResolveModal(report)">Xử lý &amp; Phản hồi</button>
+                  @if (report.status === 'PENDING') {
+                    <button type="button" class="btn btn-primary btn-xs" (click)="openResolveModal(report)">Xử lý &amp; Phản hồi</button>
+                  }
                 </div>
               </td>
             </tr>

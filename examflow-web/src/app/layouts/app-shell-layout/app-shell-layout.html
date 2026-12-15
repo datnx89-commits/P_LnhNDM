@@ -10,84 +10,107 @@
 
     <nav class="app-sidebar__nav" aria-label="Điều hướng không gian làm việc">
       @if (activeRole() === 'LECTURER') {
-        <div>
-          <div class="sidebar-group__title">Không gian Giảng viên</div>
-          <div class="sidebar-group__items">
-            <a routerLink="/lecturer/dashboard" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
-              <span class="sidebar-item__left">
-                <ef-icon name="home" />
-                <span>Tổng quan</span>
-              </span>
-            </a>
-            <a routerLink="/lecturer/repository" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
-              <span class="sidebar-item__left">
-                <ef-icon name="folder" />
-                <span>Kho tài liệu cá nhân</span>
-              </span>
-            </a>
-            <a routerLink="/lecturer/exams/new" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
-              <span class="sidebar-item__left">
-                <ef-icon name="file-text" />
-                <span>Soạn đề &amp; Live Preview</span>
-              </span>
-              <span class="badge badge-sky">Mới</span>
-            </a>
-            <a routerLink="/lecturer/collections" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
-              <span class="sidebar-item__left">
-                <ef-icon name="layers" />
-                <span>Bộ đề ôn tập</span>
-              </span>
-            </a>
-          </div>
+        <div class="space-switcher" role="tablist" aria-label="Chuyển không gian Giảng viên">
+          <a
+            routerLink="/lecturer/dashboard"
+            class="space-switcher__btn"
+            [class.is-active]="lecturerSpace() === 'warehouse'"
+            (click)="closeSidebar()"
+          >
+            Quản lý Kho
+          </a>
+          <a
+            routerLink="/lecturer/exams/new"
+            class="space-switcher__btn"
+            [class.is-active]="lecturerSpace() === 'authoring'"
+            (click)="closeSidebar()"
+          >
+            Soạn đề &amp; In
+          </a>
         </div>
 
-        <div>
-          <div class="sidebar-group__title">Tiện ích &amp; Xuất bản</div>
-          <div class="sidebar-group__items">
-            <a routerLink="/lecturer/print-settings" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
-              <span class="sidebar-item__left">
-                <ef-icon name="printer" />
-                <span>Mẫu đầu đề &amp; Bố cục</span>
-              </span>
-            </a>
-            <a routerLink="/lecturer/answer-sheets" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
-              <span class="sidebar-item__left">
-                <ef-icon name="grid" />
-                <span>Phiếu tô đáp án (OMR)</span>
-              </span>
-            </a>
-            <a routerLink="/lecturer/syntax-guide" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
-              <span class="sidebar-item__left">
-                <ef-icon name="help" />
-                <span>Hướng dẫn cú pháp</span>
-              </span>
-            </a>
+        @if (lecturerSpace() === 'warehouse') {
+          <div>
+            <div class="sidebar-group__title">Quản lý Kho tài liệu</div>
+            <div class="sidebar-group__items">
+              <a routerLink="/lecturer/dashboard" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+                <span class="sidebar-item__left">
+                  <ef-icon name="home" />
+                  <span>Tổng quan Kho</span>
+                </span>
+              </a>
+              <a routerLink="/lecturer/repository" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+                <span class="sidebar-item__left">
+                  <ef-icon name="folder" />
+                  <span>Kho tài liệu cá nhân</span>
+                </span>
+              </a>
+              <a routerLink="/lecturer/collections" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+                <span class="sidebar-item__left">
+                  <ef-icon name="layers" />
+                  <span>Bộ đề ôn tập</span>
+                </span>
+              </a>
+            </div>
           </div>
-        </div>
 
-        <div>
-          <div class="sidebar-group__title">Theo dõi &amp; Lưu trữ</div>
-          <div class="sidebar-group__items">
-            <a routerLink="/lecturer/public-stats" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
-              <span class="sidebar-item__left">
-                <ef-icon name="chart" />
-                <span>Thống kê đề công khai</span>
-              </span>
-            </a>
-            <a routerLink="/lecturer/error-reports" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
-              <span class="sidebar-item__left">
-                <ef-icon name="alert" />
-                <span>Báo cáo lỗi đề</span>
-              </span>
-            </a>
-            <a routerLink="/lecturer/trash" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
-              <span class="sidebar-item__left">
-                <ef-icon name="trash" />
-                <span>Thùng rác (30 ngày)</span>
-              </span>
-            </a>
+          <div>
+            <div class="sidebar-group__title">Theo dõi &amp; Lưu trữ</div>
+            <div class="sidebar-group__items">
+              <a routerLink="/lecturer/public-stats" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+                <span class="sidebar-item__left">
+                  <ef-icon name="chart" />
+                  <span>Thống kê đề công khai</span>
+                </span>
+              </a>
+              <a routerLink="/lecturer/error-reports" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+                <span class="sidebar-item__left">
+                  <ef-icon name="alert" />
+                  <span>Báo cáo lỗi đề</span>
+                </span>
+                @if (pendingReportCount() > 0) {
+                  <span class="badge badge-amber">{{ pendingReportCount() }}</span>
+                }
+              </a>
+              <a routerLink="/lecturer/trash" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+                <span class="sidebar-item__left">
+                  <ef-icon name="trash" />
+                  <span>Thùng rác (30 ngày)</span>
+                </span>
+              </a>
+            </div>
           </div>
-        </div>
+        } @else {
+          <div>
+            <div class="sidebar-group__title">Soạn đề &amp; Xuất bản</div>
+            <div class="sidebar-group__items">
+              <a routerLink="/lecturer/exams/new" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+                <span class="sidebar-item__left">
+                  <ef-icon name="file-text" />
+                  <span>Soạn đề &amp; Live Preview</span>
+                </span>
+              </a>
+              <a routerLink="/lecturer/print-settings" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+                <span class="sidebar-item__left">
+                  <ef-icon name="printer" />
+                  <span>Mẫu đầu đề &amp; Bố cục</span>
+                </span>
+              </a>
+              <a routerLink="/lecturer/answer-sheets" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+                <span class="sidebar-item__left">
+                  <ef-icon name="grid" />
+                  <span>Phiếu tô đáp án (OMR)</span>
+                </span>
+              </a>
+              <a routerLink="/lecturer/syntax-guide" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
+                <span class="sidebar-item__left">
+                  <ef-icon name="help" />
+                  <span>Hướng dẫn cú pháp</span>
+                </span>
+              </a>
+            </div>
+          </div>
+        }
       } @else if (activeRole() === 'STUDENT') {
         <div>
           <div class="sidebar-group__title">Không gian Sinh viên</div>

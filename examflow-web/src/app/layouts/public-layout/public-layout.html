@@ -11,9 +11,8 @@
       </div>
 
       <nav class="top-nav__links" aria-label="Điều hướng chính">
-        <a routerLink="/">Tính năng</a>
+        <a routerLink="/" fragment="examflow-catalog" (click)="scrollToFeatures()">Tính năng</a>
         <a routerLink="/library">Thư viện đề</a>
-        <a routerLink="/share/ham-so-bac-hai-10a">Thử quét QR</a>
         @if (session.isLoggedIn()) {
           <a [routerLink]="session.workspaceUrl()">Không gian làm việc</a>
         }
@@ -31,17 +30,9 @@
     </div>
   </header>
 
-  <div [class.drafting-frame]="!noFrame()" [class.main-s1]="noFrame()">
-    @if (!noFrame()) {
-      <div class="gutter-hatch"></div>
-    }
-    <main [class.drafting-col]="!noFrame()" [class.main-s1]="noFrame()">
-      <router-outlet />
-    </main>
-    @if (!noFrame()) {
-      <div class="gutter-hatch"></div>
-    }
-  </div>
+  <main [class.public-main]="!noFrame()" [class.main-s1]="noFrame()">
+    <router-outlet />
+  </main>
 
   <footer class="public-footer">
     <div class="public-footer__inner">
@@ -80,7 +71,7 @@
             <strong class="strong-s1">Bắt đầu với ExamFlow</strong>
             <a routerLink="/auth/login">Đăng nhập tài khoản</a>
             <a routerLink="/auth/register">Đăng ký miễn phí</a>
-            <a routerLink="/share/ham-so-bac-hai-10a">Thử quét mã QR công khai</a>
+            <a routerLink="/library">Thư viện đề công khai</a>
           </div>
         }
       </div>
@@ -88,7 +79,7 @@
 
     <div class="type-body-sm div-s1">
       <span>&copy; 2026 ExamFlow · SWP391</span>
-      <span class="type-mono span-s1">21 Tables · 53 Use Cases · 18 Business Rules</span>
+      <span class="type-mono span-s1">Nền tảng Tạo đề &amp; Ôn luyện trực tuyến</span>
     </div>
   </footer>
 </div>

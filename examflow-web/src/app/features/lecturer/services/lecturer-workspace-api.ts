@@ -32,11 +32,21 @@ export class LecturerWorkspaceApiService {
     subjectId?: number | null;
     gradeLevelId?: number | null;
     name?: string | null;
+    sortOrder?: number;
   }): Observable<FolderNode> {
     return this.http.post<FolderNode>(`${this.baseUrl}/folders`, payload);
   }
 
-  updateFolder(id: number, payload: { name?: string; sortOrder?: number; parentId?: number }): Observable<FolderNode> {
+  updateFolder(
+    id: number,
+    payload: {
+      name?: string;
+      sortOrder?: number;
+      parentId?: number;
+      subjectId?: number;
+      gradeLevelId?: number;
+    },
+  ): Observable<FolderNode> {
     return this.http.patch<FolderNode>(`${this.baseUrl}/folders/${id}`, payload);
   }
 
@@ -85,6 +95,26 @@ export class LecturerWorkspaceApiService {
 
   deleteExam(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/exams/${id}`);
+  }
+
+  bulkMoveExams(examIds: number[], targetFolderId: number): Observable<{ affectedCount: number }> {
+    return this.http.patch<{ affectedCount: number }>(`${this.baseUrl}/exams/bulk-move`, { examIds, targetFolderId });
+  }
+
+  bulkUpdateExamsVisibility(
+    examIds: number[],
+    visibility: VisibilityMode,
+    answerVisibility: AnswerVisibilityMode,
+  ): Observable<{ affectedCount: number }> {
+    return this.http.patch<{ affectedCount: number }>(`${this.baseUrl}/exams/bulk-visibility`, {
+      examIds,
+      visibility,
+      answerVisibility,
+    });
+  }
+
+  bulkDeleteExams(examIds: number[]): Observable<{ affectedCount: number }> {
+    return this.http.post<{ affectedCount: number }>(`${this.baseUrl}/exams/bulk-delete`, { examIds });
   }
 
   getPublicStats(): Observable<PublicExamStat[]> {

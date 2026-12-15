@@ -3,6 +3,7 @@ import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { switchMap } from 'rxjs';
 import { CatalogService, GradeLevelOption, SubjectOption } from '@core/services/catalog';
 import { ToastService } from '@core/services/toast';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
@@ -37,6 +38,7 @@ export class LecturerCollectionsPage implements OnInit {
   protected readonly newDescription = signal('');
   protected readonly newSubjectId = signal('');
   protected readonly newGradeId = signal('');
+  protected readonly newVisibility = signal<VisibilityMode>('PRIVATE');
 
   protected readonly filteredCollections = computed(() => {
     const q = this.search().trim().toLowerCase();
@@ -68,6 +70,7 @@ export class LecturerCollectionsPage implements OnInit {
     this.newDescription.set('');
     this.newSubjectId.set(this.subjects()[0]?.id ? String(this.subjects()[0].id) : '');
     this.newGradeId.set(this.gradeLevels()[0]?.id ? String(this.gradeLevels()[0].id) : '');
+    this.newVisibility.set('PRIVATE');
     this.showCreateModal.set(true);
   }
 
@@ -84,7 +87,7 @@ export class LecturerCollectionsPage implements OnInit {
         description: this.newDescription().trim() || null,
         subjectId: this.newSubjectId() ? Number(this.newSubjectId()) : null,
         gradeLevelId: this.newGradeId() ? Number(this.newGradeId()) : null,
-        visibility: 'PRIVATE',
+        visibility: this.newVisibility(),
         examIds: [],
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -96,6 +99,39 @@ export class LecturerCollectionsPage implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           this.toast.show(extractApiError(err, 'Không thể tạo bộ đề.'), 'danger');
+        },
+      });
+  }
+
+  protected toggleVisibility(col: ExamCollectionSummary): void {
+    const nextVisibility: VisibilityMode = col.visibility === 'PUBLIC' ? 'PRIVATE' : 'PUBLIC';
+    this.api
+      .getCollectionDetail(col.id)
+      .pipe(
+        switchMap((detail) =>
+          this.api.updateCollection(col.id, {
+            title: detail.title,
+            description: detail.description,
+            subjectId: detail.subjectId,
+            gradeLevelId: detail.gradeLevelId,
+            visibility: nextVisibility,
+            examIds: detail.exams.map((e) => e.id),
+          }),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.loadCollections();
+          this.toast.show(
+            nextVisibility === 'PUBLIC'
+              ? `Đã công khai bộ đề "${col.title}".`
+              : `Đã chuyển bộ đề "${col.title}" sang Riêng tư.`,
+            'success',
+          );
+        },
+        error: (err: HttpErrorResponse) => {
+          this.toast.show(extractApiError(err, 'Không thể đổi trạng thái bộ đề.'), 'danger');
         },
       });
   }

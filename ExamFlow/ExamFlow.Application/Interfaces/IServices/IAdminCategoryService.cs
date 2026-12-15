@@ -33,4 +33,10 @@ public interface IAdminCategoryService
         long gradeLevelId,
         AdminUpdateGradeLevelRequestDto request,
         CancellationToken cancellationToken = default);
+
+    Task<AdminConvertedCategoryDto> ConvertCategoryAsync(
+        long actorId,
+        string? ipAddress,
+        AdminConvertCategoryRequestDto request,
+        CancellationToken cancellationToken = default);
 }

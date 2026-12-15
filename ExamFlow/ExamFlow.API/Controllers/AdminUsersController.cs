@@ -79,4 +79,15 @@ public class AdminUsersController : AdminControllerBase
             cancellationToken);
         return Ok(updated);
     }
+
+    [HttpDelete("{id:long}")]
+    public async Task<IActionResult> DeleteUser(long id, CancellationToken cancellationToken)
+    {
+        await _userService.DeleteUserAsync(
+            GetCurrentActorId(),
+            GetClientIpAddress(),
+            id,
+            cancellationToken);
+        return NoContent();
+    }
 }

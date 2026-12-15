@@ -8,6 +8,11 @@
     <h1 class="type-heading h1-s1">{{ collection()?.title || 'Chi tiết Bộ đề' }}</h1>
   </div>
   <div class="flex gap-xs flex-wrap">
+    @if (collection(); as col) {
+      <button type="button" class="btn btn-secondary btn-sm" (click)="toggleCollectionVisibility()">
+        <span>{{ col.visibility === 'PUBLIC' ? 'Chuyển riêng tư' : 'Công khai bộ đề' }}</span>
+      </button>
+    }
     <button type="button" class="btn btn-secondary btn-sm" (click)="copyShareLink()">
       <ef-icon name="qr" [size]="15" />
       <span>Link &amp; QR Bộ đề</span>
@@ -70,27 +75,86 @@
 
 @if (showAddModal()) {
   <div class="modal-backdrop" (click)="showAddModal.set(false)">
-    <div class="modal-panel" (click)="$event.stopPropagation()">
+    <div class="modal-panel modal-panel--wide" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 class="modal-title">Thêm đề công khai vào Bộ đề</h3>
+        <h3 class="modal-title">
+          @if (previewExam() || previewLoading()) {
+            Xem trước đề kiểm tra
+          } @else {
+            Thêm đề công khai vào Bộ đề
+          }
+        </h3>
         <button type="button" class="btn btn-ghost btn-icon" (click)="showAddModal.set(false)">
           <ef-icon name="close" [size]="16" />
         </button>
       </div>
       <div class="modal-body flex-col gap-sm">
-        @for (exam of publicExams(); track exam.id) {
-          <label class="card label-s1">
-            <input type="checkbox" [checked]="selectedToAdd().has(exam.id)" (change)="toggleSelect(exam.id)" />
-            <div>
-              <strong>{{ exam.title }}</strong>
-              <div class="type-body-sm">{{ exam.folderPath }} · Công khai</div>
-            </div>
-          </label>
+        @if (previewLoading()) {
+          <div class="type-body-sm">Đang tải nội dung bài kiểm tra...</div>
+        } @else if (previewExam(); as detail) {
+          <div class="preview-header">
+            <button type="button" class="btn btn-ghost btn-xs" (click)="closePreview()">← Quay lại danh sách</button>
+            <button
+              type="button"
+              class="btn btn-xs"
+              [class]="selectedToAdd().has(detail.id) ? 'btn-primary' : 'btn-secondary'"
+              (click)="toggleSelect(detail.id)"
+            >
+              {{ selectedToAdd().has(detail.id) ? '✓ Đã chọn vào bộ' : '+ Chọn thêm vào bộ' }}
+            </button>
+          </div>
+          <div>
+            <strong>{{ detail.title }}</strong>
+            <div class="type-body-sm">{{ detail.folderPath }} · {{ detail.questionCount }} câu · Khổ {{ detail.defaultPaperSize }}</div>
+          </div>
+          <div class="preview-questions">
+            @if (detail.questions.length === 0) {
+              <div class="type-body-sm">Đề kiểm tra này chưa có câu hỏi nào.</div>
+            } @else {
+              @for (q of detail.questions; track q.id) {
+                <div class="preview-q">
+                  <div class="preview-q__stem"><strong>Câu {{ q.questionOrder }}:</strong> {{ q.content }}</div>
+                  @for (opt of q.options; track opt.id) {
+                    <div class="type-body-sm" [class.preview-opt--correct]="opt.isCorrect">
+                      <strong>{{ opt.optionLabel }}.</strong> {{ opt.content }}
+                    </div>
+                  }
+                </div>
+              }
+            }
+          </div>
+        } @else {
+          <input
+            type="text"
+            class="text-input"
+            placeholder="Tìm theo tên đề, môn học, thư mục..."
+            [ngModel]="addSearchQuery()"
+            (ngModelChange)="addSearchQuery.set($event)"
+          />
+          <div class="exam-pick-list">
+            @if (filteredPublicExams().length === 0) {
+              <div class="type-body-sm">Không tìm thấy đề công khai phù hợp.</div>
+            } @else {
+              @for (exam of filteredPublicExams(); track exam.id) {
+                <div class="card exam-pick-row">
+                  <input type="checkbox" [checked]="selectedToAdd().has(exam.id)" (change)="toggleSelect(exam.id)" />
+                  <div class="exam-pick-info">
+                    <button type="button" class="exam-title-btn" (click)="openPreview(exam)">
+                      {{ exam.title }}
+                    </button>
+                    <div class="type-body-sm">{{ exam.folderPath }} · {{ exam.questionCount }} câu · Công khai</div>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-xs" (click)="openPreview(exam)">Xem đề</button>
+                </div>
+              }
+            }
+          </div>
         }
       </div>
       <div class="modal-footer">
+        <span class="type-body-sm" style="margin-right: auto">Đã chọn: <strong>{{ selectedToAdd().size }}</strong> đề</span>
         <button type="button" class="btn btn-secondary" (click)="showAddModal.set(false)">Hủy</button>
-        <button type="button" class="btn btn-primary" (click)="confirmAddExams()">Thêm vào bộ</button>
+        <button type="button" class="btn btn-primary" (click)="confirmAddExams()">Lưu vào bộ ({{ selectedToAdd().size }})</button>
       </div>
     </div>
   </div>

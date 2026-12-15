@@ -1,16 +1,38 @@
 <div class="flex-col gap-md">
   <div class="page-header">
     <div>
-      <div class="type-eyebrow type-eyebrow--sky">S-08 · UC40 · BR-14</div>
+      <div class="type-eyebrow type-eyebrow--sky">LỊCH SỬ LÀM BÀI</div>
       <h1 class="type-heading h1-s1">Lịch sử làm bài.</h1>
     </div>
     <div class="tab-bar">
-      <button type="button" class="tab-btn" [class.is-active]="modeFilter() === 'ALL'" (click)="modeFilter.set('ALL')">Tất cả ({{ allAttempts.length }})</button>
-      <button type="button" class="tab-btn" [class.is-active]="modeFilter() === 'ONLINE'" (click)="modeFilter.set('ONLINE')">Làm Online</button>
-      <button type="button" class="tab-btn" [class.is-active]="modeFilter() === 'OFFLINE_CHECK'" (click)="modeFilter.set('OFFLINE_CHECK')">Dò Offline</button>
+      <button type="button" class="tab-btn" [class.is-active]="modeFilter() === 'ALL'" (click)="changeMode('ALL')">Tất cả</button>
+      <button type="button" class="tab-btn" [class.is-active]="modeFilter() === 'ONLINE'" (click)="changeMode('ONLINE')">Làm Online</button>
+      <button type="button" class="tab-btn" [class.is-active]="modeFilter() === 'OFFLINE_CHECK'" (click)="changeMode('OFFLINE_CHECK')">Dò Offline</button>
     </div>
   </div>
 
+  <form class="flex gap-xs items-center flex-wrap" (submit)="$event.preventDefault(); applyFilter()">
+    <input class="text-input" name="search" [(ngModel)]="search" placeholder="Tìm tên đề" aria-label="Tìm tên đề" />
+    <input class="text-input" type="date" name="from" [(ngModel)]="from" aria-label="Từ ngày" />
+    <input class="text-input" type="date" name="to" [(ngModel)]="to" aria-label="Đến ngày" />
+    <button class="btn btn-secondary btn-sm" type="submit">Lọc</button>
+    <button class="btn btn-secondary btn-sm" type="button" [disabled]="exporting()" (click)="exportCsv()">Xuất CSV</button>
+  </form>
+  @if (compareSelected().length === 2 && compareSelected()[0].examId === compareSelected()[1].examId) {
+    <div class="card type-body-sm">
+      <strong>{{ compareSelected()[0].examTitle }}</strong>
+      <div>Lượt #{{ compareSelected()[0].attemptId }}: {{ compareSelected()[0].correctCount ?? '—' }}/{{ compareSelected()[0].totalQuestions }} câu · {{ compareSelected()[0].scorePercentage ?? '—' }}%</div>
+      <div>Lượt #{{ compareSelected()[1].attemptId }}: {{ compareSelected()[1].correctCount ?? '—' }}/{{ compareSelected()[1].totalQuestions }} câu · {{ compareSelected()[1].scorePercentage ?? '—' }}%</div>
+      @if (compareSelected()[0].scorePercentage !== null && compareSelected()[1].scorePercentage !== null) {
+        <strong>Chênh lệch: {{ (compareSelected()[1].scorePercentage ?? 0) - (compareSelected()[0].scorePercentage ?? 0) }} điểm %</strong>
+      }
+    </div>
+  }
+  @if (compareSelected().length === 2 && compareSelected()[0].examId !== compareSelected()[1].examId) { <div class="alert alert--amber">Chọn hai lượt của cùng một đề để so sánh.</div> }
+
+  @if (loading()) { <div class="card type-body-sm">Đang tải lịch sử...</div> }
+  @if (error()) { <div class="alert alert--amber">{{ error() }} <button class="btn btn-secondary btn-xs" (click)="load()">Thử lại</button></div> }
+  @if (!loading() && !error()) {
   <div class="card">
     <div class="table-wrap">
       <table class="data-table">
@@ -22,15 +44,16 @@
             <th>Điểm</th>
             <th>Thời điểm</th>
             <th class="th-s1">Thao tác</th>
+            <th>So sánh</th>
           </tr>
         </thead>
         <tbody>
-          @if (filteredAttempts().length === 0) {
+          @if (attempts().length === 0) {
             <tr>
-              <td colspan="6" class="text-center type-body-sm td-s1">Chưa có lịch sử làm bài.</td>
+              <td colspan="7" class="text-center type-body-sm td-s1">Chưa có lịch sử làm bài.</td>
             </tr>
           } @else {
-            @for (attempt of filteredAttempts(); track attempt.id) {
+            @for (attempt of attempts(); track attempt.attemptId) {
               <tr>
                 <td>
                   <a class="a-s1" [routerLink]="['/student/exams', attempt.examId]">
@@ -38,20 +61,25 @@
                   </a>
                 </td>
                 <td>
-                  <span class="badge" [class]="attempt.mode === 'ONLINE' ? 'badge-sky' : 'badge-amber'">
-                    {{ attempt.mode === 'ONLINE' ? 'Làm Online' : 'Dò Offline' }}
+                  <span class="badge" [class]="attempt.attemptMode === 'ONLINE' ? 'badge-sky' : 'badge-amber'">
+                    {{ attempt.attemptMode === 'ONLINE' ? 'Làm Online' : 'Dò Offline' }}
                   </span>
                 </td>
                 <td>
-                  <strong>{{ attempt.correctCount }} / {{ attempt.totalQuestions }} câu</strong>
+                  <strong>{{ attempt.correctCount === null ? 'Chưa chấm' : attempt.correctCount + ' / ' + attempt.totalQuestions + ' câu' }}</strong>
                 </td>
                 <td>
-                  <span class="badge badge-emerald">{{ attempt.scorePercent.toFixed(1) }}%</span>
+                  <span class="badge badge-emerald">{{ attempt.scorePercentage === null ? '—' : attempt.scorePercentage.toFixed(1) + '%' }}</span>
                 </td>
-                <td>{{ attempt.submittedAt }}</td>
+                <td>{{ (attempt.submittedAt || attempt.startedAt) | date:'dd/MM/yyyy HH:mm' }}</td>
                 <td class="th-s1">
-                  <a [routerLink]="['/student/attempts', attempt.id]" class="btn btn-secondary btn-xs">Xem lại</a>
+                  @if (attempt.status === 'SUBMITTED') {
+                    <a [routerLink]="['/student/attempts', attempt.attemptId]" class="btn btn-secondary btn-xs">Xem lại</a>
+                  } @else {
+                    <a [routerLink]="['/student/exams', attempt.examId, 'take']" [queryParams]="{ attemptId: attempt.attemptId }" class="btn btn-secondary btn-xs">Tiếp tục</a>
+                  }
                 </td>
+                <td><input type="checkbox" [checked]="compareSelected().some(a => a.attemptId === attempt.attemptId)" [disabled]="attempt.status !== 'SUBMITTED'" (change)="toggleCompare(attempt)" [attr.aria-label]="'So sánh lượt ' + attempt.attemptId" /></td>
               </tr>
             }
           }
@@ -59,4 +87,12 @@
       </table>
     </div>
   </div>
+  @if (totalPages() > 1) {
+    <div class="flex gap-xs items-center">
+      <button class="btn btn-secondary btn-sm" [disabled]="page() <= 1" (click)="changePage(page() - 1)">Trước</button>
+      <span>{{ totalItems() }} lượt · Trang {{ page() }}/{{ totalPages() }}</span>
+      <button class="btn btn-secondary btn-sm" [disabled]="page() >= totalPages()" (click)="changePage(page() + 1)">Sau</button>
+    </div>
+  }
+  }
 </div>

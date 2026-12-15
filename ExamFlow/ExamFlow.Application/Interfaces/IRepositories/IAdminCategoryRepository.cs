@@ -16,6 +16,8 @@ public interface IAdminCategoryRepository
 
     Task AddSubjectAsync(Subject subject, CancellationToken cancellationToken = default);
 
+    void RemoveSubject(Subject subject);
+
     Task<(int FolderCount, int CollectionCount)> GetSubjectUsageAsync(long subjectId, CancellationToken cancellationToken = default);
 
     Task<List<AdminGradeLevelDto>> GetGradeLevelsAsync(string? q, bool? isHidden, CancellationToken cancellationToken = default);
@@ -27,6 +29,8 @@ public interface IAdminCategoryRepository
     Task<int> GetMaxGradeLevelSortOrderAsync(CancellationToken cancellationToken = default);
 
     Task AddGradeLevelAsync(GradeLevel gradeLevel, CancellationToken cancellationToken = default);
+
+    void RemoveGradeLevel(GradeLevel gradeLevel);
 
     Task<(int FolderCount, int CollectionCount)> GetGradeLevelUsageAsync(long gradeLevelId, CancellationToken cancellationToken = default);
 

@@ -36,6 +36,12 @@ export class PublicLayout {
 
   protected readonly noFrame = computed(() => Boolean(this.routeData()['noFrame']));
 
+  protected scrollToFeatures(): void {
+    setTimeout(() => {
+      document.getElementById('examflow-catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
+  }
+
   protected logout(): void {
     this.session.logout();
     this.toast.show('Đã đăng xuất khỏi phiên làm việc.', 'info');

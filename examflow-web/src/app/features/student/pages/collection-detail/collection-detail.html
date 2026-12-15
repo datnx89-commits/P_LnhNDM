@@ -5,22 +5,28 @@
         <ef-icon name="arrow-left" [size]="14" />
         <span>Quay lại Thư viện đề</span>
       </a>
-      <div class="type-eyebrow type-eyebrow--sky div-s1">S-03 · UC34 · UC35 · BR-15</div>
-      <h1 class="type-heading h1-s1">{{ collection().title }}</h1>
+      <div class="type-eyebrow type-eyebrow--sky div-s1">BỘ ĐỀ ÔN TẬP</div>
+      <h1 class="type-heading h1-s1">{{ detail()?.collection?.title || 'Bộ đề ôn tập' }}</h1>
       <p class="type-body-sm p-s1">
-        Giảng viên:
-        <strong>{{ collection().lecturerName }}</strong>
-        · {{ collection().subjectName }} ·
-        {{ collection().gradeLevelName }}
+        {{ detail()?.collection?.subjectName || 'Nhiều môn' }} ·
+        {{ detail()?.collection?.gradeLevelName || 'Nhiều khối' }}
       </p>
     </div>
   </div>
 
+  @if (error()) { <div class="alert alert--amber">{{ error() }} <button class="btn btn-secondary btn-xs" (click)="load()">Thử lại</button></div> }
+  @if (!detail() && !error()) { <div class="card type-body-sm">Đang tải bộ đề...</div> }
+  @if (detail(); as data) {
+  <div class="flex gap-xs items-center">
+    <input class="text-input" [(ngModel)]="search" placeholder="Tìm đề trong bộ" aria-label="Tìm đề trong bộ" />
+    <button type="button" class="btn btn-secondary btn-sm" [disabled]="!selected().length || saving()" (click)="saveSelected()">Lưu đề đã chọn ({{ selected().length }})</button>
+  </div>
   <div class="card">
     <div class="table-wrap">
       <table class="data-table">
         <thead>
           <tr>
+            <th class="text-center">Chọn</th>
             <th class="text-center">STT</th>
             <th>Bài kiểm tra</th>
             <th>Đáp án</th>
@@ -29,8 +35,9 @@
           </tr>
         </thead>
         <tbody>
-          @for (exam of exams(); track exam.id; let idx = $index) {
+          @for (exam of visibleExams(); track exam.id; let idx = $index) {
             <tr>
+              <td class="text-center"><input type="checkbox" [checked]="selected().includes(exam.id)" [disabled]="exam.isBookmarked" (change)="toggle(exam.id)" [attr.aria-label]="'Chọn ' + exam.title" /></td>
               <td class="text-center">{{ idx + 1 }}</td>
               <td>
                 <a class="a-s1" [routerLink]="['/student/exams', exam.id]">
@@ -48,8 +55,10 @@
               </td>
             </tr>
           }
+          @if (visibleExams().length === 0) { <tr><td colspan="6" class="text-center">Không có đề phù hợp.</td></tr> }
         </tbody>
       </table>
     </div>
   </div>
+  }
 </div>

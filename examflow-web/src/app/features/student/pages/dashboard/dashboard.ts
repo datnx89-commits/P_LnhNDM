@@ -1,34 +1,39 @@
-import { Component, computed } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
-import {
-  STUDENT_ATTEMPTS,
-  STUDENT_EXAMS,
-  STUDENT_SUBJECT_STATS,
-  studentBookmarkedIds,
-} from '../../models/student.mock';
+import { AttemptSummary, Dashboard, StudentApi, SubjectStats } from '../../services/student-api';
 
 @Component({
-  selector: 'ef-student-dashboard',
-  standalone: true,
+  selector: 'ef-student-dashboard', standalone: true,
   imports: [RouterLink, EfIcon],
-  templateUrl: './dashboard.html',
-  styleUrl: './dashboard.css',
+  templateUrl: './dashboard.html', styleUrl: './dashboard.css',
 })
-export class StudentDashboardPage {
-  protected readonly completedAttempts = STUDENT_ATTEMPTS.length;
-  protected readonly publicExamsCount = STUDENT_EXAMS.length;
-  protected readonly subjectStats = STUDENT_SUBJECT_STATS.filter((s) => s.range === 'all');
+export class StudentDashboardPage implements OnInit {
+  private readonly api = inject(StudentApi);
+  protected readonly dashboard = signal<Dashboard | null>(null);
+  protected readonly subjectStats = signal<SubjectStats[]>([]);
+  protected readonly publicExamsCount = signal(0);
+  protected readonly bookmarksCount = signal(0);
+  protected readonly error = signal('');
+  protected readonly inProgress = signal<AttemptSummary[]>([]);
 
-  protected readonly averageScore = (() => {
-    const online = STUDENT_ATTEMPTS.filter((a) => a.mode === 'ONLINE');
-    if (online.length === 0) return '0.0';
-    const avg = online.reduce((sum, a) => sum + a.scorePercent, 0) / online.length;
-    return avg.toFixed(1);
-  })();
-
-  protected readonly bookmarkedExams = computed(() => {
-    const ids = studentBookmarkedIds();
-    return STUDENT_EXAMS.filter((e) => ids.includes(e.id));
-  });
+  ngOnInit(): void { void this.load(); }
+  protected async load(): Promise<void> {
+    this.error.set('');
+    try {
+      const [dashboard, stats, exams, bookmarks, inProgress] = await Promise.all([
+        firstValueFrom(this.api.dashboard()),
+        firstValueFrom(this.api.stats()),
+        firstValueFrom(this.api.exams({ pageSize: 1 })),
+        firstValueFrom(this.api.bookmarks()),
+        firstValueFrom(this.api.inProgress()),
+      ]);
+      this.dashboard.set(dashboard);
+      this.subjectStats.set(stats);
+      this.publicExamsCount.set(exams.pagination.totalItems);
+      this.bookmarksCount.set(bookmarks.pagination.totalItems);
+      this.inProgress.set(inProgress);
+    } catch { this.error.set('Không tải được tổng quan học tập.'); }
+  }
 }

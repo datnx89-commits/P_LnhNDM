@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ExamFlow.API.Controllers;
 
 [ApiController]
-[Authorize]
+[AllowAnonymous]
 [Route("api/catalog")]
 public class CatalogController : ControllerBase
 {
