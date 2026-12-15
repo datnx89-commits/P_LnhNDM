@@ -8,145 +8,193 @@
       <ef-icon name="trash" [size]="15" />
       <span>Thùng rác</span>
     </a>
-    <a routerLink="/lecturer/exams/new" class="btn btn-primary btn-sm">
+    <a routerLink="/lecturer/exams/new" [queryParams]="activeFolderId() ? { folderId: activeFolderId() } : null" class="btn btn-primary btn-sm">
       <ef-icon name="plus" [size]="15" />
       <span>Tạo bài kiểm tra mới</span>
     </a>
   </div>
 </div>
 
-<div class="split-2col div-s1">
-  <div class="card">
-    <div class="card__header">
-      <div class="card__title">
-        <ef-icon name="folder" [size]="15" />
-        <span>Cây thư mục</span>
-      </div>
-      <button type="button" class="btn btn-secondary btn-xs" (click)="openNewFolder()">+ Thư mục</button>
-    </div>
-    <div class="sidebar-group__items">
-      <button type="button" class="sidebar-item" [class.is-active]="activeFolderId() === null" (click)="activeFolderId.set(null)">
-        <span class="sidebar-item__left">
-          <ef-icon name="layers" [size]="15" />
-          <span>Tất cả bài kiểm tra</span>
-        </span>
-      </button>
-
-      @for (folder of folders(); track folder.id) {
-        <div class="div-s2">
-          <button type="button" class="sidebar-item button-s1" [class.is-active]="activeFolderId() === folder.id" [style.padding-left.px]="10 + (folder.level - 1) * 14" [title]="folder.level === 1 && folder.subjectName ? folder.name + ' (' + folder.subjectName + ')' : folder.name" (click)="activeFolderId.set(folder.id)">
-            <span class="sidebar-item__left">
-              <ef-icon name="folder" [size]="15" />
-              <span class="truncate">{{ folder.name }}</span>
-            </span>
-            <span class="type-mono span-s1">
-              @if (folder.level === 1 && folder.subjectName && folder.subjectName !== folder.name) {
-                {{ folder.subjectName }} ·
-              }
-              C{{ folder.level }}
-            </span>
-          </button>
-          <button type="button" class="btn btn-ghost btn-icon button-s2" aria-label="Quản lý thư mục" (click)="openFolderActions(folder)">⋯</button>
-        </div>
+<div class="card drive-shell">
+  <div class="drive-toolbar">
+    <div class="drive-search">
+      <ef-icon name="search" [size]="16" />
+      <input
+        type="text"
+        class="drive-search__input"
+        placeholder="Tìm trong Kho của tôi (tên thư mục, tên đề, môn học)..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+      />
+      @if (searchQuery()) {
+        <button type="button" class="btn btn-ghost btn-icon button-s2" aria-label="Xóa tìm kiếm" (click)="searchQuery.set('')">✕</button>
       }
     </div>
+    <div class="flex gap-xs flex-wrap items-center">
+      <select class="select-input select-s1" [ngModel]="visibilityFilter()" (ngModelChange)="visibilityFilter.set($event)">
+        <option value="">Mọi trạng thái</option>
+        <option value="PRIVATE">Riêng tư</option>
+        <option value="PUBLIC">Công khai</option>
+      </select>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="openNewFolder()">
+        <ef-icon name="folder" [size]="15" />
+        <span>+ {{ activeFolderId() === null ? 'Thư mục mới' : 'Thư mục con' }}</span>
+      </button>
+      <a routerLink="/lecturer/exams/new" [queryParams]="activeFolderId() ? { folderId: activeFolderId() } : null" class="btn btn-secondary btn-sm">
+        <ef-icon name="upload" [size]="14" />
+        <span>Import</span>
+      </a>
+    </div>
   </div>
 
-  <div class="card">
-    <div class="flex gap-xs flex-wrap items-center justify-between div-s3">
-      <div class="flex gap-xs flex-wrap items-center">
-        <input type="text" class="text-input input-s1" placeholder="Tìm theo tên đề, thư mục..." [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" />
-        <select class="select-input select-s1" [ngModel]="visibilityFilter()" (ngModelChange)="visibilityFilter.set($event)">
-          <option value="">Mọi trạng thái</option>
-          <option value="PRIVATE">Riêng tư</option>
-          <option value="PUBLIC">Công khai</option>
-        </select>
-      </div>
-      <div class="flex gap-xxs">
-        <a routerLink="/lecturer/exams/new" class="btn btn-secondary btn-xs">
-          <ef-icon name="upload" [size]="14" />
-          <span>Import .DOCX / .TXT</span>
-        </a>
-      </div>
+  <div class="explorer-bar">
+    <div class="explorer-breadcrumb">
+      @if (activeFolderId() !== null) {
+        <button type="button" class="btn btn-ghost btn-xs" (click)="goUpFolder()" title="Quay lại thư mục cha">← Quay lại</button>
+      }
+      <button type="button" class="crumb-btn" [class.is-current]="activeFolderId() === null" (click)="activeFolderId.set(null)">
+        Kho của tôi
+      </button>
+      @for (crumb of breadcrumbFolders(); track crumb.id; let isLast = $last) {
+        <span class="crumb-sep">›</span>
+        <button type="button" class="crumb-btn" [class.is-current]="isLast" (click)="openFolder(crumb.id)">
+          {{ crumb.name }}
+        </button>
+      }
     </div>
+    @if (searchQuery().trim()) {
+      <span class="type-body-sm">Kết quả tìm kiếm cho "<strong>{{ searchQuery() }}</strong>"</span>
+    }
+  </div>
 
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Bài kiểm tra</th>
-            <th>Loại &amp; Khổ</th>
-            <th>Hiển thị</th>
-            <th class="text-center">Câu</th>
-            <th class="th-s1">Hành động</th>
-          </tr>
-        </thead>
-        <tbody>
-          @if (filteredExams().length === 0) {
+  <div class="drive-section">
+    <div class="drive-section__title">
+      {{ searchQuery().trim() ? 'Thư mục phù hợp' : 'Thư mục' }} ({{ displayedFolders().length }})
+    </div>
+    @if (displayedFolders().length === 0) {
+      <div class="drive-empty-inline">
+        {{ searchQuery().trim() ? 'Không có thư mục nào khớp từ khóa.' : 'Chưa có thư mục con nào ở đây.' }}
+      </div>
+    } @else {
+      <div class="drive-folder-grid">
+        @for (sub of displayedFolders(); track sub.id) {
+          <div class="drive-folder-card" (click)="openFolder(sub.id)">
+            <span class="drive-folder-card__icon"><ef-icon name="folder" [size]="20" /></span>
+            <div class="drive-folder-card__info">
+              <div class="drive-folder-card__name truncate" [title]="sub.name">{{ sub.name }}</div>
+              <div class="drive-folder-card__meta truncate">
+                @if (searchQuery().trim()) {
+                  {{ folderPathLabel(sub) }}
+                } @else {
+                  @if (sub.level === 1 && sub.subjectName) {
+                    {{ sub.subjectName }}
+                  } @else if (sub.level === 2 && sub.gradeLevelName) {
+                    {{ sub.gradeLevelName }}
+                  } @else {
+                    Thư mục
+                  }
+                  @if (subfolderCount(sub.id) > 0) {
+                    · {{ subfolderCount(sub.id) }} thư mục
+                  }
+                  @if (sub.examCount > 0) {
+                    · {{ sub.examCount }} đề
+                  }
+                }
+              </div>
+            </div>
+            <button
+              type="button"
+              class="btn btn-ghost btn-icon button-s2"
+              aria-label="Quản lý thư mục"
+              (click)="$event.stopPropagation(); openFolderActions(sub)"
+            >
+              ⋯
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  @if (activeFolderId() !== null || searchQuery().trim() || visibilityFilter()) {
+    <div class="drive-section">
+      <div class="drive-section__title">Bài kiểm tra ({{ filteredExams().length }})</div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
             <tr>
-              <td colspan="5" class="text-center type-body-sm td-s1">Không tìm thấy bài kiểm tra phù hợp.</td>
+              <th>Bài kiểm tra</th>
+              <th>Loại &amp; Khổ</th>
+              <th>Hiển thị</th>
+              <th class="text-center">Câu</th>
+              <th class="th-s1">Hành động</th>
             </tr>
-          } @else {
-            @for (exam of filteredExams(); track exam.id) {
+          </thead>
+          <tbody>
+            @if (filteredExams().length === 0) {
               <tr>
-                <td>
-                  <a class="a-s1" [routerLink]="['/lecturer/exams', exam.id]">
-                    {{ exam.title }}
-                  </a>
-                  <div class="type-body-sm div-s4">{{ exam.subjectName }} / {{ exam.gradeLevelName }}</div>
-                </td>
-                <td>
-                  <span class="badge" [class]="exam.materialType === 'WORKSHEET' ? 'badge-pink' : 'badge-sky'">
-                    {{ materialLabel(exam.materialType) }}
-                  </span>
-                  <span class="badge badge-grey">{{ exam.defaultPaperSize }}</span>
-                </td>
-                <td>
-                  <span class="badge" [class]="exam.visibility === 'PUBLIC' ? 'badge-sky' : 'badge-grey'">
-                    {{ exam.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư' }}
-                  </span>
-                </td>
-                <td class="text-center">{{ exam.questionCount }}</td>
-                <td class="th-s1">
-                  <div class="flex gap-xxs flex-wrap div-s5">
-                    <a [routerLink]="['/lecturer/exams', exam.id, 'edit']" class="btn btn-secondary btn-xs">Sửa</a>
-                    <button type="button" class="btn btn-ghost btn-xs" (click)="openPublishModal(exam)">Công khai</button>
-                    <button type="button" class="btn btn-ghost btn-xs" (click)="cloneExam(exam)">Clone</button>
-                    <button type="button" class="btn btn-ghost btn-xs" (click)="openMoveModal(exam)">Di chuyển</button>
-                    <button type="button" class="btn btn-danger btn-xs" (click)="deleteExamToTrash(exam)">Xóa</button>
-                  </div>
-                </td>
+                <td colspan="5" class="text-center type-body-sm td-s1">Chưa có bài kiểm tra nào trong thư mục này.</td>
               </tr>
+            } @else {
+              @for (exam of filteredExams(); track exam.id) {
+                <tr>
+                  <td>
+                    <a class="a-s1" [routerLink]="['/lecturer/exams', exam.id]">
+                      {{ exam.title }}
+                    </a>
+                    <div class="type-body-sm div-s4">{{ exam.subjectName }} / {{ exam.gradeLevelName }}</div>
+                  </td>
+                  <td>
+                    <span class="badge" [class]="exam.materialType === 'WORKSHEET' ? 'badge-pink' : 'badge-sky'">
+                      {{ materialLabel(exam.materialType) }}
+                    </span>
+                    <span class="badge badge-grey">{{ exam.defaultPaperSize }}</span>
+                  </td>
+                  <td>
+                    <span class="badge" [class]="exam.visibility === 'PUBLIC' ? 'badge-sky' : 'badge-grey'">
+                      {{ exam.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư' }}
+                    </span>
+                  </td>
+                  <td class="text-center">{{ exam.questionCount }}</td>
+                  <td class="th-s1">
+                    <div class="flex gap-xxs flex-wrap div-s5">
+                      <a [routerLink]="['/lecturer/exams', exam.id, 'edit']" class="btn btn-secondary btn-xs">Sửa</a>
+                      <button type="button" class="btn btn-ghost btn-xs" (click)="openPublishModal(exam)">
+                        {{ exam.visibility === 'PUBLIC' ? 'Ẩn / Cài đặt' : 'Công khai' }}
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-xs" (click)="cloneExam(exam)">Clone</button>
+                      <button type="button" class="btn btn-ghost btn-xs" (click)="openMoveModal(exam)">Di chuyển</button>
+                      <button type="button" class="btn btn-danger btn-xs" (click)="deleteExamToTrash(exam)">Xóa</button>
+                    </div>
+                  </td>
+                </tr>
+              }
             }
-          }
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
     </div>
-  </div>
+  }
 </div>
 
 @if (showNewFolderModal()) {
   <div class="modal-backdrop" (click)="showNewFolderModal.set(false)">
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 class="modal-title">Tạo thư mục mới</h3>
+        <h3 class="modal-title">{{ selectedParentFolder() ? 'Tạo thư mục con' : 'Tạo thư mục mới' }}</h3>
         <button type="button" class="btn btn-ghost btn-icon" (click)="showNewFolderModal.set(false)">
           <ef-icon name="close" [size]="16" />
         </button>
       </div>
       <div class="modal-body flex-col gap-md">
-        <div class="form-field">
-          <label class="field-label">Thư mục cha (tùy chọn)</label>
-          <select class="select-input" [ngModel]="newFolderParentId()" (ngModelChange)="newFolderParentId.set($event)">
-            <option value="">-- Tạo ở cấp 1 (Gốc) --</option>
-            @for (f of folders(); track f.id) {
-              <option [value]="f.id">{{ f.name }} (C{{ f.level }})</option>
-            }
-          </select>
-        </div>
+        @if (selectedParentFolder(); as parent) {
+          <div class="type-body-sm">
+            Tạo bên trong: <strong>{{ parent.name }}</strong>
+          </div>
+        }
         @if (!newFolderParentId()) {
           <div class="form-field">
-            <label class="field-label">Môn học chuẩn (Cấp 1)</label>
+            <label class="field-label">Môn học</label>
             <select class="select-input" [ngModel]="newFolderSubjectId()" (ngModelChange)="newFolderSubjectId.set($event)">
               <option value="">-- Chọn Môn học --</option>
               @for (s of subjects(); track s.id) {
@@ -156,9 +204,9 @@
           </div>
         } @else if (selectedParentFolder()?.level === 1) {
           <div class="form-field">
-            <label class="field-label">Lớp / Khối chuẩn (Cấp 2)</label>
+            <label class="field-label">Khối / Lớp chuẩn</label>
             <select class="select-input" [ngModel]="newFolderGradeId()" (ngModelChange)="newFolderGradeId.set($event)">
-              <option value="">-- Chọn Lớp / Khối --</option>
+              <option value="">-- Chọn Khối / Lớp --</option>
               @for (g of gradeLevels(); track g.id) {
                 <option [value]="g.id">{{ g.name }}</option>
               }
@@ -168,19 +216,29 @@
         <div class="form-field">
           <label class="field-label">
             @if (!newFolderParentId()) {
-              Tên thư mục (tự đặt, để trống sẽ lấy tên Môn học)
+              Tên thư mục (để trống sẽ lấy tên Môn học)
             } @else if (selectedParentFolder()?.level === 1) {
-              Tên thư mục (tự đặt, để trống sẽ lấy tên Lớp / Khối)
+              Tên thư mục (tự đặt, để trống sẽ lấy tên Khối / Lớp)
             } @else {
-              Tên thư mục con
+              Tên thư mục (Chương, Học kỳ...)
             }
           </label>
           <input
             type="text"
             class="text-input"
-            [placeholder]="!newFolderParentId() ? 'VD: Hóa học - HK1 2026' : selectedParentFolder()?.level === 1 ? 'VD: Lớp 10A1' : 'VD: Chương 2 - Vectơ'"
+            [placeholder]="!newFolderParentId() ? 'VD: Hóa học - HK1 2026' : selectedParentFolder()?.level === 1 ? 'VD: Lớp 10A1' : 'VD: Chương 1 - Vectơ'"
             [ngModel]="newFolderName()"
             (ngModelChange)="newFolderName.set($event)"
+          />
+        </div>
+        <div class="form-field">
+          <label class="field-label">Thứ tự sắp xếp (số nhỏ xếp trước)</label>
+          <input
+            type="number"
+            min="0"
+            class="text-input"
+            [ngModel]="newFolderSortOrder()"
+            (ngModelChange)="newFolderSortOrder.set($event)"
           />
         </div>
       </div>
@@ -265,11 +323,47 @@
         </button>
       </div>
       <div class="modal-body flex-col gap-sm">
+        <div class="type-body-sm">
+          Cấp {{ folder.level }} · {{ folder.examCount }} đề · Tạo {{ folder.createdAt | date: 'dd/MM/yyyy' }} · Sửa {{ folder.updatedAt | date: 'dd/MM/yyyy HH:mm' }}
+        </div>
         <div class="form-field">
           <label class="field-label">Tên thư mục</label>
           <input type="text" class="text-input" [ngModel]="folderRenameText()" (ngModelChange)="folderRenameText.set($event)" />
         </div>
-        <button type="button" class="btn btn-primary" (click)="renameFolder(folder)">Lưu tên mới</button>
+        @if (folder.level === 1) {
+          <div class="form-field">
+            <label class="field-label">Môn học chuẩn</label>
+            <select class="select-input" [ngModel]="folderEditSubjectId()" (ngModelChange)="folderEditSubjectId.set($event)">
+              @for (s of subjects(); track s.id) {
+                <option [value]="s.id">{{ s.name }}</option>
+              }
+            </select>
+          </div>
+        } @else if (folder.level === 2) {
+          <div class="form-field">
+            <label class="field-label">Khối / Lớp chuẩn</label>
+            <select class="select-input" [ngModel]="folderEditGradeId()" (ngModelChange)="folderEditGradeId.set($event)">
+              @for (g of gradeLevels(); track g.id) {
+                <option [value]="g.id">{{ g.name }}</option>
+              }
+            </select>
+          </div>
+        }
+        @if (folder.level >= 2 && validEditParents().length > 0) {
+          <div class="form-field">
+            <label class="field-label">Thư mục cha</label>
+            <select class="select-input" [ngModel]="folderEditParentId()" (ngModelChange)="folderEditParentId.set($event)">
+              @for (p of validEditParents(); track p.id) {
+                <option [value]="p.id">{{ p.name }}</option>
+              }
+            </select>
+          </div>
+        }
+        <div class="form-field">
+          <label class="field-label">Thứ tự sắp xếp (số nhỏ xếp trước)</label>
+          <input type="number" min="0" class="text-input" [ngModel]="folderEditSortOrder()" (ngModelChange)="folderEditSortOrder.set($event)" />
+        </div>
+        <button type="button" class="btn btn-primary" (click)="saveFolderChanges(folder)">Lưu thay đổi</button>
         <button type="button" class="btn btn-secondary" (click)="publishFolderExams(folder)">Công khai toàn bộ đề trong thư mục</button>
         <button type="button" class="btn btn-danger" (click)="deleteFolderToTrash(folder)">Xóa mềm thư mục (chuyển vào Thùng rác 30 ngày)</button>
       </div>

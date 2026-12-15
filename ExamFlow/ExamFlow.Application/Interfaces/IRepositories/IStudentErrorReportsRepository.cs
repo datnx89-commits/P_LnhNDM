@@ -14,4 +14,8 @@ public interface IStudentErrorReportsRepository
     Task<bool> HasPendingReportAsync(long reporterId, long examId, long questionId, CancellationToken cancellationToken = default);
 
     Task<bool> TryAddReportAsync(ExamErrorReport report, CancellationToken cancellationToken = default);
+
+    Task<(long OwnerId, string Title)?> GetExamOwnerAsync(long examId, CancellationToken cancellationToken = default);
+
+    Task<List<long>> GetActiveAdminIdsAsync(CancellationToken cancellationToken = default);
 }

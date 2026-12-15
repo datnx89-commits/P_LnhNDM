@@ -31,6 +31,10 @@ public class FolderService : IFolderService
     public async Task<FolderNodeDto> CreateAsync(long lecturerId, CreateFolderRequestDto request, CancellationToken cancellationToken = default)
     {
         DateTime nowUtc = DateTime.UtcNow;
+        if (request.SortOrder < 0)
+        {
+            throw new AppException(400, "Thứ tự sắp xếp phải lớn hơn hoặc bằng 0.");
+        }
 
         // Cấp 1 (BR-06): Bắt buộc gắn với 1 Môn học chuẩn chưa bị ẩn.
         if (!request.ParentId.HasValue)
@@ -44,6 +48,7 @@ public class FolderService : IFolderService
                 ?? throw new AppException(400, "Môn học không tồn tại hoặc đã bị ẩn.");
 
             string folderName = string.IsNullOrWhiteSpace(request.Name) ? subject.Name : request.Name.Trim();
+            await EnsureUniqueNameInParentAsync(lecturerId, null, folderName, null, cancellationToken);
             var rootFolder = new Folder
             {
                 OwnerId = lecturerId,
@@ -51,7 +56,7 @@ public class FolderService : IFolderService
                 Level = 1,
                 SubjectId = subject.Id,
                 Name = folderName,
-                SortOrder = 0,
+                SortOrder = request.SortOrder,
                 CreatedAt = nowUtc,
                 UpdatedAt = nowUtc
             };
@@ -71,16 +76,16 @@ public class FolderService : IFolderService
         GradeLevel? gradeLevel = null;
         string name = (request.Name ?? string.Empty).Trim();
 
-        // Cấp 2 (BR-06): Gắn Lớp / Khối lớp chuẩn (CK_folders_hierarchy: subject_id phải NULL ở cấp >= 2).
+        // Cấp 2 (BR-06): Gắn Khối / Lớp chuẩn của Admin, vẫn cho phép giảng viên đặt tên tự do.
         if (parent.Level == 1)
         {
             if (!request.GradeLevelId.HasValue)
             {
-                throw new AppException(400, "Thư mục cấp 2 bắt buộc phải chọn Lớp / Khối lớp chuẩn.");
+                throw new AppException(400, "Thư mục cấp 2 bắt buộc phải chọn Khối / Lớp chuẩn.");
             }
 
             gradeLevel = await _catalogRepository.GetVisibleGradeLevelByIdAsync(request.GradeLevelId.Value, cancellationToken)
-                ?? throw new AppException(400, "Lớp / Khối lớp không tồn tại hoặc đã bị ẩn.");
+                ?? throw new AppException(400, "Khối / Lớp không tồn tại hoặc đã bị ẩn.");
 
             if (string.IsNullOrEmpty(name))
             {
@@ -92,6 +97,8 @@ public class FolderService : IFolderService
             throw new AppException(400, "Vui lòng nhập tên thư mục con.");
         }
 
+        await EnsureUniqueNameInParentAsync(lecturerId, parent.Id, name, null, cancellationToken);
+
         var childFolder = new Folder
         {
             OwnerId = lecturerId,
@@ -100,7 +107,7 @@ public class FolderService : IFolderService
             SubjectId = null,
             GradeLevelId = parent.Level == 1 ? gradeLevel!.Id : null,
             Name = name,
-            SortOrder = 0,
+            SortOrder = request.SortOrder,
             CreatedAt = nowUtc,
             UpdatedAt = nowUtc
         };
@@ -133,11 +140,36 @@ public class FolderService : IFolderService
 
         if (request.SortOrder.HasValue)
         {
+            if (request.SortOrder.Value < 0)
+            {
+                throw new AppException(400, "Thứ tự sắp xếp phải lớn hơn hoặc bằng 0.");
+            }
             folder.SortOrder = request.SortOrder.Value;
+        }
+
+        if (folder.Level == 1 && request.SubjectId.HasValue && request.SubjectId.Value != folder.SubjectId)
+        {
+            Subject subject = await _catalogRepository.GetVisibleSubjectByIdAsync(request.SubjectId.Value, cancellationToken)
+                ?? throw new AppException(400, "Môn học không tồn tại hoặc đã bị ẩn.");
+            folder.SubjectId = subject.Id;
+            folder.Subject = subject;
+        }
+
+        if (folder.Level == 2 && request.GradeLevelId.HasValue && request.GradeLevelId.Value != folder.GradeLevelId)
+        {
+            GradeLevel gradeLevel = await _catalogRepository.GetVisibleGradeLevelByIdAsync(request.GradeLevelId.Value, cancellationToken)
+                ?? throw new AppException(400, "Khối / Lớp không tồn tại hoặc đã bị ẩn.");
+            folder.GradeLevelId = gradeLevel.Id;
+            folder.GradeLevel = gradeLevel;
         }
 
         if (request.ParentId.HasValue && request.ParentId.Value != folder.ParentId)
         {
+            if (folder.Level == 1)
+            {
+                throw new AppException(400, "Thư mục cấp 1 (Môn học) phải nằm ở ngoài cùng.");
+            }
+
             if (request.ParentId.Value == folder.Id)
             {
                 throw new AppException(400, "Không thể chuyển thư mục vào chính nó.");
@@ -153,14 +185,21 @@ public class FolderService : IFolderService
             Folder newParent = allFolders.FirstOrDefault(f => f.Id == request.ParentId.Value)
                 ?? throw new AppException(404, "Không tìm thấy thư mục đích.");
 
-            folder.ParentId = newParent.Id;
-            folder.Level = (byte)Math.Min(3, newParent.Level + 1);
-            folder.SubjectId = null;
-            if (folder.Level >= 3)
+            // Giữ đúng ràng buộc CK_folders_hierarchy của DB: C2 chỉ nằm trong C1, C3 chỉ nằm trong C2/C3.
+            if (folder.Level == 2 && newParent.Level != 1)
             {
-                folder.GradeLevelId = null;
+                throw new AppException(400, "Thư mục cấp 2 chỉ có thể chuyển sang thư mục cha cấp 1.");
             }
+
+            if (folder.Level >= 3 && newParent.Level < 2)
+            {
+                throw new AppException(400, "Thư mục cấp 3 chỉ có thể chuyển sang thư mục cha cấp 2 trở lên.");
+            }
+
+            folder.ParentId = newParent.Id;
         }
+
+        await EnsureUniqueNameInParentAsync(lecturerId, folder.ParentId, folder.Name, folder.Id, cancellationToken);
 
         folder.UpdatedAt = DateTime.UtcNow;
         await _folderRepository.SaveChangesAsync(cancellationToken);
@@ -226,6 +265,25 @@ public class FolderService : IFolderService
         await _folderRepository.SaveChangesAsync(cancellationToken);
     }
 
+    private async Task EnsureUniqueNameInParentAsync(
+        long lecturerId,
+        long? parentId,
+        string name,
+        long? excludeFolderId,
+        CancellationToken cancellationToken)
+    {
+        List<Folder> existing = await _folderRepository.GetActiveByOwnerAsync(lecturerId, cancellationToken);
+        bool duplicated = existing.Any(f =>
+            f.ParentId == parentId
+            && f.Id != excludeFolderId
+            && string.Equals(f.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        if (duplicated)
+        {
+            throw new AppException(409, $"Thư mục \"{name}\" đã tồn tại trong cùng vị trí này.");
+        }
+    }
+
     private static void AppendTreeNodes(
         long? parentId,
         List<Folder> allFolders,
@@ -279,7 +337,9 @@ public class FolderService : IFolderService
             GradeLevelName = gradeLevelName ?? folder.GradeLevel?.Name,
             Name = folder.Name,
             SortOrder = folder.SortOrder,
-            ExamCount = examCount
+            ExamCount = examCount,
+            CreatedAt = folder.CreatedAt,
+            UpdatedAt = folder.UpdatedAt
         };
     }
 

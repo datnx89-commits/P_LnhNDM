@@ -1,9 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { SessionService } from '@core/services/session';
 import { EfIcon, EfIconName } from '@shared/components/ef-icon/ef-icon';
-import { PUBLIC_EXAMS } from '../../data/public-library.mock';
+import { PublicExamSummary, PublicLibraryApiService } from '../../services/public-library-api';
 
 interface QuickChip {
   route: string;
@@ -59,14 +60,25 @@ function normalizeText(value: string): string {
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
-export class HomePage {
+export class HomePage implements OnInit {
   protected readonly session = inject(SessionService);
+  private readonly publicLibraryApi = inject(PublicLibraryApiService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly searchQuery = signal('');
   protected readonly activeRole = signal<'all' | 'lecturer' | 'student'>('all');
   protected readonly liveSource = signal(DEFAULT_SAMPLE_TEXT);
 
-  protected readonly publicExams = PUBLIC_EXAMS.slice(0, 6);
+  protected readonly publicExams = signal<PublicExamSummary[]>([]);
+
+  ngOnInit(): void {
+    this.publicLibraryApi
+      .getExams({ page: 1, pageSize: 8 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => this.publicExams.set(res.items),
+      });
+  }
 
   protected readonly quickChips: QuickChip[] = [
     {
@@ -100,7 +112,7 @@ export class HomePage {
       route: '/lecturer/exams/new',
       role: 'lecturer',
       roleLabel: 'Giảng viên',
-      tag: 'L-03',
+      tag: 'PDF',
       title: 'Soạn đề & Live PDF Preview',
       desc: 'Dán văn bản thô hoặc nhập .docx/.txt, tự tách câu hỏi và xem trước bản in chuẩn A4/A5/B5.',
       cta: 'Mở trình soạn đề →',
@@ -114,7 +126,7 @@ export class HomePage {
       route: '/lecturer/repository',
       role: 'lecturer',
       roleLabel: 'Giảng viên',
-      tag: 'L-02',
+      tag: 'KHO ĐỀ',
       title: 'Kho đề & Cây thư mục',
       desc: 'Phân loại đề khoa học theo Môn học, Khối lớp và thư mục con; bật công khai hoặc lưu nháp.',
       cta: 'Mở kho đề cá nhân →',
@@ -128,7 +140,7 @@ export class HomePage {
       route: '/lecturer/collections',
       role: 'lecturer',
       roleLabel: 'Giảng viên',
-      tag: 'L-08',
+      tag: 'BỘ ĐỀ',
       title: 'Trộn mã đề & Bộ đề',
       desc: 'Gom nhóm bài kiểm tra và sinh nhiều mã đề trộn thứ tự câu hỏi kèm bảng đáp án chuẩn.',
       cta: 'Quản lý bộ đề →',
@@ -142,7 +154,7 @@ export class HomePage {
       route: '/lecturer/answer-sheets',
       role: 'lecturer',
       roleLabel: 'Giảng viên',
-      tag: 'L-07',
+      tag: 'OMR',
       title: 'Phiếu tô OMR & Mã QR',
       desc: 'Tạo phiếu trả lời trắc nghiệm đồng bộ số câu và gắn mã QR tra cứu đáp án nhanh.',
       cta: 'Tạo phiếu OMR →',
@@ -156,7 +168,7 @@ export class HomePage {
       route: '/library',
       role: 'student',
       roleLabel: 'Sinh viên',
-      tag: 'S-02',
+      tag: 'THƯ VIỆN',
       title: 'Thư viện đề công khai',
       desc: 'Tìm đề ôn tập theo Môn học, Khối lớp và tải bản PDF sạch không đáp án để tự luyện.',
       cta: 'Khám phá thư viện →',
@@ -167,10 +179,10 @@ export class HomePage {
       miniLines: [{ width: '86%', bg: '#6ee7b7' }, { width: '76%' }, { width: '64%' }],
     },
     {
-      route: '/student/take-exam',
+      route: '/student/library',
       role: 'student',
       roleLabel: 'Sinh viên',
-      tag: 'S-04',
+      tag: 'ONLINE',
       title: 'Thi thử trực tuyến & Tự chấm',
       desc: 'Làm bài trắc nghiệm trực tiếp với bộ đếm giờ, nộp bài là có điểm và giải thích đáp án ngay.',
       cta: 'Vào phòng thi thử →',
@@ -184,7 +196,7 @@ export class HomePage {
       route: '/student/offline-check',
       role: 'student',
       roleLabel: 'Sinh viên',
-      tag: 'S-06',
+      tag: 'QR',
       title: 'Dò đáp án đề in giấy',
       desc: 'Làm xong trên giấy, nhập đáp án hoặc quét mã QR trên tờ đề để hệ thống chấm tự động.',
       cta: 'Dò đáp án ngay →',
@@ -198,7 +210,7 @@ export class HomePage {
       route: '/student/history',
       role: 'student',
       roleLabel: 'Sinh viên',
-      tag: 'S-07 · S-08',
+      tag: 'THỐNG KÊ',
       title: 'Lịch sử & Thống kê ôn tập',
       desc: 'Xem lại các lần làm bài, điểm số qua từng môn và danh sách đề thi đã đánh dấu lưu.',
       cta: 'Xem lịch sử làm bài →',

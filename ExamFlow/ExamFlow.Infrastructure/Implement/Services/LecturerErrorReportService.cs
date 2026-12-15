@@ -62,7 +62,7 @@ public class LecturerErrorReportService : ILecturerErrorReportService
 
         await _notificationService.CreateAsync(
             report.ReporterId,
-            "ERROR_REPORT_RESOLVED",
+            "EXAM_ERROR_RESOLVED",
             $"Phản hồi báo cáo lỗi đề \"{examTitle}\"",
             message,
             "EXAM_ERROR_REPORT",

@@ -36,6 +36,15 @@ export class LecturerErrorReportsPage implements OnInit {
     return 'Chờ xử lý';
   }
 
+  protected categoryLabel(category: string): string {
+    if (category === 'WRONG_ANSWER') return 'Sai đáp án';
+    if (category === 'DISPLAY_ERROR') return 'Lỗi hiển thị';
+    if (category === 'MISSING_DATA') return 'Thiếu dữ kiện';
+    if (category === 'POLICY_VIOLATION') return 'Vi phạm quy định';
+    if (category === 'SYSTEM_BUG') return 'Lỗi hệ thống';
+    return category;
+  }
+
   protected openResolveModal(report: LecturerErrorReport): void {
     this.activeReport.set(report);
     this.resolveStatus.set(report.status === 'DISMISSED' ? 'DISMISSED' : 'RESOLVED');
@@ -53,6 +62,7 @@ export class LecturerErrorReportsPage implements OnInit {
         next: () => {
           this.activeReport.set(null);
           this.loadReports();
+          window.dispatchEvent(new Event('ef:reports-changed'));
           this.toast.show('Đã cập nhật báo cáo & gửi thông báo tới Sinh viên.', 'success');
         },
         error: (err: HttpErrorResponse) => {

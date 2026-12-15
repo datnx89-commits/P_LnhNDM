@@ -1,12 +1,13 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { CatalogService, GradeLevelOption, SubjectOption } from '@core/services/catalog';
 import {
-  PUBLIC_COLLECTIONS,
-  PUBLIC_EXAMS,
-  PUBLIC_GRADE_LEVELS,
-  PUBLIC_SUBJECTS,
-} from '../../data/public-library.mock';
+  PublicCollectionSummary,
+  PublicExamSummary,
+  PublicLibraryApiService,
+} from '../../services/public-library-api';
 
 @Component({
   selector: 'ef-library-page',
@@ -15,30 +16,61 @@ import {
   templateUrl: './library.html',
   styleUrl: './library.css',
 })
-export class LibraryPage {
-  protected readonly subjects = PUBLIC_SUBJECTS;
-  protected readonly grades = PUBLIC_GRADE_LEVELS;
-  protected readonly collections = PUBLIC_COLLECTIONS;
+export class LibraryPage implements OnInit {
+  private readonly api = inject(PublicLibraryApiService);
+  private readonly catalogService = inject(CatalogService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly subjects = signal<SubjectOption[]>([]);
+  protected readonly grades = signal<GradeLevelOption[]>([]);
+  protected readonly exams = signal<PublicExamSummary[]>([]);
+  protected readonly collections = signal<PublicCollectionSummary[]>([]);
+  protected readonly loading = signal(true);
 
   protected readonly activeTab = signal<'exams' | 'collections'>('exams');
   protected readonly query = signal('');
   protected readonly selectedSubjectId = signal('');
   protected readonly selectedGradeId = signal('');
 
-  protected readonly filteredExams = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    const subjectId = Number(this.selectedSubjectId()) || 0;
-    const gradeId = Number(this.selectedGradeId()) || 0;
-
-    return PUBLIC_EXAMS.filter((exam) => {
-      if (subjectId && exam.subjectId !== subjectId) return false;
-      if (gradeId && exam.gradeLevelId !== gradeId) return false;
-      if (!q) return true;
-      return `${exam.title} ${exam.subjectName} ${exam.gradeLevelName}`.toLowerCase().includes(q);
-    });
-  });
+  ngOnInit(): void {
+    this.catalogService
+      .getMetadata()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (meta) => {
+          this.subjects.set(meta.subjects);
+          this.grades.set(meta.gradeLevels);
+        },
+      });
+    this.applySearch();
+  }
 
   protected applySearch(): void {
-    // Reactive signals already update filteredExams immediately.
+    const filters = {
+      q: this.query().trim() || undefined,
+      subjectId: this.selectedSubjectId() ? Number(this.selectedSubjectId()) : null,
+      gradeLevelId: this.selectedGradeId() ? Number(this.selectedGradeId()) : null,
+      page: 1,
+      pageSize: 50,
+    };
+
+    this.loading.set(true);
+    this.api
+      .getExams(filters)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.exams.set(res.items);
+          this.loading.set(false);
+        },
+        error: () => this.loading.set(false),
+      });
+
+    this.api
+      .getCollections(filters)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => this.collections.set(res.items),
+      });
   }
 }

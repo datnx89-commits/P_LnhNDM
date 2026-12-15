@@ -32,11 +32,21 @@ export class LecturerWorkspaceApiService {
     subjectId?: number | null;
     gradeLevelId?: number | null;
     name?: string | null;
+    sortOrder?: number;
   }): Observable<FolderNode> {
     return this.http.post<FolderNode>(`${this.baseUrl}/folders`, payload);
   }
 
-  updateFolder(id: number, payload: { name?: string; sortOrder?: number; parentId?: number }): Observable<FolderNode> {
+  updateFolder(
+    id: number,
+    payload: {
+      name?: string;
+      sortOrder?: number;
+      parentId?: number;
+      subjectId?: number;
+      gradeLevelId?: number;
+    },
+  ): Observable<FolderNode> {
     return this.http.patch<FolderNode>(`${this.baseUrl}/folders/${id}`, payload);
   }
 
