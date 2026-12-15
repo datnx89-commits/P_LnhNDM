@@ -50,6 +50,7 @@
           <button type="button" class="btn btn-ghost btn-xs" (click)="toggleVisibility(col)">
             {{ col.visibility === 'PUBLIC' ? 'Riêng tư' : 'Công khai' }}
           </button>
+          <button type="button" class="btn btn-ghost btn-xs" (click)="cloneCollection(col)">Nhân bản</button>
           <a [routerLink]="['/lecturer/collections', col.id]" class="btn btn-secondary btn-xs">Quản lý</a>
           <button type="button" class="btn btn-danger btn-xs" (click)="deleteCollection(col)">Xóa</button>
         </div>

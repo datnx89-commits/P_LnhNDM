@@ -1,11 +1,28 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ToastService } from '@core/services/toast';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
+import { extractApiError } from '@shared/utils/http-error';
 import { LecturerExamDetail } from '../../models/lecturer-workspace.model';
 import { LecturerWorkspaceApiService } from '../../services/lecturer-workspace-api';
+
+interface EditableOption {
+  optionOrder: number;
+  optionLabel: string;
+  content: string;
+  isCorrect: boolean;
+}
+
+interface EditableQuestion {
+  questionOrder: number;
+  questionType: string;
+  content: string;
+  explanation: string;
+  options: EditableOption[];
+}
 
 @Component({
   selector: 'ef-lecturer-exam-detail',
@@ -21,12 +38,18 @@ export class LecturerExamDetailPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly editMode = signal(false);
   protected readonly exam = signal<LecturerExamDetail | null>(null);
   protected readonly questions = computed(() => this.exam()?.questions ?? []);
   protected readonly shareUrl = computed(() => {
     const slug = this.exam()?.shareSlug;
     return slug ? `${window.location.origin}/share/${slug}` : '';
   });
+
+  protected readonly editTitle = signal('');
+  protected readonly editPaperSize = signal('A4');
+  protected readonly editQuestions = signal<EditableQuestion[]>([]);
 
   protected readonly showExportModal = signal(false);
   protected readonly showShareModal = signal(false);
@@ -37,7 +60,182 @@ export class LecturerExamDetailPage implements OnInit {
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!id) return;
+    this.loadExam(id);
+  }
 
+  protected startEdit(): void {
+    const current = this.exam();
+    if (!current) return;
+
+    this.editTitle.set(current.title);
+    this.editPaperSize.set(current.defaultPaperSize || 'A4');
+    this.editQuestions.set(
+      current.questions.map((q) => ({
+        questionOrder: q.questionOrder,
+        questionType: q.questionType,
+        content: q.content,
+        explanation: q.explanation ?? '',
+        options: q.options.map((o) => ({
+          optionOrder: o.optionOrder,
+          optionLabel: o.optionLabel,
+          content: o.content,
+          isCorrect: o.isCorrect,
+        })),
+      })),
+    );
+    this.editMode.set(true);
+  }
+
+  protected cancelEdit(): void {
+    this.editMode.set(false);
+  }
+
+  protected toggleCorrectOption(qIndex: number, oIndex: number): void {
+    this.editQuestions.update((list) =>
+      list.map((q, qi) => {
+        if (qi !== qIndex) return q;
+        const isSingle = q.questionType === 'SINGLE_CHOICE';
+        return {
+          ...q,
+          options: q.options.map((o, oi) => ({
+            ...o,
+            isCorrect: isSingle ? oi === oIndex : oi === oIndex ? !o.isCorrect : o.isCorrect,
+          })),
+        };
+      }),
+    );
+  }
+
+  protected addOption(qIndex: number): void {
+    this.editQuestions.update((list) =>
+      list.map((q, qi) => {
+        if (qi !== qIndex) return q;
+        const nextOrder = q.options.length + 1;
+        const label = String.fromCharCode(64 + nextOrder);
+        return {
+          ...q,
+          options: [...q.options, { optionOrder: nextOrder, optionLabel: label, content: '', isCorrect: false }],
+        };
+      }),
+    );
+  }
+
+  protected removeOption(qIndex: number, oIndex: number): void {
+    this.editQuestions.update((list) =>
+      list.map((q, qi) => {
+        if (qi !== qIndex || q.options.length <= 2) return q;
+        const remaining = q.options
+          .filter((_, oi) => oi !== oIndex)
+          .map((o, idx) => ({ ...o, optionOrder: idx + 1, optionLabel: String.fromCharCode(65 + idx) }));
+        return { ...q, options: remaining };
+      }),
+    );
+  }
+
+  protected addQuestion(): void {
+    this.editQuestions.update((list) => [
+      ...list,
+      {
+        questionOrder: list.length + 1,
+        questionType: 'SINGLE_CHOICE',
+        content: '',
+        explanation: '',
+        options: [
+          { optionOrder: 1, optionLabel: 'A', content: '', isCorrect: true },
+          { optionOrder: 2, optionLabel: 'B', content: '', isCorrect: false },
+          { optionOrder: 3, optionLabel: 'C', content: '', isCorrect: false },
+          { optionOrder: 4, optionLabel: 'D', content: '', isCorrect: false },
+        ],
+      },
+    ]);
+  }
+
+  protected removeQuestion(qIndex: number): void {
+    this.editQuestions.update((list) => {
+      if (list.length <= 1) return list;
+      return list.filter((_, i) => i !== qIndex).map((q, idx) => ({ ...q, questionOrder: idx + 1 }));
+    });
+  }
+
+  protected saveInlineEdit(): void {
+    const current = this.exam();
+    if (!current) return;
+
+    const title = this.editTitle().trim();
+    if (title.length < 2) {
+      this.toast.show('Tiêu đề bài kiểm tra cần tối thiểu 2 ký tự.', 'warning');
+      return;
+    }
+
+    const qs = this.editQuestions();
+    if (qs.length === 0) {
+      this.toast.show('Bài kiểm tra cần có ít nhất 1 câu hỏi.', 'warning');
+      return;
+    }
+
+    for (let i = 0; i < qs.length; i++) {
+      if (!qs[i].content.trim()) {
+        this.toast.show(`Câu ${i + 1} chưa có nội dung.`, 'warning');
+        return;
+      }
+      if (qs[i].questionType !== 'TEXT_ONLY') {
+        const hasEmptyOpt = qs[i].options.some((o) => !o.content.trim());
+        if (hasEmptyOpt) {
+          this.toast.show(`Câu ${i + 1} có phương án đang để trống.`, 'warning');
+          return;
+        }
+      }
+    }
+
+    const normalizedQuestions = qs.map((q, idx) => ({
+      questionOrder: idx + 1,
+      questionType: q.questionType,
+      content: q.content.trim(),
+      explanation: q.explanation.trim() || null,
+      options: q.options.map((o, oi) => ({
+        optionOrder: oi + 1,
+        optionLabel: String.fromCharCode(65 + oi),
+        content: o.content.trim(),
+        isCorrect: o.isCorrect,
+      })),
+    }));
+
+    const rawSourceText = this.buildRawSourceText(normalizedQuestions);
+
+    this.saving.set(true);
+    this.api
+      .updateExam(current.id, {
+        title,
+        folderId: current.folderId,
+        materialType: current.materialType,
+        rawSourceText,
+        defaultPaperSize: this.editPaperSize(),
+        questions: normalizedQuestions,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.editMode.set(false);
+          this.loadExam(current.id);
+          this.toast.show('Đã lưu chỉnh sửa bài kiểm tra.', 'success');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.saving.set(false);
+          this.toast.show(extractApiError(err, 'Không thể lưu chỉnh sửa bài kiểm tra.'), 'danger');
+        },
+      });
+  }
+
+  protected downloadPdf(): void {
+    this.showExportModal.set(false);
+    this.toast.show(
+      `Tính năng xuất PDF (${this.exportPaper()} · ${this.exportVariants()} mã đề) thuộc phần TV2.`,
+      'info',
+    );
+  }
+
+  private loadExam(id: number): void {
     this.loading.set(true);
     this.api
       .getExamDetail(id)
@@ -53,11 +251,25 @@ export class LecturerExamDetailPage implements OnInit {
       });
   }
 
-  protected downloadPdf(): void {
-    this.showExportModal.set(false);
-    this.toast.show(
-      `Tính năng xuất PDF (${this.exportPaper()} · ${this.exportVariants()} mã đề) thuộc phần TV2.`,
-      'info',
-    );
+  private buildRawSourceText(
+    questions: {
+      questionOrder: number;
+      content: string;
+      explanation: string | null;
+      options: { optionLabel: string; content: string; isCorrect: boolean }[];
+    }[],
+  ): string {
+    return questions
+      .map((q) => {
+        const lines = [`Câu ${q.questionOrder}: ${q.content}`];
+        for (const opt of q.options) {
+          lines.push(`${opt.isCorrect ? '*' : ''}${opt.optionLabel}. ${opt.content}`);
+        }
+        if (q.explanation) {
+          lines.push(`Giải thích: ${q.explanation}`);
+        }
+        return lines.join('\n');
+      })
+      .join('\n\n');
   }
 }

@@ -31,11 +31,23 @@ public class LecturerTrashController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("restore-all")]
+    public async Task<ActionResult<BulkActionResultDto>> RestoreAll(CancellationToken cancellationToken)
+    {
+        return Ok(await _trashService.RestoreAllAsync(GetLecturerId(), cancellationToken));
+    }
+
     [HttpDelete("{type}/{id:long}")]
     public async Task<IActionResult> PermanentDelete(string type, long id, CancellationToken cancellationToken)
     {
         await _trashService.PermanentDeleteAsync(GetLecturerId(), type, id, cancellationToken);
         return NoContent();
+    }
+
+    [HttpDelete("empty")]
+    public async Task<ActionResult<BulkActionResultDto>> EmptyTrash(CancellationToken cancellationToken)
+    {
+        return Ok(await _trashService.EmptyTrashAsync(GetLecturerId(), cancellationToken));
     }
 
     private long GetLecturerId() => long.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);

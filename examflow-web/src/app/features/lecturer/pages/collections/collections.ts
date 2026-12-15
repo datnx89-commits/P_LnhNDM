@@ -136,6 +136,21 @@ export class LecturerCollectionsPage implements OnInit {
       });
   }
 
+  protected cloneCollection(col: ExamCollectionSummary): void {
+    this.api
+      .cloneCollection(col.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (cloned) => {
+          this.loadCollections();
+          this.toast.show(`Đã nhân bản thành bộ đề "${cloned.title}".`, 'success');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.toast.show(extractApiError(err, 'Không thể nhân bản bộ đề.'), 'danger');
+        },
+      });
+  }
+
   protected deleteCollection(col: ExamCollectionSummary): void {
     this.confirmDeleteTarget.set(col);
   }

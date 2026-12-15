@@ -333,9 +333,17 @@
     </div>
     <div class="modal-body flex-col gap-sm">
       <div class="type-body-sm">
-        Cấp {{ folder.level }} · {{ folder.examCount }} đề · Tạo {{ folder.createdAt | date: 'dd/MM/yyyy' }} · Sửa {{
+        Cấp {{ folder.level }} · Tạo {{ folder.createdAt | date: 'dd/MM/yyyy' }} · Sửa {{
         folder.updatedAt | date: 'dd/MM/yyyy HH:mm' }}
       </div>
+      @if (folderDetail(); as detail) {
+        <div class="card" style="padding: 10px 12px; background: var(--color-sky-tint); border-color: #bae6fd;">
+          <div class="type-body-sm" style="font-weight: 600; margin-bottom: 4px;">{{ detail.folderPath }}</div>
+          <div class="type-body-sm" style="font-size: 12px;">
+            {{ detail.subfolderCount }} thư mục con · {{ detail.directExamCount }} đề trực tiếp · {{ detail.totalExamCount }} tổng đề ({{ detail.publicExamCount }} công khai)
+          </div>
+        </div>
+      }
       <div class="form-field">
         <label class="field-label">Tên thư mục</label>
         <input type="text" class="text-input" [ngModel]="folderRenameText()"

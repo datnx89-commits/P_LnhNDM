@@ -142,6 +142,33 @@ export class LecturerCollectionDetailPage implements OnInit {
     });
   }
 
+  protected isInCollection(examId: number): boolean {
+    return this.collectionExams().some((e) => e.id === examId);
+  }
+
+  protected quickAddExam(exam: LecturerExamSummary): void {
+    const col = this.collection();
+    if (!col) return;
+
+    this.api
+      .addExamToCollection(col.id, exam.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.collection.set(updated);
+          this.selectedToAdd.update((prev) => {
+            const next = new Set(prev);
+            next.add(exam.id);
+            return next;
+          });
+          this.toast.show(`Đã thêm nhanh "${exam.title}" vào bộ đề.`, 'success');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.toast.show(extractApiError(err, 'Không thể thêm bài kiểm tra vào bộ đề.'), 'danger');
+        },
+      });
+  }
+
   protected confirmAddExams(): void {
     this.saveExamIds(Array.from(this.selectedToAdd()), 'Đã cập nhật danh sách đề trong bộ.');
     this.showAddModal.set(false);
@@ -153,13 +180,22 @@ export class LecturerCollectionDetailPage implements OnInit {
 
   protected confirmRemoveExam(): void {
     const exam = this.confirmRemoveExamTarget();
-    if (!exam) return;
+    const col = this.collection();
+    if (!exam || !col) return;
 
     this.confirmRemoveExamTarget.set(null);
-    const remaining = this.collectionExams()
-      .map((e) => e.id)
-      .filter((x) => x !== exam.id);
-    this.saveExamIds(remaining, `Đã gỡ "${exam.title}" khỏi bộ đề.`);
+    this.api
+      .removeExamFromCollection(col.id, exam.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.collection.set(updated);
+          this.toast.show(`Đã gỡ "${exam.title}" khỏi bộ đề.`, 'success');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.toast.show(extractApiError(err, 'Không thể gỡ bài kiểm tra khỏi bộ đề.'), 'danger');
+        },
+      });
   }
 
   private saveExamIds(examIds: number[], successMessage: string): void {

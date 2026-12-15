@@ -13,7 +13,13 @@ public interface INotificationRepository
 
     Task<Notification?> GetByIdForUserAsync(long id, long userId, CancellationToken cancellationToken = default);
 
+    Task<int> GetUnreadCountAsync(long userId, CancellationToken cancellationToken = default);
+
     Task MarkAllReadAsync(long userId, DateTime readAtUtc, CancellationToken cancellationToken = default);
+
+    void Remove(Notification notification);
+
+    Task<int> DeleteReadByUserAsync(long userId, CancellationToken cancellationToken = default);
 
     Task AddAsync(Notification notification, CancellationToken cancellationToken = default);
 

@@ -22,6 +22,7 @@ export class LecturerTrashPage implements OnInit {
 
   protected readonly items = signal<TrashItemDto[]>([]);
   protected readonly pendingDelete = signal<TrashItemDto | null>(null);
+  protected readonly showEmptyTrashModal = signal(false);
 
   ngOnInit(): void {
     this.loadTrash();
@@ -31,6 +32,38 @@ export class LecturerTrashPage implements OnInit {
     if (type === 'FOLDER') return 'Thư mục';
     if (type === 'COLLECTION') return 'Bộ đề';
     return 'Bài kiểm tra';
+  }
+
+  protected restoreAll(): void {
+    this.api
+      .restoreAllTrash()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.loadTrash();
+          this.toast.show(`Đã khôi phục tất cả (${res.affectedCount} mục) về Kho tài liệu.`, 'success');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.toast.show(extractApiError(err, 'Không thể khôi phục tất cả mục.'), 'danger');
+        },
+      });
+  }
+
+  protected confirmEmptyTrash(): void {
+    this.api
+      .emptyTrash()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.showEmptyTrashModal.set(false);
+          this.loadTrash();
+          this.toast.show(`Đã dọn sạch thùng rác (${res.affectedCount} mục đã xóa vĩnh viễn).`, 'info');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.showEmptyTrashModal.set(false);
+          this.toast.show(extractApiError(err, 'Không thể dọn sạch thùng rác.'), 'danger');
+        },
+      });
   }
 
   protected restoreItem(item: TrashItemDto): void {
