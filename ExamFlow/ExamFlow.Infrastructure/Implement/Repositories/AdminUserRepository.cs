@@ -4,6 +4,7 @@ using ExamFlow.Application.DTOs.Admin;
 using ExamFlow.Application.Interfaces.IRepositories;
 using ExamFlow.Domain.Entities;
 using ExamFlow.Infrastructure.DbContext;
+using ExamFlow.Infrastructure.Implement.Utilities;
 using Microsoft.EntityFrameworkCore;
 
 namespace ExamFlow.Infrastructure.Implement.Repositories;
@@ -173,7 +174,7 @@ public class AdminUserRepository : IAdminUserRepository
             if (doc.RootElement.TryGetProperty("reason", out JsonElement reasonProp)
                 && reasonProp.ValueKind == JsonValueKind.String)
             {
-                return reasonProp.GetString();
+                return LegacyUtf8Repair.Decode(reasonProp.GetString());
             }
 
             if (doc.RootElement.TryGetProperty("after", out JsonElement afterProp)
@@ -181,7 +182,7 @@ public class AdminUserRepository : IAdminUserRepository
                 && afterProp.TryGetProperty("reason", out JsonElement nestedReason)
                 && nestedReason.ValueKind == JsonValueKind.String)
             {
-                return nestedReason.GetString();
+                return LegacyUtf8Repair.Decode(nestedReason.GetString());
             }
         }
         catch (JsonException)

@@ -4,6 +4,7 @@ using ExamFlow.Application.DTOs.Admin;
 using ExamFlow.Application.Interfaces.IRepositories;
 using ExamFlow.Application.Interfaces.IServices;
 using ExamFlow.Domain.Entities;
+using ExamFlow.Infrastructure.Implement.Utilities;
 
 namespace ExamFlow.Infrastructure.Implement.Services;
 
@@ -43,6 +44,28 @@ public class AdminErrorReportService : IAdminErrorReportService
 
         var (items, totalItems) = await _reportRepository.SearchAdminReportsAsync(normalizedQuery, cancellationToken);
         return PaginationHelper.CreateResult(items, page, pageSize, totalItems);
+    }
+
+    public async Task<AdminReportExamReviewDto> GetReportExamReviewAsync(
+        long reportId,
+        CancellationToken cancellationToken = default)
+    {
+        AdminReportExamReviewDto exam = await _reportRepository.GetReportExamReviewAsync(reportId, cancellationToken)
+            ?? throw new AppException(404, "Không tìm thấy đề gắn với báo cáo này.");
+
+        exam.Title = LegacyUtf8Repair.Decode(exam.Title) ?? exam.Title;
+        exam.RawSourceText = LegacyUtf8Repair.Decode(exam.RawSourceText);
+        foreach (AdminReportExamQuestionDto question in exam.Questions)
+        {
+            question.Content = LegacyUtf8Repair.Decode(question.Content) ?? question.Content;
+            question.Explanation = LegacyUtf8Repair.Decode(question.Explanation);
+            foreach (AdminReportExamOptionDto option in question.Options)
+            {
+                option.Content = LegacyUtf8Repair.Decode(option.Content) ?? option.Content;
+            }
+        }
+
+        return exam;
     }
 
     public async Task<AdminErrorReportDto> ResolveReportAsync(

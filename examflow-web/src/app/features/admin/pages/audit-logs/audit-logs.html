@@ -148,49 +148,35 @@
             </div>
           }
 
-          <div class="flex justify-between items-center flex-wrap gap-xs">
-            <div class="tab-bar" role="tablist">
-              <button type="button" class="tab-btn" [class.is-active]="detailTab() === 'diff'" (click)="detailTab.set('diff')">Bảng thay đổi</button>
-              <button type="button" class="tab-btn" [class.is-active]="detailTab() === 'raw'" (click)="detailTab.set('raw')">Dữ liệu JSON</button>
-            </div>
-            @if (detailTab() === 'raw') {
-              <button type="button" class="btn btn-secondary btn-xs" (click)="copyRawJson()">Sao chép JSON</button>
-            }
-          </div>
-
-          @if (detailTab() === 'diff') {
-            @if (details.rows.length === 0) {
-              <div class="type-body-sm">Không có chi tiết trường thay đổi được ghi nhận.</div>
-            } @else {
-              <div class="table-wrap">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Trường dữ liệu</th>
-                      <th>Trước thay đổi</th>
-                      <th>Sau thay đổi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (row of details.rows; track row.key) {
-                      <tr [class.audit-row-changed]="row.changed">
-                        <td><strong>{{ row.label }}</strong></td>
-                        <td class="audit-cell-wrap">{{ row.before }}</td>
-                        <td class="audit-cell-wrap">
-                          @if (row.changed) {
-                            <span class="badge badge-sky">{{ row.after }}</span>
-                          } @else {
-                            {{ row.after }}
-                          }
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            }
+          @if (details.rows.length === 0) {
+            <div class="type-body-sm">Không có chi tiết trường thay đổi được ghi nhận.</div>
           } @else {
-            <pre class="type-mono pre-s1">{{ details.rawPretty }}</pre>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Trường dữ liệu</th>
+                    <th>Trước thay đổi</th>
+                    <th>Sau thay đổi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of details.rows; track row.key) {
+                    <tr [class.audit-row-changed]="row.changed">
+                      <td><strong>{{ row.label }}</strong></td>
+                      <td class="audit-cell-wrap">{{ row.before }}</td>
+                      <td class="audit-cell-wrap">
+                        @if (row.changed) {
+                          <span class="badge badge-sky">{{ row.after }}</span>
+                        } @else {
+                          {{ row.after }}
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           }
         </div>
         <div class="modal-footer">

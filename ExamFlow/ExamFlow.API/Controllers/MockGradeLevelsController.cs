@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ExamFlow.API.Controllers;
 
 [ApiController]
-[Route("api/grade-levels")]
+[Route("api/mock/grade-levels")]
 public sealed class MockGradeLevelsController : ControllerBase
 {
     [HttpGet]

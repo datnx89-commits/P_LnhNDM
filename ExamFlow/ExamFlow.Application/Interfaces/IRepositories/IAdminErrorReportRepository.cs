@@ -12,4 +12,6 @@ public interface IAdminErrorReportRepository
     Task<ExamErrorReport?> GetAdminReportByIdAsync(long reportId, CancellationToken cancellationToken = default);
 
     Task<AdminErrorReportDto?> GetAdminReportDtoByIdAsync(long reportId, CancellationToken cancellationToken = default);
+
+    Task<AdminReportExamReviewDto?> GetReportExamReviewAsync(long reportId, CancellationToken cancellationToken = default);
 }

@@ -176,6 +176,7 @@ export interface AdminErrorReport {
   reporterId: number;
   reporterName: string;
   examId: number | null;
+  questionId: number | null;
   examTitle: string | null;
   reportScope: string;
   category: string;
@@ -187,6 +188,32 @@ export interface AdminErrorReport {
   resolvedAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AdminReportExamReview {
+  id: number;
+  title: string;
+  materialType: string;
+  rawSourceText: string | null;
+  visibility: string;
+  answerVisibility: string;
+  hasAnswerKey: boolean;
+  questions: AdminReportExamQuestion[];
+}
+
+export interface AdminReportExamQuestion {
+  id: number;
+  questionOrder: number;
+  questionType: string;
+  content: string;
+  explanation: string | null;
+  options: AdminReportExamOption[];
+}
+
+export interface AdminReportExamOption {
+  optionLabel: string;
+  content: string;
+  isCorrect: boolean;
 }
 
 export interface AdminResolveErrorReportRequest {

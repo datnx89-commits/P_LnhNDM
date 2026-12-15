@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ExamFlow.API.Controllers;
 
 [ApiController]
-[Route("api/share")]
+[Route("api/mock/share")]
 public sealed class MockShareController : ControllerBase
 {
     [HttpGet("{shareSlug}")]

@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ExamFlow.API.Controllers;
 
 [ApiController]
-[Route("api/notifications")]
+[Route("api/mock/notifications")]
 public sealed class MockNotificationsController : ControllerBase
 {
     [HttpGet]

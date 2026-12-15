@@ -10,6 +10,8 @@ public class AdminErrorReportDto
 
     public long? ExamId { get; set; }
 
+    public long? QuestionId { get; set; }
+
     public string? ExamTitle { get; set; }
 
     public string ReportScope { get; set; } = string.Empty;
@@ -53,4 +55,47 @@ public class AdminResolveErrorReportRequestDto
     public string Status { get; set; } = string.Empty;
 
     public string HandlerNote { get; set; } = string.Empty;
+}
+
+public class AdminReportExamReviewDto
+{
+    public long Id { get; set; }
+
+    public string Title { get; set; } = string.Empty;
+
+    public string MaterialType { get; set; } = string.Empty;
+
+    public string? RawSourceText { get; set; }
+
+    public string Visibility { get; set; } = string.Empty;
+
+    public string AnswerVisibility { get; set; } = string.Empty;
+
+    public bool HasAnswerKey { get; set; }
+
+    public List<AdminReportExamQuestionDto> Questions { get; set; } = new();
+}
+
+public class AdminReportExamQuestionDto
+{
+    public long Id { get; set; }
+
+    public int QuestionOrder { get; set; }
+
+    public string QuestionType { get; set; } = string.Empty;
+
+    public string Content { get; set; } = string.Empty;
+
+    public string? Explanation { get; set; }
+
+    public List<AdminReportExamOptionDto> Options { get; set; } = new();
+}
+
+public class AdminReportExamOptionDto
+{
+    public string OptionLabel { get; set; } = string.Empty;
+
+    public string Content { get; set; } = string.Empty;
+
+    public bool IsCorrect { get; set; }
 }
