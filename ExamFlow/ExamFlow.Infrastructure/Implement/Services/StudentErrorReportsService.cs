@@ -10,6 +10,12 @@ public sealed class StudentErrorReportsService(
     IStudentErrorReportsRepository repository,
     INotificationService? notifications = null) : IStudentErrorReportsService
 {
+    public async Task WithdrawAsync(long studentId, long reportId, CancellationToken cancellationToken)
+    {
+        if (!await repository.WithdrawPendingAsync(studentId, reportId, cancellationToken))
+            throw new AppException(404, "Báo cáo không tồn tại hoặc không còn chờ xử lý.");
+    }
+
     public async Task<IReadOnlyList<StudentErrorReportDto>> GetAsync(
         long studentId, CancellationToken cancellationToken)
     {

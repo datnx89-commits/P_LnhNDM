@@ -8,6 +8,9 @@ public interface IStudentBookmarksRepository
     Task<(IReadOnlyList<StudentExamSummaryDto> Items, int Total)> GetBookmarksAsync(
         long studentId, long? subjectId, int page, int pageSize, CancellationToken cancellationToken = default);
 
+    Task<(IReadOnlyList<StudentExamSummaryDto> Items, int Total)> SearchBookmarksAsync(
+        long studentId, long? subjectId, string? query, int page, int pageSize, CancellationToken cancellationToken = default);
+
     Task<bool> IsPublicExamAvailableAsync(long examId, CancellationToken cancellationToken = default);
 
     Task<bool> ExistsAsync(long studentId, long examId, CancellationToken cancellationToken = default);

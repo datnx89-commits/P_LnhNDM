@@ -18,4 +18,6 @@ public interface IStudentErrorReportsRepository
     Task<(long OwnerId, string Title)?> GetExamOwnerAsync(long examId, CancellationToken cancellationToken = default);
 
     Task<List<long>> GetActiveAdminIdsAsync(CancellationToken cancellationToken = default);
+
+    Task<bool> WithdrawPendingAsync(long reporterId, long reportId, CancellationToken cancellationToken = default);
 }

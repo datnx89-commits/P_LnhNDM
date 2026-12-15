@@ -192,21 +192,26 @@ export class StudentApi {
     return this.http.post<Submission>(`${this.base}/attempts/${id}/submit`,
       { answers }, { headers: { 'Idempotency-Key': key } });
   }
-  attempts(query: { mode?: string; page?: number; pageSize?: number } = {}) {
+  attempts(query: { subjectId?: number; mode?: string; q?: string; from?: string; to?: string; page?: number; pageSize?: number } = {}) {
     return this.http.get<Page<AttemptSummary>>(`${this.base}/attempts`, {
       params: this.params(query),
     });
   }
   attempt(id: number) { return this.http.get<AttemptDetail>(`${this.base}/attempts/${id}`); }
-  bookmarks(page = 1) {
+  resultPdf(id: number) { return this.http.get(`${this.base}/attempts/${id}/result-pdf`, { responseType: 'blob' }); }
+  inProgress() { return this.http.get<AttemptSummary[]>(`${this.base}/attempts/in-progress`); }
+  bookmarks(page = 1, q = '') {
     return this.http.get<Page<ExamSummary>>(`${this.base}/bookmarks`, {
-      params: this.params({ page }),
+      params: this.params({ page, q }),
     });
   }
   addBookmark(id: number) { return this.http.put<void>(`${this.base}/bookmarks/${id}`, {}); }
   removeBookmark(id: number) { return this.http.delete<void>(`${this.base}/bookmarks/${id}`); }
-  stats() { return this.http.get<SubjectStats[]>(`${this.base}/stats/by-subject`); }
+  stats(query: { from?: string; to?: string } = {}) {
+    return this.http.get<SubjectStats[]>(`${this.base}/stats/by-subject`, { params: this.params(query) });
+  }
   reports() { return this.http.get<ErrorReport[]>(`${this.base}/error-reports`); }
+  withdrawReport(id: number) { return this.http.delete<void>(`${this.base}/error-reports/${id}`); }
   report(input: {
     reportScope: string;
     category: string;

@@ -8,4 +8,6 @@ public interface IStudentErrorReportsService
         long studentId, CancellationToken cancellationToken);
 
     Task<StudentErrorReportDto> CreateAsync(long studentId, CreateStudentErrorReportDto request, CancellationToken cancellationToken);
+
+    Task WithdrawAsync(long studentId, long reportId, CancellationToken cancellationToken);
 }
