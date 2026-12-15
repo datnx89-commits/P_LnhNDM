@@ -42,6 +42,18 @@ public class LecturerExamRepository : ILecturerExamRepository
         return query.FirstOrDefaultAsync(cancellationToken);
     }
 
+    public Task<List<Exam>> GetByIdsForOwnerAsync(List<long> ids, long ownerId, CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
+        {
+            return Task.FromResult(new List<Exam>());
+        }
+
+        return _dbContext.Exams
+            .Where(e => ids.Contains(e.Id) && e.OwnerId == ownerId && e.DeletedAt == null)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<Dictionary<long, double>> GetAverageScoresByExamIdsAsync(
         List<long> examIds,
         CancellationToken cancellationToken = default)
