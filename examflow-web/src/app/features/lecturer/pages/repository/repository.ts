@@ -10,6 +10,7 @@ import { EfIcon } from '@shared/components/ef-icon/ef-icon';
 import { extractApiError } from '@shared/utils/http-error';
 import {
   AnswerVisibilityMode,
+  FolderDetail,
   FolderNode,
   LecturerExamSummary,
   VisibilityMode,
@@ -54,6 +55,7 @@ export class LecturerRepositoryPage implements OnInit {
   protected readonly moveFolderId = signal<number>(0);
 
   protected readonly folderActionTarget = signal<FolderNode | null>(null);
+  protected readonly folderDetail = signal<FolderDetail | null>(null);
   protected readonly folderRenameText = signal('');
   protected readonly folderEditSortOrder = signal(0);
   protected readonly folderEditSubjectId = signal('');
@@ -181,6 +183,10 @@ export class LecturerRepositoryPage implements OnInit {
   ngOnInit(): void {
     this.loadFolders();
     this.loadExams();
+    this.loadCatalogMetadata();
+  }
+
+  private loadCatalogMetadata(): void {
     this.catalogService
       .getMetadata()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -188,6 +194,12 @@ export class LecturerRepositoryPage implements OnInit {
         next: (meta) => {
           this.subjects.set(meta.subjects);
           this.gradeLevels.set(meta.gradeLevels);
+          if (!this.newFolderSubjectId() && meta.subjects[0]?.id) {
+            this.newFolderSubjectId.set(String(meta.subjects[0].id));
+          }
+          if (!this.newFolderGradeId() && meta.gradeLevels[0]?.id) {
+            this.newFolderGradeId.set(String(meta.gradeLevels[0].id));
+          }
         },
       });
   }
@@ -339,6 +351,7 @@ export class LecturerRepositoryPage implements OnInit {
     this.newFolderSubjectId.set(this.subjects()[0]?.id ? String(this.subjects()[0].id) : '');
     this.newFolderGradeId.set(this.gradeLevels()[0]?.id ? String(this.gradeLevels()[0].id) : '');
     this.showNewFolderModal.set(true);
+    this.loadCatalogMetadata();
   }
 
   protected createFolder(): void {
@@ -503,11 +516,21 @@ export class LecturerRepositoryPage implements OnInit {
 
   protected openFolderActions(folder: FolderNode): void {
     this.folderActionTarget.set(folder);
+    this.folderDetail.set(null);
     this.folderRenameText.set(folder.name);
     this.folderEditSortOrder.set(folder.sortOrder);
     this.folderEditSubjectId.set(folder.subjectId ? String(folder.subjectId) : '');
     this.folderEditGradeId.set(folder.gradeLevelId ? String(folder.gradeLevelId) : '');
     this.folderEditParentId.set(folder.parentId ? String(folder.parentId) : '');
+
+    this.api
+      .getFolderDetail(folder.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (detail) => this.folderDetail.set(detail),
+        error: () => undefined,
+      });
+    this.loadCatalogMetadata();
   }
 
   protected saveFolderChanges(target: FolderNode): void {

@@ -6,6 +6,7 @@ import {
   AnswerVisibilityMode,
   ExamCollectionDetail,
   ExamCollectionSummary,
+  FolderDetail,
   FolderNode,
   LecturerErrorReport,
   LecturerExamDetail,
@@ -25,6 +26,10 @@ export class LecturerWorkspaceApiService {
   // --- Folders (UC23, UC24, UC28, UC29) ---
   getFolderTree(): Observable<FolderNode[]> {
     return this.http.get<FolderNode[]>(`${this.baseUrl}/folders/tree`);
+  }
+
+  getFolderDetail(id: number): Observable<FolderDetail> {
+    return this.http.get<FolderDetail>(`${this.baseUrl}/folders/${id}`);
   }
 
   createFolder(payload: {
@@ -79,6 +84,31 @@ export class LecturerWorkspaceApiService {
 
   getExamDetail(id: number): Observable<LecturerExamDetail> {
     return this.http.get<LecturerExamDetail>(`${this.baseUrl}/exams/${id}`);
+  }
+
+  updateExam(
+    id: number,
+    payload: {
+      title: string;
+      folderId: number;
+      materialType: string;
+      rawSourceText: string | null;
+      defaultPaperSize: string;
+      questions: {
+        questionOrder: number;
+        questionType: string;
+        content: string;
+        explanation: string | null;
+        options: {
+          optionOrder: number;
+          optionLabel: string;
+          content: string;
+          isCorrect: boolean;
+        }[];
+      }[];
+    },
+  ): Observable<unknown> {
+    return this.http.put<unknown>(`${this.baseUrl}/exams/${id}`, payload);
   }
 
   moveExam(id: number, targetFolderId: number): Observable<void> {
@@ -163,6 +193,18 @@ export class LecturerWorkspaceApiService {
     return this.http.post<{ shareSlug: string }>(`${this.baseUrl}/collections/${id}/share`, {});
   }
 
+  addExamToCollection(collectionId: number, examId: number): Observable<ExamCollectionDetail> {
+    return this.http.post<ExamCollectionDetail>(`${this.baseUrl}/collections/${collectionId}/exams`, { examId });
+  }
+
+  removeExamFromCollection(collectionId: number, examId: number): Observable<ExamCollectionDetail> {
+    return this.http.delete<ExamCollectionDetail>(`${this.baseUrl}/collections/${collectionId}/exams/${examId}`);
+  }
+
+  cloneCollection(id: number, title?: string): Observable<ExamCollectionDetail> {
+    return this.http.post<ExamCollectionDetail>(`${this.baseUrl}/collections/${id}/clone`, title ? { title } : {});
+  }
+
   deleteCollection(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/collections/${id}`);
   }
@@ -177,8 +219,16 @@ export class LecturerWorkspaceApiService {
     return this.http.post<void>(`${this.baseUrl}/trash/${type}/${id}/restore`, {});
   }
 
+  restoreAllTrash(): Observable<{ affectedCount: number }> {
+    return this.http.post<{ affectedCount: number }>(`${this.baseUrl}/trash/restore-all`, {});
+  }
+
   permanentDeleteTrashItem(type: string, id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/trash/${type}/${id}`);
+  }
+
+  emptyTrash(): Observable<{ affectedCount: number }> {
+    return this.http.delete<{ affectedCount: number }>(`${this.baseUrl}/trash/empty`);
   }
 
   // --- Error Reports (UC31, UC32) ---

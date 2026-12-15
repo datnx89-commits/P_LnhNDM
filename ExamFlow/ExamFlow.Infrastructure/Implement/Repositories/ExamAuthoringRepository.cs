@@ -62,25 +62,116 @@ public class ExamAuthoringRepository : IExamAuthoringRepository
         List<ExamQuestion> existingQuestions = await _dbContext.ExamQuestions
             .Include(q => q.QuestionOptions)
             .Where(q => q.ExamId == exam.Id)
+            .OrderBy(q => q.QuestionOrder)
             .ToListAsync(cancellationToken);
 
-        if (existingQuestions.Count > 0)
+        var existingByOrder = existingQuestions.ToDictionary(q => q.QuestionOrder);
+        var keptQuestionOrders = new HashSet<int>();
+        var finalQuestions = new List<ExamQuestion>();
+        var removedOptionIds = new List<long>();
+        var removedQuestionIds = new List<long>();
+
+        foreach (ExamQuestion incoming in newQuestions.OrderBy(q => q.QuestionOrder))
         {
-            _dbContext.ExamQuestions.RemoveRange(existingQuestions);
-            await _dbContext.SaveChangesAsync(cancellationToken);
+            keptQuestionOrders.Add(incoming.QuestionOrder);
+
+            if (existingByOrder.TryGetValue(incoming.QuestionOrder, out ExamQuestion? existing))
+            {
+                // Cập nhật tại chỗ để giữ nguyên ID câu hỏi/đáp án, tránh lỗi FK với lịch sử làm bài của Sinh viên.
+                existing.QuestionType = incoming.QuestionType;
+                existing.Content = incoming.Content;
+                existing.Explanation = incoming.Explanation;
+                existing.UpdatedAt = incoming.UpdatedAt;
+
+                var existingOptsByOrder = existing.QuestionOptions.ToDictionary(o => o.OptionOrder);
+                var keptOptOrders = new HashSet<byte>();
+
+                foreach (QuestionOption incomingOpt in incoming.QuestionOptions.OrderBy(o => o.OptionOrder))
+                {
+                    keptOptOrders.Add(incomingOpt.OptionOrder);
+                    if (existingOptsByOrder.TryGetValue(incomingOpt.OptionOrder, out QuestionOption? existingOpt))
+                    {
+                        existingOpt.OptionLabel = incomingOpt.OptionLabel;
+                        existingOpt.Content = incomingOpt.Content;
+                        existingOpt.IsCorrect = incomingOpt.IsCorrect;
+                    }
+                    else
+                    {
+                        incomingOpt.QuestionId = existing.Id;
+                        existing.QuestionOptions.Add(incomingOpt);
+                    }
+                }
+
+                List<QuestionOption> removedOpts = existing.QuestionOptions
+                    .Where(o => !keptOptOrders.Contains(o.OptionOrder))
+                    .ToList();
+                if (removedOpts.Count > 0)
+                {
+                    removedOptionIds.AddRange(removedOpts.Select(o => o.Id));
+                    foreach (QuestionOption ro in removedOpts)
+                    {
+                        existing.QuestionOptions.Remove(ro);
+                    }
+                    _dbContext.QuestionOptions.RemoveRange(removedOpts);
+                }
+
+                finalQuestions.Add(existing);
+            }
+            else
+            {
+                incoming.ExamId = exam.Id;
+                _dbContext.ExamQuestions.Add(incoming);
+                finalQuestions.Add(incoming);
+            }
         }
 
-        foreach (ExamQuestion question in newQuestions)
+        List<ExamQuestion> removedQuestions = existingQuestions
+            .Where(q => !keptQuestionOrders.Contains(q.QuestionOrder))
+            .ToList();
+        if (removedQuestions.Count > 0)
         {
-            question.ExamId = exam.Id;
+            removedQuestionIds.AddRange(removedQuestions.Select(q => q.Id));
+            removedOptionIds.AddRange(removedQuestions.SelectMany(q => q.QuestionOptions).Select(o => o.Id));
         }
 
-        _dbContext.ExamQuestions.AddRange(newQuestions);
+        // Gỡ tham chiếu FK từ bài làm/báo cáo lỗi chỉ cho các câu hỏi hoặc phương án bị xóa hẳn.
+        if (removedOptionIds.Count > 0)
+        {
+            List<AttemptAnswerOption> orphanOptionLinks = await _dbContext.AttemptAnswerOptions
+                .Where(aao => removedOptionIds.Contains(aao.SelectedOptionId))
+                .ToListAsync(cancellationToken);
+            if (orphanOptionLinks.Count > 0)
+            {
+                _dbContext.AttemptAnswerOptions.RemoveRange(orphanOptionLinks);
+            }
+        }
+
+        if (removedQuestionIds.Count > 0)
+        {
+            List<ExamErrorReport> linkedReports = await _dbContext.ExamErrorReports
+                .Where(r => r.QuestionId.HasValue && removedQuestionIds.Contains(r.QuestionId.Value))
+                .ToListAsync(cancellationToken);
+            foreach (ExamErrorReport report in linkedReports)
+            {
+                report.QuestionId = null;
+            }
+
+            List<AttemptAnswer> orphanAnswers = await _dbContext.AttemptAnswers
+                .Where(a => removedQuestionIds.Contains(a.QuestionId))
+                .ToListAsync(cancellationToken);
+            if (orphanAnswers.Count > 0)
+            {
+                _dbContext.AttemptAnswers.RemoveRange(orphanAnswers);
+            }
+
+            _dbContext.ExamQuestions.RemoveRange(removedQuestions);
+        }
+
         _dbContext.Exams.Update(exam);
         await _dbContext.SaveChangesAsync(cancellationToken);
         await tx.CommitAsync(cancellationToken);
 
-        exam.ExamQuestions = newQuestions;
+        exam.ExamQuestions = finalQuestions;
         return exam;
     }
 

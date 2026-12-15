@@ -3,9 +3,14 @@
     <div class="type-eyebrow type-eyebrow--sky">THÔNG BÁO</div>
     <h1 class="type-heading h1-s1">Trung tâm thông báo.</h1>
   </div>
-  @if (unreadItems().length > 0) {
-    <button type="button" class="btn btn-secondary btn-sm" (click)="markAllRead()">Đánh dấu tất cả đã đọc</button>
-  }
+  <div class="flex gap-xs flex-wrap">
+    @if (unreadItems().length > 0) {
+      <button type="button" class="btn btn-secondary btn-sm" (click)="markAllRead()">Đánh dấu tất cả đã đọc</button>
+    }
+    @if (readItems().length > 0) {
+      <button type="button" class="btn btn-ghost btn-sm" (click)="deleteAllRead()">Xóa tất cả đã đọc ({{ readItems().length }})</button>
+    }
+  </div>
 </div>
 
 <div class="flex justify-between items-center flex-wrap gap-sm">
@@ -23,7 +28,7 @@
       <div class="card div-s2" [style.background]="n.isRead ? null : 'var(--color-sky-tint)'">
         <div class="div-s3">
           <div class="flex items-center gap-xs flex-wrap">
-            <span class="badge" [class]="n.isRead ? 'badge-grey' : 'badge-amber'">{{ n.type }}</span>
+            <span class="badge" [class]="n.isRead ? 'badge-grey' : 'badge-amber'">{{ typeLabel(n.type) }}</span>
             <span class="badge" [class]="n.isRead ? 'badge-grey' : 'badge-pink'">
               {{ n.isRead ? 'Đã đọc' : 'Chưa đọc' }}
             </span>
@@ -33,10 +38,41 @@
           <div class="type-body-sm">{{ n.message }}</div>
         </div>
 
-        @if (!n.isRead) {
-          <button type="button" class="btn btn-ghost btn-xs" (click)="markRead(n.id)">Đánh dấu đã đọc</button>
-        }
+        <div class="flex items-center gap-xs flex-wrap">
+          <button type="button" class="btn btn-secondary btn-xs" (click)="openDetail(n.id)">Chi tiết</button>
+          @if (!n.isRead) {
+            <button type="button" class="btn btn-ghost btn-xs" (click)="markRead(n.id)">Đã đọc</button>
+          }
+          <button type="button" class="btn btn-ghost btn-xs" (click)="deleteOne(n.id)">Xóa</button>
+        </div>
       </div>
     }
   }
 </div>
+
+@if (detailNotification(); as detail) {
+  <div class="modal-backdrop" (click)="closeDetail()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="badge badge-sky">{{ typeLabel(detail.type) }}</span>
+          <h3 class="type-heading" style="margin-top: 6px; font-size: 18px;">{{ detail.title }}</h3>
+        </div>
+        <button type="button" class="btn btn-ghost btn-xs" (click)="closeDetail()">Đóng</button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        <p class="type-body-sm" style="margin: 0; white-space: pre-wrap;">{{ detail.message }}</p>
+        <div class="type-body-sm" style="color: var(--color-ink-soft); font-size: 12px;">
+          Gửi lúc: {{ detail.createdAt }}
+          @if (detail.readAt) {
+            · Đã đọc lúc: {{ detail.readAt }}
+          }
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger btn-sm" (click)="deleteOne(detail.id)">Xóa thông báo</button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="closeDetail()">Đóng</button>
+      </div>
+    </div>
+  </div>
+}

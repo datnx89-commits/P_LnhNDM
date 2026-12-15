@@ -6,99 +6,154 @@
       <span>Quay lại kho tài liệu</span>
     </a>
     <div class="type-eyebrow type-eyebrow--sky div-s1">CHI TIẾT BÀI KIỂM TRA</div>
-    <h1 class="type-heading h1-s1">{{ currentExam.title }}</h1>
+    @if (!editMode()) {
+      <h1 class="type-heading h1-s1">{{ currentExam.title }}</h1>
+    } @else {
+      <h1 class="type-heading h1-s1">Đang chỉnh sửa trực tiếp</h1>
+    }
   </div>
   <div class="flex gap-xs flex-wrap">
-    <a [routerLink]="['/lecturer/exams', currentExam.id, 'edit']" class="btn btn-secondary btn-sm">Chỉnh sửa đề</a>
-    <button type="button" class="btn btn-secondary btn-sm" (click)="showExportModal.set(true)">
-      <ef-icon name="download" [size]="15" />
-      <span>Xuất PDF / Mã đề</span>
-    </button>
-    <button type="button" class="btn btn-secondary btn-sm" (click)="showShareModal.set(true)">
-      <ef-icon name="qr" [size]="15" />
-      <span>Link &amp; Mã QR</span>
-    </button>
-    <a routerLink="/lecturer/error-reports" class="btn btn-ghost btn-sm">Báo cáo lỗi</a>
+    @if (!editMode()) {
+      <button type="button" class="btn btn-primary btn-sm" (click)="startEdit()">Chỉnh sửa trực tiếp</button>
+      <a [routerLink]="['/lecturer/exams', currentExam.id, 'edit']" class="btn btn-secondary btn-sm">Mở trình soạn &amp; in</a>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="showShareModal.set(true)">
+        <ef-icon name="qr" [size]="15" />
+        <span>Link &amp; Mã QR</span>
+      </button>
+      <a routerLink="/lecturer/error-reports" class="btn btn-ghost btn-sm">Báo cáo lỗi</a>
+    } @else {
+      <button type="button" class="btn btn-secondary btn-sm" [disabled]="saving()" (click)="cancelEdit()">Hủy</button>
+      <button type="button" class="btn btn-primary btn-sm" [disabled]="saving()" (click)="saveInlineEdit()">
+        {{ saving() ? 'Đang lưu...' : 'Lưu thay đổi' }}
+      </button>
+    }
   </div>
 </div>
 
-<div class="flex gap-xs flex-wrap">
-  <span class="badge" [class]="currentExam.visibility === 'PUBLIC' ? 'badge-sky' : 'badge-grey'">
-    {{ currentExam.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư' }}
-  </span>
-  <span class="badge" [class]="currentExam.answerVisibility === 'WITH_ANSWERS' ? 'badge-emerald' : 'badge-grey'">
-    {{ currentExam.answerVisibility === 'WITH_ANSWERS' ? 'Kèm đáp án' : 'Không đáp án' }}
-  </span>
-  <span class="badge badge-grey">{{ currentExam.questionCount }} câu hỏi</span>
-  <span class="badge badge-grey">Khổ {{ currentExam.defaultPaperSize }}</span>
-  <span class="badge badge-grey">{{ currentExam.pdfDownloadCount }} lượt tải PDF</span>
-  <span class="badge badge-grey">{{ currentExam.onlineAttemptCount }} lượt làm Online</span>
-</div>
+@if (!editMode()) {
+  <div class="flex gap-xs flex-wrap">
+    <span class="badge" [class]="currentExam.visibility === 'PUBLIC' ? 'badge-sky' : 'badge-grey'">
+      {{ currentExam.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư' }}
+    </span>
+    <span class="badge" [class]="currentExam.answerVisibility === 'WITH_ANSWERS' ? 'badge-emerald' : 'badge-grey'">
+      {{ currentExam.answerVisibility === 'WITH_ANSWERS' ? 'Kèm đáp án' : 'Không đáp án' }}
+    </span>
+    <span class="badge badge-grey">{{ currentExam.questionCount }} câu hỏi</span>
+    <span class="badge badge-grey">Khổ {{ currentExam.defaultPaperSize }}</span>
+    <span class="badge badge-grey">{{ currentExam.pdfDownloadCount }} lượt tải PDF</span>
+    <span class="badge badge-grey">{{ currentExam.onlineAttemptCount }} lượt làm Online</span>
+  </div>
+}
 } @else {
 <div class="card type-body-sm">
   Chưa có dữ liệu bài kiểm tra. <a routerLink="/lecturer/repository">Quay lại kho tài liệu</a>
 </div>
 }
 
-<div class="flex-col gap-sm">
-  @for (q of questions(); track q.id) {
-    <div class="card">
-      <div class="flex justify-between items-center">
-        <strong>Câu {{ q.questionOrder }} ({{ q.questionType }})</strong>
-      </div>
-      <p class="p-s1">{{ q.content }}</p>
-      <div class="flex-col gap-xxs type-body-sm">
-        @for (opt of q.options; track opt.id) {
-          <div [style.color]="opt.isCorrect ? 'var(--color-emerald)' : null" [style.font-weight]="opt.isCorrect ? 600 : 400">
-            {{ opt.optionLabel }}. {{ opt.content }}
-            @if (opt.isCorrect) {
-              ✓
-            }
-          </div>
+@if (!editMode()) {
+  <div class="flex-col gap-sm">
+    @for (q of questions(); track q.id) {
+      <div class="card">
+        <div class="flex justify-between items-center">
+          <strong>Câu {{ q.questionOrder }}</strong>
+        </div>
+        <p class="p-s1">{{ q.content }}</p>
+        <div class="flex-col gap-xxs type-body-sm">
+          @for (opt of q.options; track opt.id) {
+            <div [style.color]="opt.isCorrect ? 'var(--color-emerald)' : null" [style.font-weight]="opt.isCorrect ? 600 : 400">
+              {{ opt.optionLabel }}. {{ opt.content }}
+              @if (opt.isCorrect) {
+                ✓
+              }
+            </div>
+          }
+        </div>
+        @if (q.explanation) {
+          <div class="type-body-sm div-s2">Giải thích: {{ q.explanation }}</div>
         }
       </div>
-      @if (q.explanation) {
-        <div class="type-body-sm div-s2">Giải thích: {{ q.explanation }}</div>
-      }
+    }
+  </div>
+} @else {
+  <div class="card flex-col gap-sm">
+    <div class="edit-meta-grid">
+      <div class="form-field">
+        <label class="field-label">Tiêu đề bài kiểm tra</label>
+        <input type="text" class="text-input" [ngModel]="editTitle()" (ngModelChange)="editTitle.set($event)" />
+      </div>
+      <div class="form-field">
+        <label class="field-label">Khổ giấy mặc định</label>
+        <select class="select-input" [ngModel]="editPaperSize()" (ngModelChange)="editPaperSize.set($event)">
+          <option value="A4">A4</option>
+          <option value="A5">A5</option>
+          <option value="B5">B5</option>
+          <option value="LETTER">LETTER</option>
+        </select>
+      </div>
     </div>
-  }
-</div>
+  </div>
 
-@if (showExportModal()) {
-  <div class="modal-backdrop" (click)="showExportModal.set(false)">
-    <div class="modal-panel" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3 class="modal-title">Cấu hình Xuất PDF &amp; Sinh mã đề</h3>
-        <button type="button" class="btn btn-ghost btn-icon" (click)="showExportModal.set(false)">
-          <ef-icon name="close" [size]="16" />
+  <div class="flex-col gap-sm">
+    @for (q of editQuestions(); track $index; let qi = $index) {
+      <div class="card flex-col gap-sm">
+        <div class="flex justify-between items-center">
+          <strong>Câu {{ qi + 1 }}</strong>
+          @if (editQuestions().length > 1) {
+            <button type="button" class="btn btn-ghost btn-xs" (click)="removeQuestion(qi)">Xóa câu</button>
+          }
+        </div>
+        <textarea
+          rows="2"
+          class="textarea-input"
+          placeholder="Nhập nội dung câu hỏi..."
+          [(ngModel)]="q.content"
+        ></textarea>
+
+        @if (q.questionType !== 'TEXT_ONLY') {
+          <div class="flex-col gap-xs">
+            @for (opt of q.options; track $index; let oi = $index) {
+              <div class="edit-option-row">
+                <label class="edit-correct-toggle" title="Đánh dấu đáp án đúng">
+                  <input
+                    type="checkbox"
+                    [checked]="opt.isCorrect"
+                    (change)="toggleCorrectOption(qi, oi)"
+                  />
+                  <strong>{{ opt.optionLabel }}.</strong>
+                </label>
+                <input
+                  type="text"
+                  class="text-input"
+                  placeholder="Nội dung phương án..."
+                  [(ngModel)]="opt.content"
+                />
+                @if (q.options.length > 2) {
+                  <button type="button" class="btn btn-ghost btn-xs" (click)="removeOption(qi, oi)">✕</button>
+                }
+              </div>
+            }
+            <div>
+              <button type="button" class="btn btn-ghost btn-xs" (click)="addOption(qi)">+ Thêm phương án</button>
+            </div>
+          </div>
+        }
+
+        <input
+          type="text"
+          class="text-input"
+          placeholder="Giải thích đáp án (không bắt buộc)..."
+          [(ngModel)]="q.explanation"
+        />
+      </div>
+    }
+
+    <div class="flex justify-between items-center">
+      <button type="button" class="btn btn-secondary btn-sm" (click)="addQuestion()">+ Thêm câu hỏi</button>
+      <div class="flex gap-xs">
+        <button type="button" class="btn btn-secondary btn-sm" [disabled]="saving()" (click)="cancelEdit()">Hủy</button>
+        <button type="button" class="btn btn-primary btn-sm" [disabled]="saving()" (click)="saveInlineEdit()">
+          {{ saving() ? 'Đang lưu...' : 'Lưu thay đổi' }}
         </button>
-      </div>
-      <div class="modal-body flex-col gap-md">
-        <div class="form-field">
-          <label class="field-label">Khổ giấy in</label>
-          <select class="select-input" [ngModel]="exportPaper()" (ngModelChange)="exportPaper.set($event)">
-            <option value="A4">A4</option>
-            <option value="A5">A5</option>
-            <option value="B5">B5</option>
-            <option value="LETTER">LETTER</option>
-          </select>
-        </div>
-        <div class="form-field">
-          <label class="field-label">Số mã đề cần sinh</label>
-          <select class="select-input" [ngModel]="exportVariants()" (ngModelChange)="exportVariants.set($event)">
-            <option value="1">1 mã đề (Giữ nguyên thứ tự gốc)</option>
-            <option value="2">2 mã đề (101, 102)</option>
-            <option value="4">4 mã đề (101–104)</option>
-          </select>
-        </div>
-        <label class="type-body-sm">
-          <input type="checkbox" [ngModel]="exportIncludeKey()" (ngModelChange)="exportIncludeKey.set($event)" />
-          Xuất kèm bảng đáp án riêng ở trang cuối
-        </label>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" (click)="showExportModal.set(false)">Hủy</button>
-        <button type="button" class="btn btn-primary" (click)="downloadPdf()">Tải file PDF</button>
       </div>
     </div>
   </div>

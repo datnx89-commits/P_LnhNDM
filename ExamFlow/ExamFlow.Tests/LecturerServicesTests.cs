@@ -242,17 +242,141 @@ public class LecturerServicesTests
         Assert.Equal(400, ex.StatusCode);
     }
 
+    [Fact]
+    public async Task NotificationService_UnreadCount_DetailAutoRead_AndDelete_ShouldWork()
+    {
+        var repo = new FakeNotificationRepo(
+            new Notification { Id = 1, UserId = 5, Type = "SYSTEM", Title = "T1", Message = "M1", IsRead = false },
+            new Notification { Id = 2, UserId = 5, Type = "SYSTEM", Title = "T2", Message = "M2", IsRead = true });
+        var service = new NotificationService(repo);
+
+        UnreadCountResponseDto unread = await service.GetUnreadCountAsync(5);
+        Assert.Equal(1, unread.UnreadCount);
+
+        NotificationItemDto detail = await service.GetByIdAsync(5, 1);
+        Assert.True(detail.IsRead);
+        Assert.Equal(0, (await service.GetUnreadCountAsync(5)).UnreadCount);
+
+        DeleteNotificationsResultDto cleared = await service.DeleteReadAsync(5);
+        Assert.Equal(2, cleared.DeletedCount);
+        Assert.Empty(repo.Items);
+    }
+
+    [Fact]
+    public async Task ExamCollectionService_QuickAddRemoveAndClone_ShouldWork()
+    {
+        var col = new ExamCollection
+        {
+            Id = 50,
+            OwnerId = 1,
+            Title = "Bộ ôn Toán",
+            Visibility = "PUBLIC",
+            ExamCollectionItems = new List<ExamCollectionItem>
+            {
+                new ExamCollectionItem { CollectionId = 50, ExamId = 10, ItemOrder = 1, Exam = new Exam { Id = 10, Visibility = "PUBLIC", Title = "Đề 10" } }
+            }
+        };
+        var repo = new FakeCollectionRepo(new HashSet<long> { 10, 11 }, col);
+        var service = new ExamCollectionService(repo);
+
+        ExamCollectionDetailDto afterAdd = await service.AddExamAsync(1, 50, new AddCollectionExamRequestDto { ExamId = 11 });
+        Assert.Equal(2, afterAdd.ExamCount);
+
+        AppException dup = await Assert.ThrowsAsync<AppException>(() =>
+            service.AddExamAsync(1, 50, new AddCollectionExamRequestDto { ExamId = 11 }));
+        Assert.Equal(409, dup.StatusCode);
+
+        ExamCollectionDetailDto cloned = await service.CloneAsync(1, 50, null);
+        Assert.Equal("PRIVATE", cloned.Visibility);
+        Assert.Contains("Bản sao", cloned.Title);
+
+        ExamCollectionDetailDto afterRemove = await service.RemoveExamAsync(1, 50, 10);
+        Assert.Equal(1, afterRemove.ExamCount);
+    }
+
+    [Fact]
+    public async Task FolderService_GetDetail_ShouldComputePathAndCounts()
+    {
+        var root = new Folder { Id = 1, OwnerId = 1, Level = 1, Name = "Toán", Subject = new Subject { Id = 1, Name = "Toán" } };
+        var child = new Folder { Id = 2, OwnerId = 1, ParentId = 1, Level = 2, Name = "Lớp 10", GradeLevel = new GradeLevel { Id = 2, Name = "Lớp 10" } };
+        var exams = new List<Exam>
+        {
+            new Exam { Id = 100, OwnerId = 1, FolderId = 1, Visibility = "PUBLIC" },
+            new Exam { Id = 101, OwnerId = 1, FolderId = 2, Visibility = "PRIVATE" }
+        };
+        var service = new FolderService(new FakeFolderRepo(exams, root, child), new FakeCatalogRepo());
+
+        FolderDetailDto detail = await service.GetDetailAsync(1, 1);
+        Assert.Equal("Toán", detail.FolderPath);
+        Assert.Equal(1, detail.SubfolderCount);
+        Assert.Equal(1, detail.DirectExamCount);
+        Assert.Equal(2, detail.TotalExamCount);
+        Assert.Equal(1, detail.PublicExamCount);
+    }
+
+    [Fact]
+    public async Task TrashService_RestoreAllAndEmptyTrash_ShouldWork()
+    {
+        DateTime deletedAt = DateTime.UtcNow.AddDays(-1);
+        var folders = new List<Folder>
+        {
+            new Folder { Id = 1, OwnerId = 1, ParentId = null, Level = 1, Name = "Gốc", DeletedAt = deletedAt },
+            new Folder { Id = 2, OwnerId = 1, ParentId = 1, Level = 2, Name = "Con", DeletedAt = deletedAt }
+        };
+        var exams = new List<Exam> { new Exam { Id = 10, OwnerId = 1, FolderId = 2, Title = "Đề 1", DeletedAt = deletedAt } };
+
+        var restoreRepo = new FakeTrashRepo(folders, exams);
+        BulkActionResultDto restored = await new TrashService(restoreRepo).RestoreAllAsync(1);
+        Assert.Equal(3, restored.AffectedCount);
+        Assert.All(folders, f => Assert.Null(f.DeletedAt));
+        Assert.All(exams, e => Assert.Null(e.DeletedAt));
+
+        folders.ForEach(f => f.DeletedAt = deletedAt);
+        exams.ForEach(e => e.DeletedAt = deletedAt);
+        var emptyRepo = new FakeTrashRepo(folders, exams);
+        BulkActionResultDto emptied = await new TrashService(emptyRepo).EmptyTrashAsync(1);
+        Assert.Equal(3, emptied.AffectedCount);
+        Assert.Equal(new long[] { 10 }, emptyRepo.HardDeletedExamIds);
+        Assert.Equal(new long[] { 2, 1 }, emptyRepo.RemovedFolderIds);
+    }
+
+    private class FakeNotificationRepo : INotificationRepository
+    {
+        public List<Notification> Items { get; }
+        public FakeNotificationRepo(params Notification[] items) => Items = items.ToList();
+
+        public Task<(List<Notification> Items, int TotalItems, int UnreadCount)> GetByUserIdAsync(long userId, bool? isRead, int page, int pageSize, CancellationToken ct = default) =>
+            Task.FromResult((Items, Items.Count, Items.Count(n => n.UserId == userId && !n.IsRead)));
+        public Task<Notification?> GetByIdForUserAsync(long id, long userId, CancellationToken ct = default) =>
+            Task.FromResult(Items.FirstOrDefault(n => n.Id == id && n.UserId == userId));
+        public Task<int> GetUnreadCountAsync(long userId, CancellationToken ct = default) =>
+            Task.FromResult(Items.Count(n => n.UserId == userId && !n.IsRead));
+        public Task MarkAllReadAsync(long userId, DateTime readAtUtc, CancellationToken ct = default) => Task.CompletedTask;
+        public void Remove(Notification notification) => Items.Remove(notification);
+        public Task<int> DeleteReadByUserAsync(long userId, CancellationToken ct = default) =>
+            Task.FromResult(Items.RemoveAll(n => n.UserId == userId && n.IsRead));
+        public Task AddAsync(Notification notification, CancellationToken ct = default) { Items.Add(notification); return Task.CompletedTask; }
+        public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
+    }
+
     private class FakeFolderRepo : IFolderRepository
     {
         private readonly List<Folder> _existing;
+        private readonly List<Exam> _exams;
         public Folder? LastAdded { get; private set; }
-        public FakeFolderRepo(params Folder[] existing) => _existing = existing.ToList();
+        public FakeFolderRepo(params Folder[] existing) : this(new List<Exam>(), existing) { }
+        public FakeFolderRepo(List<Exam> exams, params Folder[] existing)
+        {
+            _exams = exams;
+            _existing = existing.ToList();
+        }
 
         public Task<List<Folder>> GetActiveByOwnerAsync(long ownerId, CancellationToken ct = default) => Task.FromResult(_existing);
         public Task<Folder?> GetByIdForOwnerAsync(long id, long ownerId, bool includeDeleted = false, CancellationToken ct = default) =>
             Task.FromResult(_existing.FirstOrDefault(f => f.Id == id));
         public Task<Dictionary<long, int>> GetActiveExamCountsByOwnerAsync(long ownerId, CancellationToken ct = default) => Task.FromResult(new Dictionary<long, int>());
-        public Task<List<Exam>> GetActiveExamsInFoldersAsync(long ownerId, List<long> folderIds, CancellationToken ct = default) => Task.FromResult(new List<Exam>());
+        public Task<List<Exam>> GetActiveExamsInFoldersAsync(long ownerId, List<long> folderIds, CancellationToken ct = default) =>
+            Task.FromResult(_exams.Where(e => folderIds.Contains(e.FolderId)).ToList());
         public Task AddAsync(Folder folder, CancellationToken ct = default) { LastAdded = folder; return Task.CompletedTask; }
         public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
     }
@@ -276,13 +400,27 @@ public class LecturerServicesTests
     private class FakeCollectionRepo : IExamCollectionRepository
     {
         private readonly HashSet<long> _publicIds;
-        public FakeCollectionRepo(HashSet<long> publicIds) => _publicIds = publicIds;
+        private readonly List<ExamCollection> _collections;
+        private long _nextId = 100;
 
-        public Task<List<ExamCollection>> GetActiveByOwnerAsync(long ownerId, CancellationToken ct = default) => Task.FromResult(new List<ExamCollection>());
-        public Task<ExamCollection?> GetByIdForOwnerAsync(long id, long ownerId, bool includeItems = false, CancellationToken ct = default) => Task.FromResult<ExamCollection?>(null);
+        public FakeCollectionRepo(HashSet<long> publicIds, params ExamCollection[] collections)
+        {
+            _publicIds = publicIds;
+            _collections = collections.ToList();
+        }
+
+        public Task<List<ExamCollection>> GetActiveByOwnerAsync(long ownerId, CancellationToken ct = default) =>
+            Task.FromResult(_collections.Where(c => c.OwnerId == ownerId && c.DeletedAt == null).ToList());
+        public Task<ExamCollection?> GetByIdForOwnerAsync(long id, long ownerId, bool includeItems = false, CancellationToken ct = default) =>
+            Task.FromResult(_collections.FirstOrDefault(c => c.Id == id && c.OwnerId == ownerId && c.DeletedAt == null));
         public Task<List<Exam>> GetPublicExamsByIdsForOwnerAsync(long ownerId, List<long> examIds, CancellationToken ct = default) =>
             Task.FromResult(examIds.Where(id => _publicIds.Contains(id)).Select(id => new Exam { Id = id, Visibility = "PUBLIC" }).ToList());
-        public Task AddAsync(ExamCollection collection, CancellationToken ct = default) => Task.CompletedTask;
+        public Task AddAsync(ExamCollection collection, CancellationToken ct = default)
+        {
+            if (collection.Id == 0) collection.Id = _nextId++;
+            _collections.Add(collection);
+            return Task.CompletedTask;
+        }
         public void RemoveItems(IEnumerable<ExamCollectionItem> items) { }
         public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
     }
@@ -306,8 +444,15 @@ public class LecturerServicesTests
 
         public Task<PagedResultDto<NotificationItemDto>> GetMyNotificationsAsync(long userId, bool? isRead, int page, int pageSize, CancellationToken ct = default) =>
             Task.FromResult(new PagedResultDto<NotificationItemDto>());
+        public Task<UnreadCountResponseDto> GetUnreadCountAsync(long userId, CancellationToken ct = default) =>
+            Task.FromResult(new UnreadCountResponseDto());
+        public Task<NotificationItemDto> GetByIdAsync(long userId, long notificationId, CancellationToken ct = default) =>
+            Task.FromResult(new NotificationItemDto { Id = notificationId });
         public Task MarkAsReadAsync(long userId, long notificationId, CancellationToken ct = default) => Task.CompletedTask;
         public Task MarkAllAsReadAsync(long userId, CancellationToken ct = default) => Task.CompletedTask;
+        public Task DeleteAsync(long userId, long notificationId, CancellationToken ct = default) => Task.CompletedTask;
+        public Task<DeleteNotificationsResultDto> DeleteReadAsync(long userId, CancellationToken ct = default) =>
+            Task.FromResult(new DeleteNotificationsResultDto());
         public Task CreateAsync(long userId, string type, string title, string message, string? referenceType = null, long? referenceId = null, CancellationToken ct = default)
         {
             LastUserId = userId;

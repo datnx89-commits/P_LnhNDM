@@ -3,7 +3,13 @@
     <div class="type-eyebrow type-eyebrow--sky">THÙNG RÁC</div>
     <h1 class="type-heading h1-s1">Thùng rác</h1>
   </div>
-  <a routerLink="/lecturer/repository" class="btn btn-secondary btn-sm">Quay lại Kho đề</a>
+  <div class="flex gap-xs flex-wrap">
+    @if (items().length > 0) {
+      <button type="button" class="btn btn-secondary btn-sm" (click)="restoreAll()">Khôi phục tất cả</button>
+      <button type="button" class="btn btn-danger btn-sm" (click)="showEmptyTrashModal.set(true)">Dọn sạch thùng rác</button>
+    }
+    <a routerLink="/lecturer/repository" class="btn btn-secondary btn-sm">Quay lại Kho đề</a>
+  </div>
 </div>
 
 <div class="alert alert--amber">
@@ -76,6 +82,29 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" (click)="pendingDelete.set(null)">Hủy</button>
         <button type="button" class="btn btn-danger" (click)="confirmPermanentDelete()">Xác nhận xóa vĩnh viễn</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showEmptyTrashModal()) {
+  <div class="modal-backdrop" (click)="showEmptyTrashModal.set(false)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Dọn sạch thùng rác</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="showEmptyTrashModal.set(false)">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        <div class="alert alert--rose">Hành động này sẽ xóa vĩnh viễn toàn bộ thư mục, bài kiểm tra và bộ đề trong Thùng rác và không thể hoàn tác.</div>
+        <p class="type-body-sm">
+          Bạn có chắc chắn muốn xóa vĩnh viễn tất cả <strong>{{ items().length }}</strong> mục trong Thùng rác?
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="showEmptyTrashModal.set(false)">Hủy</button>
+        <button type="button" class="btn btn-danger" (click)="confirmEmptyTrash()">Dọn sạch ngay</button>
       </div>
     </div>
   </div>
