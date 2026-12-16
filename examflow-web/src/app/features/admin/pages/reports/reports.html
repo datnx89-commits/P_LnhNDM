@@ -88,9 +88,11 @@
               <td class="th-s1">
                 <div class="flex gap-xxs div-s5">
                   @if (report.examId) {
-                    <a routerLink="/admin/public-exams" class="btn btn-secondary btn-xs">Kiểm tra đề</a>
+                    <button type="button" class="btn btn-secondary btn-xs" (click)="openResolveModal(report)">
+                      {{ report.status === 'PENDING' ? 'Kiểm tra đề & xử lý' : 'Xem đề' }}
+                    </button>
                   }
-                  @if (report.status === 'PENDING') {
+                  @if (report.status === 'PENDING' && !report.examId) {
                     <button
                       type="button"
                       class="btn btn-primary btn-xs"
@@ -118,41 +120,135 @@
 
 @if (activeReport(); as report) {
   <div class="modal-backdrop" (click)="closeModal()">
-    <div class="modal-panel" (click)="$event.stopPropagation()">
+    <div class="modal-panel modal-panel--lg" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 class="modal-title">Xử lý báo cáo hệ thống</h3>
+        <h3 class="modal-title">{{ report.status === 'PENDING' ? 'Kiểm tra đề & xử lý báo cáo' : 'Chi tiết đề và báo cáo' }}</h3>
         <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModal()" [disabled]="submitting()">
           <ef-icon name="close" [size]="16" />
         </button>
       </div>
-      <form (ngSubmit)="submitResolution()">
-        <div class="modal-body flex-col gap-sm">
-          <div class="type-body-sm">
+      <div class="modal-body">
+        <div class="report-summary">
+          <div>
             <strong>{{ report.examTitle ? (report.examTitle + ' (#' + report.examId + ')') : 'Hệ thống ExamFlow' }}</strong>
-            — {{ report.description }}
+            <div class="type-body-sm">Báo cáo bởi {{ report.reporterName }} · {{ categoryLabel(report.category) }} · {{ formatDateTime(report.createdAt) }}</div>
           </div>
-          @if (formError()) {
-            <div class="alert alert--rose">{{ formError() }}</div>
-          }
-          <div class="form-field">
-            <label class="field-label" for="adm-rep-status">Trạng thái</label>
-            <select id="adm-rep-status" name="status" class="select-input" [(ngModel)]="resolveForm.status">
-              <option value="RESOLVED">RESOLVED (Đã xử lý)</option>
-              <option value="DISMISSED">DISMISSED (Từ chối / Không vi phạm)</option>
-            </select>
-          </div>
-          <div class="form-field">
-            <label class="field-label" for="adm-rep-note">Ghi chú xử lý &amp; phản hồi người gửi</label>
-            <textarea id="adm-rep-note" name="handlerNote" class="textarea-input" rows="3" placeholder="Nhập ghi chú xử lý lưu Audit Log..." [(ngModel)]="resolveForm.handlerNote" required></textarea>
-          </div>
+          <p class="report-summary__description">{{ report.description }}</p>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" (click)="closeModal()" [disabled]="submitting()">Hủy</button>
-          <button type="submit" class="btn btn-primary" [disabled]="submitting()">
-            {{ submitting() ? 'Đang lưu...' : 'Lưu kết quả' }}
-          </button>
-        </div>
-      </form>
+
+        @if (report.examId) {
+          <section class="report-exam-review" aria-label="Nội dung đề được báo cáo">
+            <div class="report-exam-review__header">
+              <div>
+                <h4 class="report-section-title">Nội dung đề để đối chiếu</h4>
+                <div class="type-body-sm">Đáp án được đánh dấu theo đáp án hiện lưu trong hệ thống.</div>
+              </div>
+              @if (report.questionId) {
+                <span class="badge badge-rose">Báo cáo câu có liên quan</span>
+              }
+            </div>
+
+            @if (examLoading()) {
+              <div class="alert alert--sky">Đang tải nội dung đề và đáp án...</div>
+            } @else if (examLoadError()) {
+              <div class="alert alert--rose flex justify-between items-center gap-sm">
+                <span>{{ examLoadError() }}</span>
+                <button type="button" class="btn btn-secondary btn-xs" (click)="retryLoadExam()">Thử tải lại</button>
+              </div>
+            } @else if (reportExam(); as exam) {
+              <div class="report-exam-meta">
+                <span class="badge badge-sky">{{ exam.materialType }}</span>
+                <span class="badge badge-grey">{{ exam.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư' }}</span>
+                <span class="badge" [class]="exam.hasAnswerKey ? 'badge-emerald' : 'badge-grey'">
+                  {{ exam.hasAnswerKey ? 'Có đáp án' : 'Chưa có đáp án' }}
+                </span>
+              </div>
+
+              @if (exam.questions.length > 0) {
+                <div class="report-question-list">
+                  @for (question of exam.questions; track question.id) {
+                    <article class="report-question" [class.report-question--reported]="report.questionId === question.id">
+                      <div class="report-question__heading">
+                        <strong>Câu {{ question.questionOrder }}</strong>
+                        <div class="flex gap-xxs items-center flex-wrap">
+                          <span class="badge badge-grey">{{ question.questionType }}</span>
+                          @if (report.questionId === question.id) {
+                            <span class="badge badge-rose">Câu được báo cáo</span>
+                          }
+                        </div>
+                      </div>
+                      <div class="report-question__content">{{ question.content }}</div>
+                      @if (question.options.length > 0) {
+                        <div class="report-question__options">
+                          @for (option of question.options; track option.optionLabel) {
+                            <div class="report-question__option" [class.report-question__option--correct]="option.isCorrect">
+                              <span><strong>{{ option.optionLabel }}.</strong> {{ option.content }}</span>
+                              @if (option.isCorrect) {
+                                <span class="badge badge-emerald">Đáp án hệ thống</span>
+                              }
+                            </div>
+                          }
+                        </div>
+                      }
+                      @if (question.explanation) {
+                        <div class="report-question__explanation"><strong>Giải thích:</strong> {{ question.explanation }}</div>
+                      }
+                    </article>
+                  }
+                </div>
+              } @else if (exam.rawSourceText) {
+                <div class="report-source-text">{{ exam.rawSourceText }}</div>
+              } @else {
+                <div class="type-body-sm">Đề chưa có nội dung câu hỏi đã phân tích.</div>
+              }
+
+              @if (exam.rawSourceText && exam.questions.length > 0) {
+                <details class="report-source-details">
+                  <summary>Xem nội dung đề gốc</summary>
+                  <div class="report-source-text">{{ exam.rawSourceText }}</div>
+                </details>
+              }
+            }
+          </section>
+        } @else {
+          <div class="alert alert--sky">Báo cáo này không gắn với một đề cụ thể; đây là báo cáo lỗi hệ thống.</div>
+        }
+
+        @if (report.status === 'PENDING') {
+          <form class="flex-col gap-sm" (ngSubmit)="submitResolution()">
+            @if (formError()) {
+              <div class="alert alert--rose">{{ formError() }}</div>
+            }
+            <div class="form-field">
+              <label class="field-label" for="adm-rep-status">Kết quả xử lý</label>
+              <select id="adm-rep-status" name="status" class="select-input" [(ngModel)]="resolveForm.status">
+                <option value="RESOLVED">Đã xác nhận / xử lý</option>
+                <option value="DISMISSED">Từ chối (không đúng / không vi phạm)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="field-label" for="adm-rep-note">Ghi chú xử lý &amp; phản hồi người gửi</label>
+              <textarea id="adm-rep-note" name="handlerNote" class="textarea-input" rows="3" placeholder="Nêu căn cứ sau khi đối chiếu nội dung đề..." [(ngModel)]="resolveForm.handlerNote" required></textarea>
+            </div>
+            <div class="modal-footer modal-footer--inline">
+              <button type="button" class="btn btn-secondary" (click)="closeModal()" [disabled]="submitting()">Hủy</button>
+              <button type="submit" class="btn btn-primary" [disabled]="submitting() || examLoading() || (report.examId !== null && !reportExam())">
+                {{ submitting() ? 'Đang lưu...' : 'Lưu kết quả' }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          <div class="report-resolution-note">
+            <strong>Kết quả:</strong> {{ statusLabel(report.status) }}
+            @if (report.handlerNote) {
+              <div class="type-body-sm">Ghi chú xử lý: {{ report.handlerNote }}</div>
+            }
+          </div>
+          <div class="modal-footer modal-footer--inline">
+            <button type="button" class="btn btn-secondary" (click)="closeModal()">Đóng</button>
+          </div>
+        }
+      </div>
     </div>
   </div>
 }

@@ -1,13 +1,13 @@
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { ToastService } from '@core/services/toast';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
 import { AdminPaginationBar } from '../../components/admin-pagination/admin-pagination';
 import {
   AdminErrorReport,
   AdminPagination,
+  AdminReportExamReview,
   AdminReportStatus,
   extractApiError,
 } from '../../models/admin.model';
@@ -16,7 +16,7 @@ import { AdminApiService } from '../../services/admin-api';
 @Component({
   selector: 'ef-admin-reports',
   standalone: true,
-  imports: [FormsModule, RouterLink, EfIcon, AdminPaginationBar],
+  imports: [FormsModule, EfIcon, AdminPaginationBar],
   host: {
     '(document:keydown.escape)': 'closeModal()',
   },
@@ -40,11 +40,15 @@ export class AdminReportsPage implements OnInit {
   protected readonly page = signal(1);
 
   protected readonly activeReport = signal<AdminErrorReport | null>(null);
+  protected readonly reportExam = signal<AdminReportExamReview | null>(null);
+  protected readonly examLoading = signal(false);
+  protected readonly examLoadError = signal('');
   protected readonly formError = signal('');
   protected resolveForm = {
     status: 'RESOLVED' as Exclude<AdminReportStatus, 'PENDING'>,
     handlerNote: '',
   };
+  private examRequestVersion = 0;
 
   ngOnInit(): void {
     this.loadReports();
@@ -129,17 +133,56 @@ export class AdminReportsPage implements OnInit {
   }
 
   protected openResolveModal(report: AdminErrorReport): void {
+    this.examRequestVersion += 1;
     this.formError.set('');
+    this.reportExam.set(null);
+    this.examLoadError.set('');
     this.resolveForm = {
       status: report.status === 'DISMISSED' ? 'DISMISSED' : 'RESOLVED',
       handlerNote: report.handlerNote ?? '',
     };
     this.activeReport.set(report);
+    if (report.examId !== null) {
+      this.loadReportExam(report);
+    }
+  }
+
+  protected retryLoadExam(): void {
+    const report = this.activeReport();
+    if (report?.examId !== null && report?.examId !== undefined) {
+      this.loadReportExam(report);
+    }
+  }
+
+  private loadReportExam(report: AdminErrorReport): void {
+    const requestVersion = ++this.examRequestVersion;
+    this.examLoading.set(true);
+    this.examLoadError.set('');
+
+    this.adminApi
+      .getReportExamReview(report.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (exam) => {
+          if (requestVersion !== this.examRequestVersion) return;
+          this.reportExam.set(exam);
+          this.examLoading.set(false);
+        },
+        error: (err) => {
+          if (requestVersion !== this.examRequestVersion) return;
+          this.examLoadError.set(extractApiError(err, 'Không thể tải nội dung đề được báo cáo.'));
+          this.examLoading.set(false);
+        },
+      });
   }
 
   protected closeModal(): void {
     if (this.submitting()) return;
+    this.examRequestVersion += 1;
     this.activeReport.set(null);
+    this.reportExam.set(null);
+    this.examLoading.set(false);
+    this.examLoadError.set('');
     this.formError.set('');
   }
 
@@ -147,6 +190,10 @@ export class AdminReportsPage implements OnInit {
     const report = this.activeReport();
     const handlerNote = this.resolveForm.handlerNote.trim();
     if (!report) return;
+    if (report.examId !== null && !this.reportExam()) {
+      this.formError.set('Cần tải được đề đính kèm để kiểm tra trước khi xử lý báo cáo.');
+      return;
+    }
     if (!handlerNote) {
       this.formError.set('Vui lòng nhập ghi chú xử lý trước khi lưu.');
       return;

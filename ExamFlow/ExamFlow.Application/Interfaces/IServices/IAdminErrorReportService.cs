@@ -9,6 +9,8 @@ public interface IAdminErrorReportService
         AdminErrorReportQueryDto query,
         CancellationToken cancellationToken = default);
 
+    Task<AdminReportExamReviewDto> GetReportExamReviewAsync(long reportId, CancellationToken cancellationToken = default);
+
     Task<AdminErrorReportDto> ResolveReportAsync(
         long actorId,
         string? ipAddress,

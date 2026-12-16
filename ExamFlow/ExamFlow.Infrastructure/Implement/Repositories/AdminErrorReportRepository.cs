@@ -69,6 +69,7 @@ public class AdminErrorReportRepository : IAdminErrorReportRepository
                 ReporterId = r.ReporterId,
                 ReporterName = r.Reporter.FullName,
                 ExamId = r.ExamId,
+                QuestionId = r.QuestionId,
                 ExamTitle = r.Exam != null ? r.Exam.Title : null,
                 ReportScope = r.ReportScope,
                 Category = r.Category,
@@ -104,6 +105,7 @@ public class AdminErrorReportRepository : IAdminErrorReportRepository
                 ReporterId = r.ReporterId,
                 ReporterName = r.Reporter.FullName,
                 ExamId = r.ExamId,
+                QuestionId = r.QuestionId,
                 ExamTitle = r.Exam != null ? r.Exam.Title : null,
                 ReportScope = r.ReportScope,
                 Category = r.Category,
@@ -115,6 +117,48 @@ public class AdminErrorReportRepository : IAdminErrorReportRepository
                 ResolvedAt = r.ResolvedAt,
                 CreatedAt = r.CreatedAt,
                 UpdatedAt = r.UpdatedAt
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public Task<AdminReportExamReviewDto?> GetReportExamReviewAsync(
+        long reportId,
+        CancellationToken cancellationToken = default)
+    {
+        return _dbContext.ExamErrorReports.AsNoTracking()
+            .Where(r => r.Id == reportId
+                && r.ReportScope == ScopeViolationOrSystem
+                && r.ExamId != null
+                && r.Exam != null)
+            .Select(r => new AdminReportExamReviewDto
+            {
+                Id = r.Exam!.Id,
+                Title = r.Exam.Title,
+                MaterialType = r.Exam.MaterialType,
+                RawSourceText = r.Exam.RawSourceText,
+                Visibility = r.Exam.Visibility,
+                AnswerVisibility = r.Exam.AnswerVisibility,
+                HasAnswerKey = r.Exam.HasAnswerKey,
+                Questions = r.Exam.ExamQuestions
+                    .OrderBy(q => q.QuestionOrder)
+                    .Select(q => new AdminReportExamQuestionDto
+                    {
+                        Id = q.Id,
+                        QuestionOrder = q.QuestionOrder,
+                        QuestionType = q.QuestionType,
+                        Content = q.Content,
+                        Explanation = q.Explanation,
+                        Options = q.QuestionOptions
+                            .OrderBy(o => o.OptionOrder)
+                            .Select(o => new AdminReportExamOptionDto
+                            {
+                                OptionLabel = o.OptionLabel,
+                                Content = o.Content,
+                                IsCorrect = o.IsCorrect
+                            })
+                            .ToList()
+                    })
+                    .ToList()
             })
             .FirstOrDefaultAsync(cancellationToken);
     }
