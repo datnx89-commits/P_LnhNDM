@@ -1,0 +1,127 @@
+<div class="page-header">
+  <div>
+    <a [routerLink]="['/lecturer/exams', examId(), 'edit']" class="back-link">
+      <ef-icon name="arrow-left" [size]="14" />
+      <span>Quay lại soạn thảo</span>
+    </a>
+    <div class="type-eyebrow type-eyebrow--sky">L-03C · TRUNG TÂM TRỘN MÃ ĐỀ &amp; XUẤT BẢN</div>
+    <h1 class="type-heading">{{ examTitle() || 'Trộn mã đề & Xuất bản' }}</h1>
+  </div>
+  <div class="flex gap-xs flex-wrap">
+    <a [routerLink]="['/lecturer/exams', examId(), 'questions']" class="btn btn-secondary btn-sm">Biên tập từng câu</a>
+    <button type="button" class="btn btn-primary btn-sm" (click)="exportBundleZip()">Xuất gói trọn bộ (.ZIP)</button>
+  </div>
+</div>
+
+<div class="grid-2col">
+  <div class="card">
+    <div class="card__header"><div class="card__title">Cấu hình trộn &amp; in ấn</div></div>
+    <div class="flex-col gap-sm">
+      <div class="field-row-2">
+        <div class="form-field">
+          <label class="field-label">Khổ giấy</label>
+          <select class="select-input" [ngModel]="paperSize()" (ngModelChange)="paperSize.set($event)">
+            <option value="A4">A4</option>
+            <option value="A5">A5</option>
+            <option value="B5">B5</option>
+            <option value="LETTER">LETTER</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="field-label">Số mã đề (1–20)</label>
+          <input type="number" min="1" max="20" class="text-input" [ngModel]="variantCount()" (ngModelChange)="variantCount.set(+$event)" />
+        </div>
+      </div>
+      <div class="field-row-2">
+        <div class="form-field">
+          <label class="field-label">Mẫu đầu đề</label>
+          <select class="select-input" [ngModel]="headerTemplateId()" (ngModelChange)="headerTemplateId.set($event ? +$event : null)">
+            <option [ngValue]="null">Mặc định</option>
+            @for (h of headers(); track h.id) { <option [ngValue]="h.id">{{ h.name }}</option> }
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="field-label">Bố cục in</label>
+          <select class="select-input" [ngModel]="presetId()" (ngModelChange)="presetId.set($event ? +$event : null)">
+            <option [ngValue]="null">Mặc định (1 cột)</option>
+            @for (p of presets(); track p.id) { <option [ngValue]="p.id">{{ p.name }}</option> }
+          </select>
+        </div>
+      </div>
+      <div class="flex gap-sm flex-wrap type-body-sm">
+        <label><input type="checkbox" [ngModel]="shuffleQuestions()" (ngModelChange)="shuffleQuestions.set($event)" /> Trộn câu</label>
+        <label><input type="checkbox" [ngModel]="shuffleOptions()" (ngModelChange)="shuffleOptions.set($event)" /> Trộn đáp án</label>
+        <label><input type="checkbox" [ngModel]="includeAnswerKey()" (ngModelChange)="includeAnswerKey.set($event)" /> Kèm bảng đáp án</label>
+        <label><input type="checkbox" [ngModel]="qrEnabled()" (ngModelChange)="qrEnabled.set($event)" /> Gắn mã QR</label>
+      </div>
+      <div class="flex gap-xs flex-wrap">
+        <button type="button" class="btn btn-secondary btn-sm" [disabled]="busy()" (click)="previewVariants()">Xem trước các mã đề</button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="analyzeBalance()">Phân tích cân bằng A/B/C/D</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><div class="card__title">Xuất bản đa định dạng</div></div>
+    <div class="flex-col gap-sm">
+      <div class="flex gap-xs flex-wrap">
+        <button type="button" class="btn btn-primary btn-sm" (click)="exportPdf(true)">Xuất PDF (1 mã)</button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="exportPdf(false)">Xuất ZIP ({{ variantCount() }} mã)</button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="exportAnswerKeyPdf()">PDF Bảng đáp án &amp; Lời giải</button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="exportMultiVariantKeyPdf()">PDF Đáp án tổng hợp {{ variantCount() }} mã</button>
+      </div>
+      <label class="type-body-sm">
+        <input type="checkbox" [ngModel]="includeAnswersInTextExport()" (ngModelChange)="includeAnswersInTextExport.set($event)" />
+        Giữ ký hiệu đáp án (*) và lời giải khi xuất .DOCX / .TXT
+      </label>
+      <div class="flex gap-xs flex-wrap">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="exportDocx()">Xuất Word (.DOCX)</button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="exportTxt()">Xuất Văn bản (.TXT)</button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="exportAnswerKeyCsv()">Xuất Đáp án (.CSV)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@if (balanceReports().length > 0) {
+  <div class="card">
+    <div class="card__header"><div class="card__title">Phân bố đáp án đúng theo từng mã đề</div></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Mã đề</th><th>A</th><th>B</th><th>C</th><th>D</th><th>Chuỗi lặp tối đa</th></tr>
+        </thead>
+        <tbody>
+          @for (r of balanceReports(); track r.variantCode) {
+            <tr>
+              <td><strong>{{ r.variantCode }}</strong></td>
+              <td>{{ r.labelCounts['A'] || 0 }}</td>
+              <td>{{ r.labelCounts['B'] || 0 }}</td>
+              <td>{{ r.labelCounts['C'] || 0 }}</td>
+              <td>{{ r.labelCounts['D'] || 0 }}</td>
+              <td>{{ r.maxConsecutiveSameLabel }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (variants().length > 0) {
+  <div class="grid-2col">
+    @for (v of variants(); track v.variantCode) {
+      <div class="card">
+        <div class="card__header"><div class="card__title">Mã đề {{ v.variantCode }} ({{ v.questions.length }} câu)</div></div>
+        <div class="flex-col gap-xs type-body-sm">
+          @for (q of v.questions; track q.displayOrder) {
+            <div>
+              <strong>Câu {{ q.displayOrder }}</strong> (gốc #{{ q.originalOrder }}) · Đáp án: <span class="badge badge-emerald">{{ q.correctLabels }}</span>
+              <div>{{ q.content }}</div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+}

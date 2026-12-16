@@ -1,27 +1,67 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { ToastService } from '@core/services/toast';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
+import { ParsePreviewResponse, SyntaxRulesResponse } from '../../models/authoring.model';
+import { LecturerAuthoringApiService } from '../../services/lecturer-authoring-api';
 
 @Component({
   selector: 'ef-lecturer-syntax-guide',
   standalone: true,
-  imports: [RouterLink, EfIcon],
+  imports: [RouterLink, FormsModule, EfIcon],
   templateUrl: './syntax-guide.html',
   styleUrl: './syntax-guide.css',
 })
-export class LecturerSyntaxGuidePage {
-  protected readonly sampleText = `Câu 1: Thủ đô của Việt Nam là gì?
-A. TP. Hồ Chí Minh
-*B. Hà Nội
-C. Đà Nẵng
-D. Hải Phòng
-Giải thích: Hà Nội là thủ đô của nước CHXHCN Việt Nam.
+export class LecturerSyntaxGuidePage implements OnInit {
+  private readonly api = inject(LecturerAuthoringApiService);
+  private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
-Câu 2: Chọn các số nguyên tố:
-*A. 2
-*B. 3
-C. 4
-*D. 5
+  protected readonly rulesData = signal<SyntaxRulesResponse | null>(null);
+  protected readonly sampleCount = signal(5);
+  protected readonly includeExplanation = signal(true);
+  protected readonly sandboxText = signal('');
+  protected readonly sandboxResult = signal<ParsePreviewResponse | null>(null);
 
-Câu 3: Nêu ngắn gọn định lý Py-ta-go trong tam giác vuông.`;
+  ngOnInit(): void {
+    this.api
+      .getSyntaxRules()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.rulesData.set(res);
+          this.sandboxText.set(res.sampleText);
+        },
+      });
+  }
+
+  protected downloadDynamicSample(format: 'txt' | 'docx'): void {
+    this.api
+      .downloadSampleTemplate(format, this.sampleCount(), this.includeExplanation())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.api.triggerDownload(res, `examflow_sample_${this.sampleCount()}cau.${format}`);
+          this.toast.show(`Đã sinh và tải file mẫu .${format.toUpperCase()} từ server.`, 'success');
+        },
+        error: () => this.toast.show('Không thể sinh file mẫu.', 'danger'),
+      });
+  }
+
+  protected testSandbox(): void {
+    this.api
+      .parsePreview(this.sandboxText())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.sandboxResult.set(res);
+          this.toast.show(
+            res.isValid ? `Hợp lệ (${res.questionCount} câu hỏi).` : `Có ${res.warnings.length} cảnh báo cú pháp.`,
+            res.isValid ? 'success' : 'warning',
+          );
+        },
+      });
+  }
 }

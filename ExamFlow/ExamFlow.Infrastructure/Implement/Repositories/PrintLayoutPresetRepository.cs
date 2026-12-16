@@ -14,11 +14,35 @@ public class PrintLayoutPresetRepository : IPrintLayoutPresetRepository
         _dbContext = dbContext;
     }
 
-    public async Task<List<PrintLayoutPreset>> GetByOwnerAsync(long ownerId, CancellationToken cancellationToken = default)
+    public async Task<List<PrintLayoutPreset>> GetByOwnerAsync(
+        long ownerId,
+        string? q = null,
+        string? paperSize = null,
+        byte? columnCount = null,
+        CancellationToken cancellationToken = default)
     {
-        return await _dbContext.PrintLayoutPresets
+        IQueryable<PrintLayoutPreset> query = _dbContext.PrintLayoutPresets
             .AsNoTracking()
-            .Where(p => p.OwnerId == ownerId)
+            .Where(p => p.OwnerId == ownerId);
+
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            string term = q.Trim();
+            query = query.Where(p => p.Name.Contains(term));
+        }
+
+        if (!string.IsNullOrWhiteSpace(paperSize))
+        {
+            string size = paperSize.Trim().ToUpperInvariant();
+            query = query.Where(p => p.PaperSize == size);
+        }
+
+        if (columnCount.HasValue)
+        {
+            query = query.Where(p => p.ColumnCount == columnCount.Value);
+        }
+
+        return await query
             .OrderByDescending(p => p.IsDefault)
             .ThenByDescending(p => p.UpdatedAt)
             .ToListAsync(cancellationToken);
@@ -27,12 +51,17 @@ public class PrintLayoutPresetRepository : IPrintLayoutPresetRepository
     public async Task<PrintLayoutPreset?> GetByIdAsync(long id, bool asNoTracking, CancellationToken cancellationToken = default)
     {
         IQueryable<PrintLayoutPreset> query = _dbContext.PrintLayoutPresets;
-        if (asNoTracking)
-        {
-            query = query.AsNoTracking();
-        }
-
+        if (asNoTracking) query = query.AsNoTracking();
         return await query.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+    }
+
+    public async Task<List<Exam>> GetExamsUsingPresetAsync(long ownerId, long presetId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Exams
+            .AsNoTracking()
+            .Where(e => e.OwnerId == ownerId && e.PrintLayoutPresetId == presetId && e.DeletedAt == null)
+            .OrderByDescending(e => e.UpdatedAt)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<PrintLayoutPreset> SaveAsync(PrintLayoutPreset preset, bool clearOtherDefaults, CancellationToken cancellationToken = default)
@@ -52,14 +81,8 @@ public class PrintLayoutPresetRepository : IPrintLayoutPresetRepository
             }
         }
 
-        if (preset.Id == 0)
-        {
-            _dbContext.PrintLayoutPresets.Add(preset);
-        }
-        else
-        {
-            _dbContext.PrintLayoutPresets.Update(preset);
-        }
+        if (preset.Id == 0) _dbContext.PrintLayoutPresets.Add(preset);
+        else _dbContext.PrintLayoutPresets.Update(preset);
 
         await _dbContext.SaveChangesAsync(cancellationToken);
         await tx.CommitAsync(cancellationToken);

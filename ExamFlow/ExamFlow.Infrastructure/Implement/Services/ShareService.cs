@@ -1,4 +1,5 @@
 using ExamFlow.Application.Common;
+using ExamFlow.Application.DTOs.Lecturer;
 using ExamFlow.Application.DTOs.Share;
 using ExamFlow.Application.Interfaces.IRepositories;
 using ExamFlow.Application.Interfaces.IServices;
@@ -9,21 +10,19 @@ namespace ExamFlow.Infrastructure.Implement.Services;
 public class ShareService : IShareService
 {
     private readonly IExamAuthoringRepository _examAuthoringRepository;
+    private readonly IExamPdfGeneratorService _pdfGeneratorService;
 
-    public ShareService(IExamAuthoringRepository examAuthoringRepository)
+    public ShareService(IExamAuthoringRepository examAuthoringRepository, IExamPdfGeneratorService pdfGeneratorService)
     {
         _examAuthoringRepository = examAuthoringRepository;
+        _pdfGeneratorService = pdfGeneratorService;
     }
 
     public async Task<ShareResolveResponseDto> ResolveSlugAsync(string slug, CancellationToken cancellationToken = default)
     {
         string normalized = slug?.Trim() ?? string.Empty;
-        if (normalized.Length == 0)
-        {
-            throw new AppException(404, "Không tìm thấy nội dung chia sẻ.");
-        }
+        if (normalized.Length == 0) throw new AppException(404, "Không tìm thấy nội dung chia sẻ.");
 
-        // BR-11 & BR-12: View v_public_library_exams chỉ trả đề PUBLIC, chưa xóa mềm, chưa bị Admin ẩn, không lộ isCorrect.
         VPublicLibraryExam? exam = await _examAuthoringRepository.GetPublicLibraryExamBySlugAsync(normalized, cancellationToken);
         if (exam is not null)
         {
@@ -45,7 +44,6 @@ public class ShareService : IShareService
         ExamCollection? collection = await _examAuthoringRepository.GetPublicCollectionBySlugAsync(normalized, cancellationToken);
         if (collection is not null)
         {
-            // BR-15: Tự ẩn đề con đã chuyển PRIVATE, xóa mềm hoặc bị Admin ẩn.
             List<SharedCollectionExamItemDto> publicExams = collection.ExamCollectionItems
                 .Where(i => i.Exam.Visibility == "PUBLIC" && !i.Exam.IsModeratedHidden && i.Exam.DeletedAt == null)
                 .OrderBy(i => i.ItemOrder)
@@ -76,5 +74,28 @@ public class ShareService : IShareService
         }
 
         throw new AppException(404, "Liên kết chia sẻ không tồn tại hoặc tài liệu đã chuyển sang chế độ riêng tư.");
+    }
+
+    public async Task<ExportedFileResultDto> ExportPublicExamPdfAsync(string slug, CancellationToken cancellationToken = default)
+    {
+        string normalized = slug?.Trim() ?? string.Empty;
+        Exam exam = await _examAuthoringRepository.GetPublicExamWithQuestionsBySlugAsync(normalized, cancellationToken)
+            ?? throw new AppException(404, "Đề chia sẻ không tồn tại hoặc đã chuyển sang chế độ riêng tư.");
+
+        // BR-13: Tải PDF sạch công khai luôn ẩn hoàn toàn đáp án đúng.
+        return _pdfGeneratorService.GenerateCleanPublicExamPdf(exam);
+    }
+
+    public async Task<ExportedFileResultDto> ExportShareQrPngAsync(string slug, string publicShareBaseUrl, CancellationToken cancellationToken = default)
+    {
+        ShareResolveResponseDto resolved = await ResolveSlugAsync(slug, cancellationToken);
+        string fullUrl = $"{publicShareBaseUrl.TrimEnd('/')}/share/{resolved.ShareSlug}";
+        byte[] qrBytes = _pdfGeneratorService.GenerateQrPngBytes(fullUrl);
+        return new ExportedFileResultDto
+        {
+            Content = qrBytes,
+            ContentType = "image/png",
+            FileName = $"qr_{resolved.ShareSlug}.png"
+        };
     }
 }
