@@ -124,8 +124,14 @@ export class AdminUsersPage implements OnInit {
     return user.email.trim().toLowerCase() === SUPER_ADMIN_EMAIL;
   }
 
+  protected isAdminAccount(user: AdminUser): boolean {
+    return user.role === 'ADMIN';
+  }
+
   protected canModifyAccountState(user: AdminUser): boolean {
-    return !this.isSelf(user) && !this.isSuperAdminUser(user);
+    return !this.isSelf(user)
+      && !this.isSuperAdminUser(user)
+      && (!this.isAdminAccount(user) || this.isSuperAdmin());
   }
 
   protected roleLabel(role: AdminUserRole): string {
