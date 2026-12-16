@@ -4,8 +4,12 @@
     <div class="type-eyebrow type-eyebrow--sky">GOOGLE OAUTH 2.0 · LẦN ĐẦU TRUY CẬP</div>
     <h1 class="h1-s1">Chọn vai trò của bạn</h1>
     <div class="alert alert--sky">
-      Đã liên kết Google:
-      <strong>khang.pham&#64;student.examflow.edu.vn</strong>
+      @if (googleEmail(); as email) {
+        Đã liên kết Google:
+        <strong>{{ email }}</strong>
+      } @else {
+        Chưa có phiên đăng nhập Google hợp lệ. Vui lòng quay lại trang Đăng nhập.
+      }
     </div>
 
     <div class="flex-col gap-sm">

@@ -728,5 +728,8 @@ public class AdminServiceTests
                 ResolvedAt = r.ResolvedAt
             });
         }
+
+        public Task<AdminReportExamReviewDto?> GetReportExamReviewAsync(long reportId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<AdminReportExamReviewDto?>(null);
     }
 }
