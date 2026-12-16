@@ -281,9 +281,10 @@ public class AdminUserService : IAdminUserService
             throw new AppException(422, "Không thể khóa tài khoản Admin tổng.");
         }
 
-        if (user.Status == "PENDING_EMAIL")
+        bool isApproval = user.Status == "PENDING_EMAIL" && nextStatus == "ACTIVE";
+        if (user.Status == "PENDING_EMAIL" && !isApproval)
         {
-            throw new AppException(422, "Tài khoản chưa xác thực email, không thể thực hiện khóa hoặc mở khóa.");
+            throw new AppException(422, "Tài khoản chờ xác thực chỉ có thể được duyệt sang trạng thái hoạt động.");
         }
 
         if (user.Status == nextStatus)
@@ -300,10 +301,14 @@ public class AdminUserService : IAdminUserService
             }
         }
 
-        var before = new { user.Status, user.TokenVersion };
+        var before = new { user.Status, user.TokenVersion, user.EmailVerifiedAt };
         DateTime nowUtc = DateTime.UtcNow;
 
         user.Status = nextStatus;
+        if (isApproval)
+        {
+            user.EmailVerifiedAt ??= nowUtc;
+        }
         user.TokenVersion += 1;
         user.UpdatedAt = nowUtc;
 
@@ -318,13 +323,13 @@ public class AdminUserService : IAdminUserService
             await _auditLogRepository.AddAsync(new AuditLog
             {
                 ActorId = actorId,
-                Action = nextStatus == "LOCKED" ? "LOCK_USER" : "UNLOCK_USER",
+                Action = isApproval ? "APPROVE_USER" : nextStatus == "LOCKED" ? "LOCK_USER" : "UNLOCK_USER",
                 TargetType = "USER",
                 TargetId = user.Id,
                 DetailsJson = JsonSerializer.Serialize(new
                 {
                     before,
-                    after = new { user.Status, user.TokenVersion },
+                    after = new { user.Status, user.TokenVersion, user.EmailVerifiedAt },
                     reason = string.IsNullOrWhiteSpace(reason) ? null : reason
                 }),
                 IpAddress = ipAddress,

@@ -97,7 +97,16 @@
                     (click)="openEditModal(user)">
                     {{ isSuperAdmin() ? 'Sửa / Đổi quyền' : (isAdminAccount(user) ? 'Xem' : 'Xem / Đổi vai trò') }}
                   </button>
-                  @if (user.status !== 'PENDING_EMAIL') {
+                  @if (user.status === 'PENDING_EMAIL') {
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-xs"
+                      [disabled]="!canModifyAccountState(user)"
+                      [title]="isAdminAccount(user) && !isSuperAdmin() ? 'Chỉ Admin tổng mới được duyệt tài khoản Admin khác' : ''"
+                      (click)="openApprovalModal(user)">
+                      Duyệt
+                    </button>
+                  } @else {
                     <button
                       type="button"
                       class="btn btn-xs"
@@ -235,6 +244,33 @@
           }
         </div>
       </form>
+    </div>
+  </div>
+}
+
+@if (approvalTarget(); as target) {
+  <div class="modal-backdrop" (click)="closeModals()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Duyệt tài khoản</h3>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModals()" [disabled]="submitting()">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        @if (formError()) {
+          <div class="alert alert--rose">{{ formError() }}</div>
+        }
+        <div class="alert alert--sky">
+          Duyệt tài khoản <strong>{{ target.fullName }}</strong> ({{ target.email }}) sẽ chuyển trạng thái sang Hoạt động và cho phép đăng nhập.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeModals()" [disabled]="submitting()">Hủy</button>
+        <button type="button" class="btn btn-primary" [disabled]="submitting()" (click)="submitApproval()">
+          {{ submitting() ? 'Đang duyệt...' : 'Xác nhận duyệt' }}
+        </button>
+      </div>
     </div>
   </div>
 }
