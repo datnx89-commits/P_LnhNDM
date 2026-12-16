@@ -37,6 +37,13 @@ public class AdminErrorReportsController : AdminControllerBase
         return Ok(result);
     }
 
+    [HttpGet("{id:long}/exam")]
+    public async Task<ActionResult<AdminReportExamReviewDto>> GetReportExam(long id, CancellationToken cancellationToken)
+    {
+        AdminReportExamReviewDto result = await _reportService.GetReportExamReviewAsync(id, cancellationToken);
+        return Ok(result);
+    }
+
     [HttpPatch("{id:long}")]
     public async Task<ActionResult<AdminErrorReportDto>> ResolveReport(
         long id,

@@ -296,4 +296,5 @@ public sealed class StudentApiContractAndDiTests
         public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
         public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
+
 }
