@@ -62,6 +62,21 @@ export class AppShellLayout implements OnInit {
     return sessionRole === 'GUEST' ? 'LECTURER' : sessionRole;
   });
 
+  // Tách 2 không gian riêng cho Giảng viên: Quản lý Kho (TV3) và Soạn đề & In ấn (TV2).
+  protected readonly lecturerSpace = computed<'warehouse' | 'authoring'>(() => {
+    const url = this.navState().url;
+    if (
+      url.startsWith('/lecturer/exams/new')
+      || /\/lecturer\/exams\/\d+\/edit/.test(url)
+      || url.startsWith('/lecturer/print-settings')
+      || url.startsWith('/lecturer/answer-sheets')
+      || url.startsWith('/lecturer/syntax-guide')
+    ) {
+      return 'authoring';
+    }
+    return 'warehouse';
+  });
+
   protected readonly roleLabel = computed(() => {
     switch (this.activeRole()) {
       case 'STUDENT':
@@ -96,6 +111,27 @@ export class AppShellLayout implements OnInit {
     )
       .pipe(startWith(null), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.refreshPendingReports());
+
+    merge(
+      this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)),
+      fromEvent(window, 'ef:notifications-changed'),
+    )
+      .pipe(startWith(null), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refreshUnreadNotifications());
+  }
+
+  private refreshUnreadNotifications(): void {
+    if (!this.session.isLoggedIn()) {
+      this.session.setUnreadNotificationCount(0);
+      return;
+    }
+    this.http
+      .get<{ unreadCount: number }>(`${environment.apiBaseUrl}/me/notifications/unread-count`)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => this.session.setUnreadNotificationCount(res.unreadCount ?? 0),
+        error: () => undefined,
+      });
   }
 
   private refreshPendingReports(): void {

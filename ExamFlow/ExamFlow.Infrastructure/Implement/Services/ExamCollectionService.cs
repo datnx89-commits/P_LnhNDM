@@ -115,6 +115,125 @@ public class ExamCollectionService : IExamCollectionService
         return await GetDetailAsync(lecturerId, collection.Id, cancellationToken);
     }
 
+    public async Task<ExamCollectionDetailDto> AddExamAsync(
+        long lecturerId,
+        long collectionId,
+        AddCollectionExamRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request.ExamId <= 0)
+        {
+            throw new AppException(400, "Mã bài kiểm tra không hợp lệ.");
+        }
+
+        ExamCollection collection = await _collectionRepository.GetByIdForOwnerAsync(collectionId, lecturerId, includeItems: true, cancellationToken)
+            ?? throw new AppException(404, "Không tìm thấy Bộ đề ôn tập.");
+
+        if (collection.ExamCollectionItems.Any(i => i.ExamId == request.ExamId))
+        {
+            throw new AppException(409, "Bài kiểm tra này đã có trong Bộ đề.");
+        }
+
+        await EnsureAllExamsArePublicAsync(lecturerId, new List<long> { request.ExamId }, cancellationToken);
+
+        int nextOrder = collection.ExamCollectionItems.Count == 0
+            ? 1
+            : collection.ExamCollectionItems.Max(i => i.ItemOrder) + 1;
+
+        DateTime nowUtc = DateTime.UtcNow;
+        collection.ExamCollectionItems.Add(new ExamCollectionItem
+        {
+            CollectionId = collection.Id,
+            ExamId = request.ExamId,
+            ItemOrder = nextOrder,
+            CreatedAt = nowUtc
+        });
+        collection.UpdatedAt = nowUtc;
+
+        await _collectionRepository.SaveChangesAsync(cancellationToken);
+        return await GetDetailAsync(lecturerId, collection.Id, cancellationToken);
+    }
+
+    public async Task<ExamCollectionDetailDto> RemoveExamAsync(
+        long lecturerId,
+        long collectionId,
+        long examId,
+        CancellationToken cancellationToken = default)
+    {
+        ExamCollection collection = await _collectionRepository.GetByIdForOwnerAsync(collectionId, lecturerId, includeItems: true, cancellationToken)
+            ?? throw new AppException(404, "Không tìm thấy Bộ đề ôn tập.");
+
+        ExamCollectionItem target = collection.ExamCollectionItems.FirstOrDefault(i => i.ExamId == examId)
+            ?? throw new AppException(404, "Bài kiểm tra không nằm trong Bộ đề này.");
+
+        _collectionRepository.RemoveItems(new[] { target });
+        collection.ExamCollectionItems.Remove(target);
+
+        int order = 1;
+        foreach (ExamCollectionItem remaining in collection.ExamCollectionItems.OrderBy(i => i.ItemOrder))
+        {
+            remaining.ItemOrder = order++;
+        }
+
+        collection.UpdatedAt = DateTime.UtcNow;
+        await _collectionRepository.SaveChangesAsync(cancellationToken);
+        return await GetDetailAsync(lecturerId, collection.Id, cancellationToken);
+    }
+
+    public async Task<ExamCollectionDetailDto> CloneAsync(
+        long lecturerId,
+        long collectionId,
+        CloneCollectionRequestDto? request = null,
+        CancellationToken cancellationToken = default)
+    {
+        ExamCollection source = await _collectionRepository.GetByIdForOwnerAsync(collectionId, lecturerId, includeItems: true, cancellationToken)
+            ?? throw new AppException(404, "Không tìm thấy Bộ đề ôn tập.");
+
+        string title = string.IsNullOrWhiteSpace(request?.Title)
+            ? $"{source.Title} (Bản sao)"
+            : request.Title.Trim();
+
+        if (title.Length < 2)
+        {
+            throw new AppException(400, "Tên bộ đề cần có tối thiểu 2 ký tự.");
+        }
+
+        DateTime nowUtc = DateTime.UtcNow;
+        var clone = new ExamCollection
+        {
+            OwnerId = lecturerId,
+            Title = title,
+            Description = source.Description,
+            SubjectId = source.SubjectId,
+            GradeLevelId = source.GradeLevelId,
+            Visibility = "PRIVATE",
+            CreatedAt = nowUtc,
+            UpdatedAt = nowUtc
+        };
+
+        List<long> activeExamIds = source.ExamCollectionItems
+            .Where(i => i.Exam is not null && i.Exam.DeletedAt == null && i.Exam.Visibility == "PUBLIC")
+            .OrderBy(i => i.ItemOrder)
+            .Select(i => i.ExamId)
+            .Distinct()
+            .ToList();
+
+        for (int i = 0; i < activeExamIds.Count; i++)
+        {
+            clone.ExamCollectionItems.Add(new ExamCollectionItem
+            {
+                ExamId = activeExamIds[i],
+                ItemOrder = i + 1,
+                CreatedAt = nowUtc
+            });
+        }
+
+        await _collectionRepository.AddAsync(clone, cancellationToken);
+        await _collectionRepository.SaveChangesAsync(cancellationToken);
+
+        return await GetDetailAsync(lecturerId, clone.Id, cancellationToken);
+    }
+
     public async Task<ShareSlugResponseDto> GetOrCreateShareSlugAsync(long lecturerId, long collectionId, CancellationToken cancellationToken = default)
     {
         ExamCollection collection = await _collectionRepository.GetByIdForOwnerAsync(collectionId, lecturerId, false, cancellationToken)

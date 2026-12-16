@@ -24,6 +24,12 @@ public interface ILecturerExamService
 
     Task SoftDeleteAsync(long lecturerId, long examId, CancellationToken cancellationToken = default);
 
+    Task<BulkActionResultDto> BulkMoveAsync(long lecturerId, BulkMoveExamsRequestDto request, CancellationToken cancellationToken = default);
+
+    Task<BulkActionResultDto> BulkUpdateVisibilityAsync(long lecturerId, BulkVisibilityExamsRequestDto request, CancellationToken cancellationToken = default);
+
+    Task<BulkActionResultDto> BulkSoftDeleteAsync(long lecturerId, BulkDeleteExamsRequestDto request, CancellationToken cancellationToken = default);
+
     Task<List<PublicExamStatDto>> GetPublicStatsAsync(long lecturerId, CancellationToken cancellationToken = default);
 
     Task<List<QuestionAnalyticsDto>> GetExamAnalyticsAsync(long lecturerId, long examId, CancellationToken cancellationToken = default);

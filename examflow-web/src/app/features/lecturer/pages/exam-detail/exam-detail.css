@@ -32,3 +32,23 @@
 .div-s5 {
   text-align: left;
 }
+
+.edit-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 180px;
+  gap: 12px;
+}
+
+.edit-option-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.edit-correct-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 48px;
+  cursor: pointer;
+}

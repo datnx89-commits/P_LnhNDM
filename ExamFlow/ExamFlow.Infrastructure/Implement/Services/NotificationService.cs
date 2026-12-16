@@ -62,6 +62,41 @@ public class NotificationService : INotificationService
         };
     }
 
+    public async Task<UnreadCountResponseDto> GetUnreadCountAsync(long userId, CancellationToken cancellationToken = default)
+    {
+        int count = await _notificationRepository.GetUnreadCountAsync(userId, cancellationToken);
+        return new UnreadCountResponseDto { UnreadCount = count };
+    }
+
+    public async Task<NotificationItemDto> GetByIdAsync(long userId, long notificationId, CancellationToken cancellationToken = default)
+    {
+        Notification? notification = await _notificationRepository.GetByIdForUserAsync(notificationId, userId, cancellationToken);
+        if (notification is null)
+        {
+            throw new AppException(404, "Không tìm thấy thông báo.");
+        }
+
+        if (!notification.IsRead)
+        {
+            notification.IsRead = true;
+            notification.ReadAt = DateTime.UtcNow;
+            await _notificationRepository.SaveChangesAsync(cancellationToken);
+        }
+
+        return new NotificationItemDto
+        {
+            Id = notification.Id,
+            Type = notification.Type,
+            Title = notification.Title,
+            Message = notification.Message,
+            ReferenceType = notification.ReferenceType,
+            ReferenceId = notification.ReferenceId,
+            IsRead = notification.IsRead,
+            ReadAt = notification.ReadAt,
+            CreatedAt = notification.CreatedAt
+        };
+    }
+
     public async Task MarkAsReadAsync(long userId, long notificationId, CancellationToken cancellationToken = default)
     {
         Notification? notification = await _notificationRepository.GetByIdForUserAsync(notificationId, userId, cancellationToken);
@@ -82,6 +117,29 @@ public class NotificationService : INotificationService
     {
         await _notificationRepository.MarkAllReadAsync(userId, DateTime.UtcNow, cancellationToken);
         await _notificationRepository.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task DeleteAsync(long userId, long notificationId, CancellationToken cancellationToken = default)
+    {
+        Notification? notification = await _notificationRepository.GetByIdForUserAsync(notificationId, userId, cancellationToken);
+        if (notification is null)
+        {
+            throw new AppException(404, "Không tìm thấy thông báo.");
+        }
+
+        _notificationRepository.Remove(notification);
+        await _notificationRepository.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<DeleteNotificationsResultDto> DeleteReadAsync(long userId, CancellationToken cancellationToken = default)
+    {
+        int deletedCount = await _notificationRepository.DeleteReadByUserAsync(userId, cancellationToken);
+        if (deletedCount > 0)
+        {
+            await _notificationRepository.SaveChangesAsync(cancellationToken);
+        }
+
+        return new DeleteNotificationsResultDto { DeletedCount = deletedCount };
     }
 
     public async Task CreateAsync(
