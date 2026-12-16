@@ -1,5 +1,6 @@
 export type ApiMaterialType = 'MULTIPLE_CHOICE_EXAM' | 'WORKSHEET' | 'PRACTICE_TEST';
 export type ApiPaperSize = 'A4' | 'A5' | 'B5' | 'LETTER';
+export type ApiQuestionType = 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'TEXT_ONLY';
 
 export interface ApiParsedOption {
   optionOrder: number;
@@ -10,7 +11,7 @@ export interface ApiParsedOption {
 
 export interface ApiParsedQuestion {
   questionOrder: number;
-  questionType: 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'TEXT_ONLY';
+  questionType: ApiQuestionType;
   content: string;
   explanation?: string | null;
   options: ApiParsedOption[];
@@ -22,6 +23,12 @@ export interface ParsePreviewResponse {
   isValid: boolean;
   warnings: string[];
   questions: ApiParsedQuestion[];
+}
+
+export interface NormalizeTextResponse {
+  normalizedText: string;
+  questionCount: number;
+  changesApplied: string[];
 }
 
 export interface SaveExamRequest {
@@ -55,6 +62,78 @@ export interface ExamAuthoringResponse {
   questions: ApiParsedQuestion[];
 }
 
+export interface QuestionOptionItem {
+  id: number;
+  optionOrder: number;
+  optionLabel: string;
+  content: string;
+  isCorrect: boolean;
+}
+
+export interface QuestionItem {
+  id: number;
+  questionOrder: number;
+  questionType: ApiQuestionType;
+  content: string;
+  explanation?: string | null;
+  hasCorrectAnswer: boolean;
+  options: QuestionOptionItem[];
+}
+
+export interface SaveQuestionRequest {
+  questionType: ApiQuestionType;
+  content: string;
+  explanation?: string | null;
+  options: ApiParsedOption[];
+}
+
+export interface ExamAuthoringSummary {
+  examId: number;
+  title: string;
+  totalQuestions: number;
+  singleChoiceCount: number;
+  multipleChoiceCount: number;
+  textOnlyCount: number;
+  answeredCount: number;
+  explainedCount: number;
+  answerDistribution: Record<string, number>;
+}
+
+export interface ExamQualityCheckResponse {
+  examId: number;
+  totalQuestions: number;
+  questionsWithAnswer: number;
+  questionsWithExplanation: number;
+  isReadyToPublish: boolean;
+  issues: string[];
+  suggestions: string[];
+}
+
+export interface VariantPreviewRequest {
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
+  variantCount: number;
+}
+
+export interface VariantQuestionPreview {
+  displayOrder: number;
+  originalOrder: number;
+  content: string;
+  correctLabels: string;
+  options: ApiParsedOption[];
+}
+
+export interface VariantPreviewItem {
+  variantCode: string;
+  questions: VariantQuestionPreview[];
+}
+
+export interface VariantBalanceReport {
+  variantCode: string;
+  labelCounts: Record<string, number>;
+  maxConsecutiveSameLabel: number;
+}
+
 export interface ExportExamPdfRequest {
   paperSize: ApiPaperSize;
   headerTemplateId: number | null;
@@ -72,6 +151,19 @@ export interface ShareExamResponse {
   sharePath: string;
   qrEnabledOnPrint: boolean;
   qrPngBase64: string;
+}
+
+export interface ShareLinkItem {
+  resourceType: 'EXAM' | 'COLLECTION';
+  resourceId: number;
+  title: string;
+  visibility: 'PRIVATE' | 'PUBLIC';
+  answerVisibility: 'NONE' | 'WITH_ANSWERS';
+  shareSlug?: string | null;
+  sharePath?: string | null;
+  qrEnabledOnPrint: boolean;
+  questionCount: number;
+  updatedAt: string;
 }
 
 export interface ApiHeaderTemplate {
@@ -126,11 +218,32 @@ export interface SavePrintLayoutPresetRequest {
   isDefault: boolean;
 }
 
+export interface TemplateUsageItem {
+  examId: number;
+  title: string;
+  defaultPaperSize: ApiPaperSize;
+  questionCount: number;
+  updatedAt: string;
+}
+
+export interface AnswerSheetExamOption {
+  examId: number;
+  title: string;
+  questionCount: number;
+  hasAnswerKey: boolean;
+  defaultPaperSize: ApiPaperSize;
+}
+
 export interface ExportAnswerSheetPdfRequest {
   questionCount: number;
   paperSize: ApiPaperSize;
   headerTemplateId: number | null;
   showIdBoxes: boolean;
+}
+
+export interface SyntaxRulesResponse {
+  rules: { rule: string; example: string; description: string }[];
+  sampleText: string;
 }
 
 export interface FolderTreeNode {

@@ -1,0 +1,97 @@
+<div class="page-header">
+  <div>
+    <div class="type-eyebrow type-eyebrow--sky">L-08 · QUẢN LÝ LINK &amp; MÃ QR CHIA SẺ</div>
+    <h1 class="type-heading">Quản lý Link &amp; Mã QR chia sẻ.</h1>
+  </div>
+</div>
+
+<div class="card">
+  <div class="flex gap-xs flex-wrap items-center">
+    <input type="text" class="text-input" placeholder="Tìm theo tên đề hoặc slug..." [ngModel]="searchQ()" (ngModelChange)="searchQ.set($event)" />
+    <select class="select-input" [ngModel]="filterType()" (ngModelChange)="filterType.set($event)">
+      <option value="">Tất cả loại</option>
+      <option value="EXAM">Bài kiểm tra</option>
+      <option value="COLLECTION">Bộ đề</option>
+    </select>
+    <select class="select-input" [ngModel]="filterVisibility()" (ngModelChange)="filterVisibility.set($event)">
+      <option value="">Tất cả hiển thị</option>
+      <option value="PUBLIC">Công khai</option>
+      <option value="PRIVATE">Riêng tư</option>
+    </select>
+    <select class="select-input" [ngModel]="filterQrOnPrint()" (ngModelChange)="filterQrOnPrint.set($event)">
+      <option value="">Tất cả trạng thái QR in</option>
+      <option value="true">Đang bật in QR</option>
+      <option value="false">Đang tắt in QR</option>
+    </select>
+    <button type="button" class="btn btn-primary btn-sm" (click)="loadLinks()">Tìm / Lọc</button>
+  </div>
+</div>
+
+<div class="card">
+  @if (loading()) {
+    <div class="type-body-sm">Đang tải danh sách liên kết...</div>
+  } @else if (items().length === 0) {
+    <div class="type-body-sm">Chưa có tài liệu nào khớp bộ lọc.</div>
+  } @else {
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Tài liệu</th>
+            <th>Loại</th>
+            <th>Trạng thái</th>
+            <th>Đường dẫn chia sẻ</th>
+            <th>In QR trên PDF</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items(); track item.resourceType + '-' + item.resourceId) {
+            <tr>
+              <td><strong>{{ item.title }}</strong></td>
+              <td><span class="badge badge-grey">{{ item.resourceType }}</span></td>
+              <td>
+                <span class="badge" [class]="item.visibility === 'PUBLIC' ? 'badge-emerald' : 'badge-amber'">
+                  {{ item.visibility }}
+                </span>
+              </td>
+              <td>
+                @if (item.sharePath) {
+                  <a [routerLink]="item.sharePath" class="type-mono">{{ item.sharePath }}</a>
+                } @else {
+                  <span class="type-body-sm">Chưa tạo link</span>
+                }
+              </td>
+              <td>
+                @if (item.resourceType === 'EXAM') {
+                  <button type="button" class="btn btn-ghost btn-xs" (click)="toggleQrPrint(item)">
+                    {{ item.qrEnabledOnPrint ? 'Đang bật' : 'Đang tắt' }}
+                  </button>
+                } @else {
+                  —
+                }
+              </td>
+              <td>
+                @if (item.resourceType === 'EXAM') {
+                  <div class="flex gap-xxs flex-wrap">
+                    @if (!item.shareSlug) {
+                      <button type="button" class="btn btn-primary btn-xs" (click)="createOrRefreshShare(item)">Tạo Link &amp; QR</button>
+                    } @else {
+                      <button type="button" class="btn btn-secondary btn-xs" (click)="copyLink(item)">Copy</button>
+                      <button type="button" class="btn btn-secondary btn-xs" (click)="downloadQrPng(item)">PNG</button>
+                      <button type="button" class="btn btn-secondary btn-xs" (click)="downloadQrPoster(item)">Poster PDF</button>
+                      <button type="button" class="btn btn-ghost btn-xs" (click)="regenerateSlug(item)">Đổi slug</button>
+                      <button type="button" class="btn btn-danger btn-xs" (click)="revokeShare(item)">Thu hồi</button>
+                    }
+                  </div>
+                } @else if (item.sharePath) {
+                  <button type="button" class="btn btn-secondary btn-xs" (click)="copyLink(item)">Copy</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

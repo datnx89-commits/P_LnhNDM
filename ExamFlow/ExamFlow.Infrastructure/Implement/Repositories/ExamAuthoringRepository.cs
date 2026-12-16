@@ -46,6 +46,26 @@ public class ExamAuthoringRepository : IExamAuthoringRepository
         return await query.FirstOrDefaultAsync(e => e.Id == examId && e.DeletedAt == null, cancellationToken);
     }
 
+    public async Task<List<Exam>> GetExamsByOwnerAsync(long ownerId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Exams
+            .AsNoTracking()
+            .Where(e => e.OwnerId == ownerId && e.DeletedAt == null)
+            .OrderByDescending(e => e.UpdatedAt)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<List<ExamCollection>> GetCollectionsByOwnerAsync(long ownerId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.ExamCollections
+            .AsNoTracking()
+            .Include(c => c.ExamCollectionItems)
+            .ThenInclude(i => i.Exam)
+            .Where(c => c.OwnerId == ownerId && c.DeletedAt == null)
+            .OrderByDescending(c => c.UpdatedAt)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<Exam> CreateExamWithQuestionsAsync(Exam exam, CancellationToken cancellationToken = default)
     {
         await using var tx = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
@@ -66,15 +86,14 @@ public class ExamAuthoringRepository : IExamAuthoringRepository
             .ToListAsync(cancellationToken);
 
         var existingByOrder = existingQuestions.ToDictionary(q => q.QuestionOrder);
-        var keptQuestionOrders = new HashSet<int>();
+        var keptOrders = new HashSet<int>();
         var finalQuestions = new List<ExamQuestion>();
         var removedOptionIds = new List<long>();
         var removedQuestionIds = new List<long>();
 
         foreach (ExamQuestion incoming in newQuestions.OrderBy(q => q.QuestionOrder))
         {
-            keptQuestionOrders.Add(incoming.QuestionOrder);
-
+            keptOrders.Add(incoming.QuestionOrder);
             if (existingByOrder.TryGetValue(incoming.QuestionOrder, out ExamQuestion? existing))
             {
                 // Cập nhật tại chỗ để giữ nguyên ID câu hỏi/đáp án, tránh lỗi FK với lịch sử làm bài của Sinh viên.
@@ -83,13 +102,13 @@ public class ExamAuthoringRepository : IExamAuthoringRepository
                 existing.Explanation = incoming.Explanation;
                 existing.UpdatedAt = incoming.UpdatedAt;
 
-                var existingOptsByOrder = existing.QuestionOptions.ToDictionary(o => o.OptionOrder);
+                var existingOpts = existing.QuestionOptions.ToDictionary(o => o.OptionOrder);
                 var keptOptOrders = new HashSet<byte>();
 
                 foreach (QuestionOption incomingOpt in incoming.QuestionOptions.OrderBy(o => o.OptionOrder))
                 {
                     keptOptOrders.Add(incomingOpt.OptionOrder);
-                    if (existingOptsByOrder.TryGetValue(incomingOpt.OptionOrder, out QuestionOption? existingOpt))
+                    if (existingOpts.TryGetValue(incomingOpt.OptionOrder, out QuestionOption? existingOpt))
                     {
                         existingOpt.OptionLabel = incomingOpt.OptionLabel;
                         existingOpt.Content = incomingOpt.Content;
@@ -102,16 +121,11 @@ public class ExamAuthoringRepository : IExamAuthoringRepository
                     }
                 }
 
-                List<QuestionOption> removedOpts = existing.QuestionOptions
-                    .Where(o => !keptOptOrders.Contains(o.OptionOrder))
-                    .ToList();
+                List<QuestionOption> removedOpts = existing.QuestionOptions.Where(o => !keptOptOrders.Contains(o.OptionOrder)).ToList();
                 if (removedOpts.Count > 0)
                 {
                     removedOptionIds.AddRange(removedOpts.Select(o => o.Id));
-                    foreach (QuestionOption ro in removedOpts)
-                    {
-                        existing.QuestionOptions.Remove(ro);
-                    }
+                    foreach (QuestionOption ro in removedOpts) existing.QuestionOptions.Remove(ro);
                     _dbContext.QuestionOptions.RemoveRange(removedOpts);
                 }
 
@@ -125,45 +139,16 @@ public class ExamAuthoringRepository : IExamAuthoringRepository
             }
         }
 
-        List<ExamQuestion> removedQuestions = existingQuestions
-            .Where(q => !keptQuestionOrders.Contains(q.QuestionOrder))
-            .ToList();
+        List<ExamQuestion> removedQuestions = existingQuestions.Where(q => !keptOrders.Contains(q.QuestionOrder)).ToList();
         if (removedQuestions.Count > 0)
         {
             removedQuestionIds.AddRange(removedQuestions.Select(q => q.Id));
             removedOptionIds.AddRange(removedQuestions.SelectMany(q => q.QuestionOptions).Select(o => o.Id));
         }
 
-        // Gỡ tham chiếu FK từ bài làm/báo cáo lỗi chỉ cho các câu hỏi hoặc phương án bị xóa hẳn.
-        if (removedOptionIds.Count > 0)
+        await UnlinkQuestionReferencesAsync(removedQuestionIds, removedOptionIds, cancellationToken);
+        if (removedQuestions.Count > 0)
         {
-            List<AttemptAnswerOption> orphanOptionLinks = await _dbContext.AttemptAnswerOptions
-                .Where(aao => removedOptionIds.Contains(aao.SelectedOptionId))
-                .ToListAsync(cancellationToken);
-            if (orphanOptionLinks.Count > 0)
-            {
-                _dbContext.AttemptAnswerOptions.RemoveRange(orphanOptionLinks);
-            }
-        }
-
-        if (removedQuestionIds.Count > 0)
-        {
-            List<ExamErrorReport> linkedReports = await _dbContext.ExamErrorReports
-                .Where(r => r.QuestionId.HasValue && removedQuestionIds.Contains(r.QuestionId.Value))
-                .ToListAsync(cancellationToken);
-            foreach (ExamErrorReport report in linkedReports)
-            {
-                report.QuestionId = null;
-            }
-
-            List<AttemptAnswer> orphanAnswers = await _dbContext.AttemptAnswers
-                .Where(a => removedQuestionIds.Contains(a.QuestionId))
-                .ToListAsync(cancellationToken);
-            if (orphanAnswers.Count > 0)
-            {
-                _dbContext.AttemptAnswers.RemoveRange(orphanAnswers);
-            }
-
             _dbContext.ExamQuestions.RemoveRange(removedQuestions);
         }
 
@@ -175,20 +160,122 @@ public class ExamAuthoringRepository : IExamAuthoringRepository
         return exam;
     }
 
-    public async Task<bool> ShareSlugExistsAsync(string slug, CancellationToken cancellationToken = default)
+    public async Task UpdateExamMetadataAsync(Exam exam, CancellationToken cancellationToken = default)
     {
-        bool inExams = await _dbContext.Exams
-            .AsNoTracking()
-            .AnyAsync(e => e.ShareSlug == slug, cancellationToken);
+        _dbContext.Exams.Update(exam);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
 
-        if (inExams)
+    public async Task<ExamQuestion> AddQuestionAsync(Exam exam, ExamQuestion question, CancellationToken cancellationToken = default)
+    {
+        await using var tx = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        question.ExamId = exam.Id;
+        _dbContext.ExamQuestions.Add(question);
+        _dbContext.Exams.Update(exam);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return question;
+    }
+
+    public async Task<ExamQuestion> UpdateSingleQuestionAsync(
+        Exam exam,
+        ExamQuestion existing,
+        List<QuestionOption> newOptions,
+        CancellationToken cancellationToken = default)
+    {
+        await using var tx = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var existingOpts = existing.QuestionOptions.ToDictionary(o => o.OptionOrder);
+        var keptOptOrders = new HashSet<byte>();
+        var removedOptionIds = new List<long>();
+
+        foreach (QuestionOption incomingOpt in newOptions.OrderBy(o => o.OptionOrder))
         {
-            return true;
+            keptOptOrders.Add(incomingOpt.OptionOrder);
+            if (existingOpts.TryGetValue(incomingOpt.OptionOrder, out QuestionOption? existingOpt))
+            {
+                existingOpt.OptionLabel = incomingOpt.OptionLabel;
+                existingOpt.Content = incomingOpt.Content;
+                existingOpt.IsCorrect = incomingOpt.IsCorrect;
+            }
+            else
+            {
+                incomingOpt.QuestionId = existing.Id;
+                existing.QuestionOptions.Add(incomingOpt);
+            }
         }
 
-        return await _dbContext.ExamCollections
-            .AsNoTracking()
-            .AnyAsync(c => c.ShareSlug == slug, cancellationToken);
+        List<QuestionOption> removedOpts = existing.QuestionOptions.Where(o => !keptOptOrders.Contains(o.OptionOrder)).ToList();
+        if (removedOpts.Count > 0)
+        {
+            removedOptionIds.AddRange(removedOpts.Select(o => o.Id));
+            foreach (QuestionOption ro in removedOpts) existing.QuestionOptions.Remove(ro);
+            await UnlinkQuestionReferencesAsync(new List<long>(), removedOptionIds, cancellationToken);
+            _dbContext.QuestionOptions.RemoveRange(removedOpts);
+        }
+
+        _dbContext.Exams.Update(exam);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return existing;
+    }
+
+    public async Task DeleteQuestionsAndReindexAsync(Exam exam, List<long> questionIdsToDelete, CancellationToken cancellationToken = default)
+    {
+        await using var tx = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        List<ExamQuestion> toRemove = exam.ExamQuestions.Where(q => questionIdsToDelete.Contains(q.Id)).ToList();
+        List<long> removedQIds = toRemove.Select(q => q.Id).ToList();
+        List<long> removedOIds = toRemove.SelectMany(q => q.QuestionOptions).Select(o => o.Id).ToList();
+
+        await UnlinkQuestionReferencesAsync(removedQIds, removedOIds, cancellationToken);
+        _dbContext.ExamQuestions.RemoveRange(toRemove);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        List<ExamQuestion> remaining = exam.ExamQuestions
+            .Where(q => !questionIdsToDelete.Contains(q.Id))
+            .OrderBy(q => q.QuestionOrder)
+            .ToList();
+
+        // Đánh tạm order âm để tránh đụng UNIQUE (exam_id, question_order) khi dồn số thứ tự.
+        for (int i = 0; i < remaining.Count; i++) remaining[i].QuestionOrder = -(i + 1);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        for (int i = 0; i < remaining.Count; i++) remaining[i].QuestionOrder = i + 1;
+        _dbContext.Exams.Update(exam);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+    }
+
+    public async Task ReorderQuestionsAsync(Exam exam, List<long> orderedQuestionIds, CancellationToken cancellationToken = default)
+    {
+        await using var tx = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var byId = exam.ExamQuestions.ToDictionary(q => q.Id);
+        int tempOrder = 10000;
+        foreach (ExamQuestion q in exam.ExamQuestions)
+        {
+            q.QuestionOrder = tempOrder++;
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        for (int i = 0; i < orderedQuestionIds.Count; i++)
+        {
+            byId[orderedQuestionIds[i]].QuestionOrder = i + 1;
+            byId[orderedQuestionIds[i]].UpdatedAt = DateTime.UtcNow;
+        }
+
+        _dbContext.Exams.Update(exam);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+    }
+
+    public async Task<bool> ShareSlugExistsAsync(string slug, CancellationToken cancellationToken = default)
+    {
+        bool inExams = await _dbContext.Exams.AsNoTracking().AnyAsync(e => e.ShareSlug == slug, cancellationToken);
+        if (inExams) return true;
+        return await _dbContext.ExamCollections.AsNoTracking().AnyAsync(c => c.ShareSlug == slug, cancellationToken);
     }
 
     public async Task UpdateShareSettingsAsync(Exam exam, CancellationToken cancellationToken = default)
@@ -202,6 +289,22 @@ public class ExamAuthoringRepository : IExamAuthoringRepository
         return await _dbContext.VPublicLibraryExams
             .AsNoTracking()
             .FirstOrDefaultAsync(e => e.ShareSlug == slug, cancellationToken);
+    }
+
+    public async Task<Exam?> GetPublicExamWithQuestionsBySlugAsync(string slug, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Exams
+            .AsNoTracking()
+            .Include(e => e.Owner)
+            .Include(e => e.ExamQuestions.OrderBy(q => q.QuestionOrder))
+            .ThenInclude(q => q.QuestionOptions.OrderBy(o => o.OptionOrder))
+            .FirstOrDefaultAsync(
+                e => e.ShareSlug == slug
+                     && e.Visibility == "PUBLIC"
+                     && !e.IsModeratedHidden
+                     && e.DeletedAt == null
+                     && e.Owner.Status == "ACTIVE",
+                cancellationToken);
     }
 
     public async Task<ExamCollection?> GetPublicCollectionBySlugAsync(string slug, CancellationToken cancellationToken = default)
@@ -219,5 +322,29 @@ public class ExamAuthoringRepository : IExamAuthoringRepository
                      && c.DeletedAt == null
                      && c.Owner.Status == "ACTIVE",
                 cancellationToken);
+    }
+
+    private async Task UnlinkQuestionReferencesAsync(List<long> removedQuestionIds, List<long> removedOptionIds, CancellationToken cancellationToken)
+    {
+        if (removedOptionIds.Count > 0)
+        {
+            List<AttemptAnswerOption> orphanOptions = await _dbContext.AttemptAnswerOptions
+                .Where(a => removedOptionIds.Contains(a.SelectedOptionId))
+                .ToListAsync(cancellationToken);
+            if (orphanOptions.Count > 0) _dbContext.AttemptAnswerOptions.RemoveRange(orphanOptions);
+        }
+
+        if (removedQuestionIds.Count > 0)
+        {
+            List<ExamErrorReport> reports = await _dbContext.ExamErrorReports
+                .Where(r => r.QuestionId.HasValue && removedQuestionIds.Contains(r.QuestionId.Value))
+                .ToListAsync(cancellationToken);
+            foreach (ExamErrorReport report in reports) report.QuestionId = null;
+
+            List<AttemptAnswer> orphanAnswers = await _dbContext.AttemptAnswers
+                .Where(a => removedQuestionIds.Contains(a.QuestionId))
+                .ToListAsync(cancellationToken);
+            if (orphanAnswers.Count > 0) _dbContext.AttemptAnswers.RemoveRange(orphanAnswers);
+        }
     }
 }

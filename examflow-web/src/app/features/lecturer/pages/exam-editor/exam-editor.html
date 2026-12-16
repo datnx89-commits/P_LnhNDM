@@ -26,6 +26,14 @@
       <ef-icon name="upload" [size]="15" />
       <span>{{ importing() ? 'Đang nhập...' : 'Import .TXT / .DOCX' }}</span>
     </label>
+    @if (isEdit()) {
+      <label class="btn btn-ghost btn-sm label-s1">
+        <input class="input-s1" type="file" accept=".txt,.docx" [disabled]="importing()" (change)="onAppendImportFile($event)" />
+        <span>+ Nối thêm file</span>
+      </label>
+      <a [routerLink]="['/lecturer/exams', examId(), 'questions']" class="btn btn-secondary btn-sm">Biên tập từng câu</a>
+      <a [routerLink]="['/lecturer/exams', examId(), 'publish']" class="btn btn-secondary btn-sm">Trộn mã &amp; Xuất bản</a>
+    }
     <button type="button" class="btn btn-secondary btn-sm" (click)="openShareModal()">
       <ef-icon name="qr" [size]="15" />
       <span>Link &amp; QR</span>
@@ -81,7 +89,12 @@
         <ef-icon name="printer" [size]="15" />
         <span>Thiết lập in</span>
       </div>
-      <a routerLink="/lecturer/print-settings" class="btn btn-ghost btn-xs">Quản lý mẫu</a>
+      <div class="flex gap-xxs">
+        @if (isEdit()) {
+          <button type="button" class="btn btn-ghost btn-xs" (click)="savePrintConfigOnly()">Lưu cấu hình in</button>
+        }
+        <a routerLink="/lecturer/print-settings" class="btn btn-ghost btn-xs">Quản lý mẫu</a>
+      </div>
     </div>
     <div class="flex-col gap-sm">
       <div class="form-field">
@@ -135,7 +148,14 @@
         <ef-icon name="file-text" [size]="15" />
         <span>Nội dung đề</span>
       </div>
-      <button type="button" class="btn btn-ghost btn-xs" (click)="checkSyntaxServer()">Kiểm tra cú pháp (API)</button>
+      <div class="flex gap-xxs flex-wrap">
+        <button type="button" class="btn btn-ghost btn-xs" (click)="normalizeTextServer()">Chuẩn hóa</button>
+        <button type="button" class="btn btn-ghost btn-xs" (click)="checkSyntaxServer()">Kiểm tra cú pháp</button>
+        @if (isEdit()) {
+          <button type="button" class="btn btn-ghost btn-xs" (click)="syncRawTextFromDb()">Đồng bộ DB</button>
+          <button type="button" class="btn btn-ghost btn-xs" (click)="loadAuthoringSummary()">Thống kê đề</button>
+        }
+      </div>
     </div>
 
     <div class="flex justify-between items-center flex-wrap gap-xs div-s3">

@@ -32,6 +32,24 @@ export const LECTURER_ROUTES: Routes = [
           import('./pages/exam-editor/exam-editor').then((m) => m.LecturerExamEditorPage),
       },
       {
+        path: 'exams/:id/questions',
+        data: { breadcrumb: 'Biên tập câu hỏi' },
+        loadComponent: () =>
+          import('./pages/question-studio/question-studio').then((m) => m.LecturerQuestionStudioPage),
+      },
+      {
+        path: 'exams/:id/publish',
+        data: { breadcrumb: 'Trộn mã đề & Xuất bản' },
+        loadComponent: () =>
+          import('./pages/publish-center/publish-center').then((m) => m.LecturerPublishCenterPage),
+      },
+      {
+        path: 'share-links',
+        data: { breadcrumb: 'Quản lý Link & QR' },
+        loadComponent: () =>
+          import('./pages/share-links/share-links').then((m) => m.LecturerShareLinksPage),
+      },
+      {
         path: 'exams/:id',
         data: { breadcrumb: 'Chi tiết bài kiểm tra' },
         loadComponent: () =>

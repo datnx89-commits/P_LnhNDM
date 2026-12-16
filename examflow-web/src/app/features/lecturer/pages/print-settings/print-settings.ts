@@ -7,6 +7,7 @@ import {
   ApiHeaderTemplate,
   ApiPaperSize,
   ApiPrintLayoutPreset,
+  TemplateUsageItem,
 } from '../../models/authoring.model';
 import { LecturerAuthoringApiService } from '../../services/lecturer-authoring-api';
 
@@ -29,6 +30,12 @@ export class LecturerPrintSettingsPage implements OnInit {
 
   protected readonly headers = signal<ApiHeaderTemplate[]>([]);
   protected readonly presets = signal<ApiPrintLayoutPreset[]>([]);
+  protected readonly headerSearchQ = signal('');
+  protected readonly presetSearchQ = signal('');
+  protected readonly presetFilterPaper = signal('');
+  protected readonly presetFilterColumns = signal<'' | '1' | '2'>('');
+  protected readonly usageTitle = signal<string | null>(null);
+  protected readonly usageItems = signal<TemplateUsageItem[]>([]);
 
   protected readonly showHeaderModal = signal(false);
   protected readonly editingHeaderId = signal<number | null>(null);
@@ -62,7 +69,7 @@ export class LecturerPrintSettingsPage implements OnInit {
     this.errorMessage.set(null);
 
     this.api
-      .getHeaderTemplates()
+      .getHeaderTemplates(this.headerSearchQ())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (list) => {
@@ -76,7 +83,11 @@ export class LecturerPrintSettingsPage implements OnInit {
       });
 
     this.api
-      .getPrintLayoutPresets()
+      .getPrintLayoutPresets({
+        q: this.presetSearchQ(),
+        paperSize: this.presetFilterPaper(),
+        columnCount: this.presetFilterColumns() === '' ? null : Number(this.presetFilterColumns()),
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (list) => this.presets.set(list),
@@ -136,20 +147,36 @@ export class LecturerPrintSettingsPage implements OnInit {
 
   protected setDefaultHeader(tpl: ApiHeaderTemplate): void {
     this.api
-      .updateHeaderTemplate(tpl.id, {
-        name: tpl.name,
-        schoolName: tpl.schoolName,
-        departmentName: tpl.departmentName,
-        subjectLabel: tpl.subjectLabel,
-        customNote: tpl.customNote,
-        showStudentFields: tpl.showStudentFields,
-        isDefault: true,
-      })
+      .setDefaultHeaderTemplate(tpl.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.toast.show('Đã đặt làm mẫu đầu đề mặc định.', 'success');
           this.loadAll();
+        },
+      });
+  }
+
+  protected cloneHeader(tpl: ApiHeaderTemplate): void {
+    this.api
+      .cloneHeaderTemplate(tpl.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.toast.show('Đã nhân bản mẫu đầu đề.', 'success');
+          this.loadAll();
+        },
+      });
+  }
+
+  protected viewHeaderUsage(tpl: ApiHeaderTemplate): void {
+    this.api
+      .getHeaderTemplateUsage(tpl.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (items) => {
+          this.usageTitle.set(`Đề đang dùng mẫu "${tpl.name}"`);
+          this.usageItems.set(items);
         },
       });
   }
@@ -228,23 +255,48 @@ export class LecturerPrintSettingsPage implements OnInit {
 
   protected setDefaultPreset(preset: ApiPrintLayoutPreset): void {
     this.api
-      .updatePrintLayoutPreset(preset.id, {
-        name: preset.name,
-        paperSize: preset.paperSize,
-        columnCount: preset.columnCount,
-        fontSize: preset.fontSize,
-        marginTopMm: preset.marginTopMm,
-        marginBottomMm: preset.marginBottomMm,
-        marginLeftMm: preset.marginLeftMm,
-        marginRightMm: preset.marginRightMm,
-        answerSpaceLines: preset.answerSpaceLines,
-        isDefault: true,
-      })
+      .setDefaultPrintLayoutPreset(preset.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.toast.show('Đã đặt bố cục mặc định.', 'success');
           this.loadAll();
+        },
+      });
+  }
+
+  protected clonePreset(preset: ApiPrintLayoutPreset): void {
+    this.api
+      .clonePrintLayoutPreset(preset.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.toast.show('Đã nhân bản mẫu bố cục in.', 'success');
+          this.loadAll();
+        },
+      });
+  }
+
+  protected viewPresetUsage(preset: ApiPrintLayoutPreset): void {
+    this.api
+      .getPrintLayoutPresetUsage(preset.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (items) => {
+          this.usageTitle.set(`Đề đang dùng bố cục "${preset.name}"`);
+          this.usageItems.set(items);
+        },
+      });
+  }
+
+  protected previewPresetPdf(preset: ApiPrintLayoutPreset): void {
+    this.api
+      .previewPrintLayoutPresetPdf(preset.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.api.triggerDownload(res, `preview_preset_${preset.id}.pdf`);
+          this.toast.show('Đã xuất PDF trang xem thử bố cục.', 'success');
         },
       });
   }
