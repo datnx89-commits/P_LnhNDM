@@ -113,7 +113,7 @@ public class ExamPdfGeneratorService : IExamPdfGeneratorService
                     });
                 });
 
-                page.Footer().AlignCenter().Text("ExamFlow — Bảng đáp án giảng viên").FontSize(8.5f).FontColor(Colors.Grey.Darken1);
+                page.Footer().AlignCenter().Text("ExamFlow — Bảng đáp án giáo viên").FontSize(8.5f).FontColor(Colors.Grey.Darken1);
             });
         }).GeneratePdf();
 

@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, switchMap, throwError } from 'rxjs';
+import { Observable, catchError, finalize, shareReplay, switchMap, tap, throwError } from 'rxjs';
 import { environment } from '@env/environment';
 import { AuthResponse } from '@core/models/session.model';
 import { SessionService } from '@core/services/session';
@@ -17,6 +17,9 @@ const PUBLIC_AUTH_PATHS = [
   '/auth/reset-password',
 ];
 
+// Dùng chung 1 request refresh khi nhiều API cùng bị 401 lúc tải trang (tránh rotate đè nhau).
+let refreshInFlight$: Observable<AuthResponse> | null = null;
+
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const session = inject(SessionService);
   const http = inject(HttpClient);
@@ -28,9 +31,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
-  const token = session.accessToken();
-  const authReq = token
-    ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
+  const sentToken = session.accessToken();
+  const authReq = sentToken
+    ? req.clone({ setHeaders: { Authorization: `Bearer ${sentToken}` } })
     : req;
 
   return next(authReq).pipe(
@@ -39,19 +42,30 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
-      // Tự động gọi refresh bằng HttpOnly Cookie (withCredentials: true) khi accessToken hết hạn.
-      return http
-        .post<AuthResponse>(`${environment.apiBaseUrl}/auth/refresh`, {}, { withCredentials: true })
-        .pipe(
-          switchMap((refreshed) => {
-            session.setAuthSession(refreshed);
-            const retryReq = req.clone({
-              setHeaders: { Authorization: `Bearer ${refreshed.accessToken}` },
-            });
-            return next(retryReq);
-          }),
-          catchError((refreshErr) => throwError(() => refreshErr)),
-        );
+      // Request gửi đi bằng token cũ nhưng phiên vừa được refresh xong → thử lại luôn bằng token mới.
+      const latestToken = session.accessToken();
+      if (sentToken && latestToken && latestToken !== sentToken) {
+        return next(req.clone({ setHeaders: { Authorization: `Bearer ${latestToken}` } }));
+      }
+
+      if (!refreshInFlight$) {
+        // Đặt tap và finalize trước shareReplay(1) để chỉ lưu phiên và reset đúng 1 lần khi HTTP refresh kết thúc.
+        refreshInFlight$ = http
+          .post<AuthResponse>(`${environment.apiBaseUrl}/auth/refresh`, {}, { withCredentials: true })
+          .pipe(
+            tap((refreshed) => session.setAuthSession(refreshed)),
+            finalize(() => {
+              refreshInFlight$ = null;
+            }),
+            shareReplay(1),
+          );
+      }
+
+      return refreshInFlight$.pipe(
+        switchMap((refreshed) =>
+          next(req.clone({ setHeaders: { Authorization: `Bearer ${refreshed.accessToken}` } })),
+        ),
+      );
     }),
   );
 };

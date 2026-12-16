@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using ExamFlow.Application.Common;
 using ExamFlow.Application.DTOs.Auth;
 using ExamFlow.Application.DTOs.Profile;
@@ -28,7 +28,7 @@ public class MeProfileController : ControllerBase
         _environment = environment;
     }
 
-    [HttpGet("profile")]
+    [HttpGet("/api/me/profile")]
     public async Task<ActionResult<UserProfileResponseDto>> GetProfile(CancellationToken cancellationToken)
     {
         long userId = GetCurrentUserId();
@@ -36,7 +36,7 @@ public class MeProfileController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPatch("profile")]
+    [HttpPatch("/api/me/profile")]
     public async Task<ActionResult<UserProfileResponseDto>> UpdateProfile([FromBody] UpdateProfileRequestDto request, CancellationToken cancellationToken)
     {
         long userId = GetCurrentUserId();
@@ -44,7 +44,7 @@ public class MeProfileController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("avatar")]
+    [HttpPost("/api/me/avatar")]
     [Consumes("multipart/form-data")]
     public async Task<ActionResult<UserProfileResponseDto>> UploadAvatar(IFormFile? file, CancellationToken cancellationToken)
     {
@@ -83,7 +83,7 @@ public class MeProfileController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPut("password")]
+    [HttpPut("/api/me/password")]
     public async Task<ActionResult<MessageResponseDto>> ChangePassword([FromBody] ChangePasswordRequestDto request, CancellationToken cancellationToken)
     {
         long userId = GetCurrentUserId();

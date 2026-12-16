@@ -53,9 +53,9 @@ public class LecturerErrorReportService : ILecturerErrorReportService
 
         await _reportRepository.SaveChangesAsync(cancellationToken);
 
-        // BR-16: Tự động gửi thông báo phản hồi đến Sinh viên đã báo cáo lỗi.
+        // BR-16: Tự động gửi thông báo phản hồi đến Học sinh đã báo cáo lỗi.
         string examTitle = report.Exam?.Title ?? "bài kiểm tra";
-        string statusText = status == "RESOLVED" ? "đã được giảng viên xử lý" : "đã bị giảng viên từ chối";
+        string statusText = status == "RESOLVED" ? "đã được giáo viên xử lý" : "đã bị giáo viên từ chối";
         string message = string.IsNullOrWhiteSpace(report.HandlerNote)
             ? $"Báo cáo lỗi của bạn cho đề \"{examTitle}\" {statusText}."
             : $"Báo cáo lỗi cho đề \"{examTitle}\" {statusText}. Phản hồi: {report.HandlerNote}";
@@ -81,7 +81,7 @@ public class LecturerErrorReportService : ILecturerErrorReportService
             ExamTitle = r.Exam?.Title ?? "Bài kiểm tra",
             QuestionId = r.QuestionId,
             QuestionLabel = r.Question is not null ? $"Câu {r.Question.QuestionOrder}" : "Toàn đề",
-            ReporterName = r.Reporter?.FullName ?? "Sinh viên",
+            ReporterName = r.Reporter?.FullName ?? "Học sinh",
             Category = r.Category,
             Description = r.Description,
             Status = r.Status,

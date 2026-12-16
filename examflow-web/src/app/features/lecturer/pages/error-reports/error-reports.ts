@@ -63,7 +63,7 @@ export class LecturerErrorReportsPage implements OnInit {
           this.activeReport.set(null);
           this.loadReports();
           window.dispatchEvent(new Event('ef:reports-changed'));
-          this.toast.show('Đã cập nhật báo cáo & gửi thông báo tới Sinh viên.', 'success');
+          this.toast.show('Đã cập nhật báo cáo & gửi thông báo tới Học sinh.', 'success');
         },
         error: (err: HttpErrorResponse) => {
           this.toast.show(extractApiError(err, 'Không thể xử lý báo cáo lỗi.'), 'danger');

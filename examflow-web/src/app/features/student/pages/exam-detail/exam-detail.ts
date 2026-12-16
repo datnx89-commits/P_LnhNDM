@@ -110,7 +110,7 @@ export class StudentExamDetailPage implements OnInit {
       this.reportDescription = '';
       this.reportModalOpen.set(false);
       this.toast.show(
-        sendToLecturer ? 'Đã gửi báo cáo lỗi nội dung tới Giảng viên.' : 'Đã gửi báo cáo vi phạm/hệ thống tới Admin.',
+        sendToLecturer ? 'Đã gửi báo cáo lỗi nội dung tới Giáo viên.' : 'Đã gửi báo cáo vi phạm/hệ thống tới Admin.',
         'success',
       );
     } catch { this.toast.show('Không gửi được báo cáo lỗi.', 'warning'); }

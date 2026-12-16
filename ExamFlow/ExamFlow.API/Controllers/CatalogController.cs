@@ -1,4 +1,4 @@
-using ExamFlow.Application.DTOs.Catalog;
+﻿using ExamFlow.Application.DTOs.Catalog;
 using ExamFlow.Application.Interfaces.IServices;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,7 +17,7 @@ public class CatalogController : ControllerBase
         _catalogService = catalogService;
     }
 
-    [HttpGet("metadata")]
+    [HttpGet("/api/catalog/metadata")]
     public async Task<ActionResult<CatalogMetadataResponseDto>> GetMetadata(CancellationToken cancellationToken)
     {
         return Ok(await _catalogService.GetMetadataAsync(cancellationToken));

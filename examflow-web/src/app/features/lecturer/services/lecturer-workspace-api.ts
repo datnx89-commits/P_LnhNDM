@@ -94,6 +94,8 @@ export class LecturerWorkspaceApiService {
       materialType: string;
       rawSourceText: string | null;
       defaultPaperSize: string;
+      headerTemplateId?: number | null;
+      printLayoutPresetId?: number | null;
       questions: {
         questionOrder: number;
         questionType: string;

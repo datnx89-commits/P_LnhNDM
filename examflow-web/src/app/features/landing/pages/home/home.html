@@ -2,13 +2,13 @@
   <div class="ef-catalog__eyebrow">NỀN TẢNG ĐỀ THI &amp; ÔN LUYỆN TRỰC TUYẾN</div>
   <h1 class="type-display h1-s1">Tạo đề thông minh, ôn luyện tức thì.</h1>
   <p class="type-lead p-s1">
-    Giảng viên soạn đề, trộn mã đề, xuất PDF &amp; phiếu OMR chuẩn
+    Giáo viên soạn đề, trộn mã đề, xuất PDF &amp; phiếu OMR chuẩn
     <span class="inline-code">A4</span>
     /
     <span class="inline-code">A5</span>
     /
     <span class="inline-code">B5</span>
-    ; Học sinh &amp; Sinh viên tra cứu kho đề, thi thử online và
+    ; Học sinh &amp; Học sinh tra cứu kho đề, thi thử online và
     <span class="inline-code">tự chấm điểm</span>
     .
   </p>
@@ -41,8 +41,8 @@
       <div class="ef-catalog__role-label">TÔI LÀ</div>
       <div class="ef-catalog__pills" role="tablist" aria-label="Lọc công cụ theo vai trò">
         <button type="button" class="ef-catalog__pill" [class.is-active]="activeRole() === 'all'" (click)="activeRole.set('all')">Tất cả ({{ tools.length }})</button>
-        <button type="button" class="ef-catalog__pill" [class.is-active]="activeRole() === 'lecturer'" (click)="activeRole.set('lecturer')">Giáo viên / Giảng viên ({{ lecturerCount }})</button>
-        <button type="button" class="ef-catalog__pill" [class.is-active]="activeRole() === 'student'" (click)="activeRole.set('student')">Học sinh / Sinh viên ({{ studentCount }})</button>
+        <button type="button" class="ef-catalog__pill" [class.is-active]="activeRole() === 'lecturer'" (click)="activeRole.set('lecturer')">Giáo viên ({{ lecturerCount }})</button>
+        <button type="button" class="ef-catalog__pill" [class.is-active]="activeRole() === 'student'" (click)="activeRole.set('student')">Học sinh ({{ studentCount }})</button>
       </div>
     </div>
   </div>
@@ -117,7 +117,7 @@
   <div class="flex items-center justify-between flex-wrap gap-sm div-s2">
     <div>
       <div class="type-eyebrow type-eyebrow--emerald div-s3">THƯ VIỆN ĐỀ CÔNG KHAI</div>
-      <h2 class="type-heading h2-s1">Đề thi được Giảng viên chia sẻ</h2>
+      <h2 class="type-heading h2-s1">Đề thi được Giáo viên chia sẻ</h2>
     </div>
     <a routerLink="/library" class="btn btn-secondary btn-sm">Xem tất cả thư viện →</a>
   </div>
@@ -206,20 +206,20 @@
   <div class="frame-sheet">
     <div class="div-s20">
       <div class="card card--xl">
-        <div class="badge badge-sky div-s19">Giáo viên / Giảng viên</div>
+        <div class="badge badge-sky div-s19">Giáo viên</div>
         <div class="type-card-title">Soạn thảo &amp; Kho đề cá nhân</div>
         <p class="type-body-sm p-s2">Nhập văn bản hoặc file .docx/.txt, xem trước theo khổ giấy, trộn nhiều mã đề, tạo phiếu tô OMR, đính kèm mã QR và lưu theo cây thư mục Môn → Lớp.</p>
         <div class="div-s21">
           @if (session.isLoggedIn() && session.role() === 'LECTURER') {
-            <a routerLink="/lecturer/repository" class="btn btn-secondary btn-sm">Mở giao diện Giảng viên →</a>
+            <a routerLink="/lecturer/repository" class="btn btn-secondary btn-sm">Mở giao diện Giáo viên →</a>
           } @else {
-            <a routerLink="/auth/login" [queryParams]="{ returnUrl: '/lecturer/repository' }" class="btn btn-secondary btn-sm">Đăng nhập vai trò Giảng viên →</a>
+            <a routerLink="/auth/login" [queryParams]="{ returnUrl: '/lecturer/repository' }" class="btn btn-secondary btn-sm">Đăng nhập vai trò Giáo viên →</a>
           }
         </div>
       </div>
 
       <div class="card card--xl">
-        <div class="badge badge-emerald div-s19">Học sinh / Sinh viên</div>
+        <div class="badge badge-emerald div-s19">Học sinh</div>
         <div class="type-card-title">Thư viện &amp; Tự kiểm tra</div>
         <p class="type-body-sm p-s2">Tra cứu đề theo Môn học, tải PDF sạch tự luyện trên giấy, dò đáp án Offline hoặc làm bài trực tuyến có tự động chấm điểm và thống kê tiến độ.</p>
         <div class="div-s21">

@@ -51,11 +51,7 @@ export class LecturerExamDetailPage implements OnInit {
   protected readonly editPaperSize = signal('A4');
   protected readonly editQuestions = signal<EditableQuestion[]>([]);
 
-  protected readonly showExportModal = signal(false);
   protected readonly showShareModal = signal(false);
-  protected readonly exportPaper = signal<'A4' | 'A5' | 'B5' | 'LETTER'>('A4');
-  protected readonly exportVariants = signal('1');
-  protected readonly exportIncludeKey = signal(true);
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
@@ -211,6 +207,8 @@ export class LecturerExamDetailPage implements OnInit {
         materialType: current.materialType,
         rawSourceText,
         defaultPaperSize: this.editPaperSize(),
+        headerTemplateId: current.headerTemplateId,
+        printLayoutPresetId: current.printLayoutPresetId,
         questions: normalizedQuestions,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -226,14 +224,6 @@ export class LecturerExamDetailPage implements OnInit {
           this.toast.show(extractApiError(err, 'Không thể lưu chỉnh sửa bài kiểm tra.'), 'danger');
         },
       });
-  }
-
-  protected downloadPdf(): void {
-    this.showExportModal.set(false);
-    this.toast.show(
-      `Tính năng xuất PDF (${this.exportPaper()} · ${this.exportVariants()} mã đề) thuộc phần TV2.`,
-      'info',
-    );
   }
 
   private loadExam(id: number, autoEdit = false): void {

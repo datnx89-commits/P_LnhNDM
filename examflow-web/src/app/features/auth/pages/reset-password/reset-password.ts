@@ -29,7 +29,7 @@ export class ResetPasswordPage {
   protected readonly errorMessage = signal('');
   protected readonly submitting = signal(false);
 
-  protected submit(): void {
+  protected confirmResetPassword(): void {
     this.errorMessage.set('');
     const email = this.email().trim();
     const otp = this.otp().trim();

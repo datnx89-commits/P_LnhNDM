@@ -297,7 +297,7 @@ public sealed class StudentLibraryServiceTests
             {
                 ReportScope = "VIOLATION_OR_SYSTEM",
                 Category = "OTHER",
-                Description = "Báo cáo của sinh viên khác"
+                Description = "Báo cáo của học sinh khác"
             }, CancellationToken.None);
 
             var myReports = await reports.GetAsync(10, CancellationToken.None);

@@ -96,7 +96,7 @@ public class ExamAuthoringRepository : IExamAuthoringRepository
             keptOrders.Add(incoming.QuestionOrder);
             if (existingByOrder.TryGetValue(incoming.QuestionOrder, out ExamQuestion? existing))
             {
-                // Cập nhật tại chỗ để giữ nguyên ID câu hỏi/đáp án, tránh lỗi FK với lịch sử làm bài của Sinh viên.
+                // Cập nhật tại chỗ để giữ nguyên ID câu hỏi/đáp án, tránh lỗi FK với lịch sử làm bài của Học sinh.
                 existing.QuestionType = incoming.QuestionType;
                 existing.Content = incoming.Content;
                 existing.Explanation = incoming.Explanation;

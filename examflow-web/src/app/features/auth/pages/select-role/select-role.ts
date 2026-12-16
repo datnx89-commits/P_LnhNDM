@@ -65,8 +65,8 @@ export class SelectRolePage {
           this.session.setAuthSession(auth);
           this.toast.show(
             role === 'LECTURER'
-              ? 'Đã kích hoạt không gian làm việc Giảng viên.'
-              : 'Đã kích hoạt không gian ôn tập Sinh viên.',
+              ? 'Đã kích hoạt không gian làm việc Giáo viên.'
+              : 'Đã kích hoạt không gian ôn tập Học sinh.',
             'success',
           );
           this.router.navigateByUrl(this.session.workspaceUrl());

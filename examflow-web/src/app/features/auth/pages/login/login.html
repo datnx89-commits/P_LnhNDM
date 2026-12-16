@@ -29,7 +29,7 @@
       </div>
     }
 
-    <form (ngSubmit)="submit()" class="flex-col gap-md">
+    <form class="flex-col gap-md">
       <div class="form-field">
         <label class="field-label" for="login-email">Email</label>
         <input id="login-email" name="email" type="email" class="text-input" placeholder="email@examflow.edu.vn" required [ngModel]="email()" (ngModelChange)="email.set($event)" />
@@ -43,7 +43,7 @@
         <input id="login-password" name="password" type="password" class="text-input" placeholder="Nhập mật khẩu" required [ngModel]="password()" (ngModelChange)="password.set($event)" />
       </div>
 
-      <button type="submit" class="btn btn-ink-full" [disabled]="submitting()">
+      <button type="button" class="btn btn-ink-full" [disabled]="submitting()" (click)="loginWithPassword()">
         {{ submitting() ? 'Đang đăng nhập...' : 'Đăng nhập' }}
       </button>
     </form>
