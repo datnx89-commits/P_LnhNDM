@@ -21,6 +21,31 @@ export class SelectRolePage {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly submitting = signal(false);
+  protected readonly googleEmail = signal<string | null>(this.extractEmailFromToken());
+
+  private extractEmailFromToken(): string | null {
+    const token = this.session.getOnboardingToken();
+    if (!token) return null;
+    try {
+      const payloadPart = token.split('.')[1];
+      if (!payloadPart) return null;
+      const base64 = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
+      const json = decodeURIComponent(
+        atob(base64)
+          .split('')
+          .map((c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0'))
+          .join(''),
+      );
+      const claims = JSON.parse(json) as Record<string, string>;
+      return (
+        claims['email'] ||
+        claims['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'] ||
+        null
+      );
+    } catch {
+      return null;
+    }
+  }
 
   protected chooseRole(role: 'LECTURER' | 'STUDENT'): void {
     const onboardingToken = this.session.getOnboardingToken();
