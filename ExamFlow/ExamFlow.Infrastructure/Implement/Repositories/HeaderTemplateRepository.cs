@@ -14,11 +14,22 @@ public class HeaderTemplateRepository : IHeaderTemplateRepository
         _dbContext = dbContext;
     }
 
-    public async Task<List<HeaderTemplate>> GetByOwnerAsync(long ownerId, CancellationToken cancellationToken = default)
+    public async Task<List<HeaderTemplate>> GetByOwnerAsync(long ownerId, string? q = null, CancellationToken cancellationToken = default)
     {
-        return await _dbContext.HeaderTemplates
+        IQueryable<HeaderTemplate> query = _dbContext.HeaderTemplates
             .AsNoTracking()
-            .Where(h => h.OwnerId == ownerId)
+            .Where(h => h.OwnerId == ownerId);
+
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            string term = q.Trim();
+            query = query.Where(h =>
+                h.Name.Contains(term)
+                || (h.SchoolName != null && h.SchoolName.Contains(term))
+                || (h.DepartmentName != null && h.DepartmentName.Contains(term)));
+        }
+
+        return await query
             .OrderByDescending(h => h.IsDefault)
             .ThenByDescending(h => h.UpdatedAt)
             .ToListAsync(cancellationToken);
@@ -27,12 +38,17 @@ public class HeaderTemplateRepository : IHeaderTemplateRepository
     public async Task<HeaderTemplate?> GetByIdAsync(long id, bool asNoTracking, CancellationToken cancellationToken = default)
     {
         IQueryable<HeaderTemplate> query = _dbContext.HeaderTemplates;
-        if (asNoTracking)
-        {
-            query = query.AsNoTracking();
-        }
-
+        if (asNoTracking) query = query.AsNoTracking();
         return await query.FirstOrDefaultAsync(h => h.Id == id, cancellationToken);
+    }
+
+    public async Task<List<Exam>> GetExamsUsingTemplateAsync(long ownerId, long templateId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Exams
+            .AsNoTracking()
+            .Where(e => e.OwnerId == ownerId && e.HeaderTemplateId == templateId && e.DeletedAt == null)
+            .OrderByDescending(e => e.UpdatedAt)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<HeaderTemplate> SaveAsync(HeaderTemplate template, bool clearOtherDefaults, CancellationToken cancellationToken = default)
@@ -52,14 +68,8 @@ public class HeaderTemplateRepository : IHeaderTemplateRepository
             }
         }
 
-        if (template.Id == 0)
-        {
-            _dbContext.HeaderTemplates.Add(template);
-        }
-        else
-        {
-            _dbContext.HeaderTemplates.Update(template);
-        }
+        if (template.Id == 0) _dbContext.HeaderTemplates.Add(template);
+        else _dbContext.HeaderTemplates.Update(template);
 
         await _dbContext.SaveChangesAsync(cancellationToken);
         await tx.CommitAsync(cancellationToken);

@@ -67,10 +67,11 @@ export class AppShellLayout implements OnInit {
     const url = this.navState().url;
     if (
       url.startsWith('/lecturer/exams/new')
-      || /\/lecturer\/exams\/\d+\/edit/.test(url)
+      || /\/lecturer\/exams\/\d+\/(edit|questions|publish)/.test(url)
       || url.startsWith('/lecturer/print-settings')
       || url.startsWith('/lecturer/answer-sheets')
       || url.startsWith('/lecturer/syntax-guide')
+      || url.startsWith('/lecturer/share-links')
     ) {
       return 'authoring';
     }

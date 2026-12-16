@@ -9,6 +9,7 @@ import {
   ApiMaterialType,
   ApiPaperSize,
   ApiPrintLayoutPreset,
+  ExamAuthoringSummary,
   FolderTreeNode,
   ShareExamResponse,
 } from '../../models/authoring.model';
@@ -65,6 +66,7 @@ export class LecturerExamEditorPage implements OnInit {
   protected readonly showShareModal = signal(false);
   protected readonly shareInfo = signal<ShareExamResponse | null>(null);
   protected readonly sharing = signal(false);
+  protected readonly summary = signal<ExamAuthoringSummary | null>(null);
 
   protected readonly parsedQuestions = computed(() => parseRawExamText(this.rawText()));
   protected readonly answeredCount = computed(
@@ -163,6 +165,101 @@ export class LecturerExamEditorPage implements OnInit {
           }
         },
         error: () => this.toast.show('Không thể kiểm tra cú pháp trên server.', 'danger'),
+      });
+  }
+
+  protected normalizeTextServer(): void {
+    this.api
+      .normalizeText(this.rawText())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.rawText.set(res.normalizedText);
+          this.isDirty.set(true);
+          this.toast.show(`Đã chuẩn hóa ${res.questionCount} câu hỏi.`, 'success');
+        },
+        error: () => this.toast.show('Không thể chuẩn hóa văn bản.', 'danger'),
+      });
+  }
+
+  protected onAppendImportFile(event: Event): void {
+    const id = this.examId();
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file || id === null) {
+      input.value = '';
+      return;
+    }
+
+    this.importing.set(true);
+    this.api
+      .appendImportQuestions(id, file)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.importing.set(false);
+          if (updated.rawSourceText) this.rawText.set(updated.rawSourceText);
+          this.isDirty.set(false);
+          this.toast.show(`Đã nối thêm câu hỏi (tổng ${updated.questionCount} câu).`, 'success');
+        },
+        error: (err) => {
+          this.importing.set(false);
+          this.toast.show(err?.error?.detail ?? 'Nhập nối thêm thất bại.', 'danger');
+        },
+      });
+    input.value = '';
+  }
+
+  protected savePrintConfigOnly(): void {
+    const id = this.examId();
+    if (id === null) {
+      this.toast.show('Cần lưu đề trước khi lưu cấu hình in.', 'warning');
+      return;
+    }
+
+    this.api
+      .updatePrintConfig(id, {
+        defaultPaperSize: this.paperSize(),
+        headerTemplateId: this.headerTemplateId(),
+        printLayoutPresetId: this.presetId(),
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.toast.show('Đã cập nhật nhanh cấu hình in mặc định.', 'success'),
+        error: () => this.toast.show('Cập nhật cấu hình in thất bại.', 'danger'),
+      });
+  }
+
+  protected syncRawTextFromDb(): void {
+    const id = this.examId();
+    if (id === null) return;
+    this.api
+      .syncRawText(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          if (updated.rawSourceText) this.rawText.set(updated.rawSourceText);
+          this.isDirty.set(false);
+          this.toast.show('Đã đồng bộ văn bản gốc từ danh sách câu hỏi.', 'success');
+        },
+      });
+  }
+
+  protected loadAuthoringSummary(): void {
+    const id = this.examId();
+    if (id === null) {
+      this.toast.show('Cần lưu đề trước khi xem thống kê cấu trúc.', 'warning');
+      return;
+    }
+
+    this.api
+      .getAuthoringSummary(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.summary.set(res);
+          this.toast.show(`Đề có ${res.totalQuestions} câu (${res.answeredCount} có đáp án).`, 'info');
+        },
       });
   }
 
