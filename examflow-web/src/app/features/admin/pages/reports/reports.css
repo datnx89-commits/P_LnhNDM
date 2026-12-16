@@ -40,3 +40,121 @@
 .td-s1 {
   padding: 28px;
 }
+
+.report-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--rounded-md);
+  background: var(--color-canvas-soft);
+}
+
+.report-summary__description,
+.report-question__content,
+.report-source-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.report-summary__description {
+  margin: 0;
+}
+
+.report-section-title {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.report-exam-review {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.report-exam-review__header,
+.report-question__heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.report-exam-meta,
+.report-question-list,
+.report-question__options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.report-exam-meta {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.report-question {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--rounded-md);
+  background: var(--color-canvas);
+}
+
+.report-question--reported {
+  border-color: var(--color-rose-strong, #fda4af);
+  background: var(--color-rose-tint, #fff1f2);
+}
+
+.report-question__content {
+  font-weight: 500;
+}
+
+.report-question__option {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--rounded-sm);
+  background: var(--color-canvas-soft);
+}
+
+.report-question__option--correct {
+  outline: 1px solid var(--color-emerald-strong, #6ee7b7);
+}
+
+.report-question__explanation,
+.report-resolution-note {
+  padding: 10px 12px;
+  border-radius: var(--rounded-sm);
+  background: var(--color-canvas-soft);
+}
+
+.report-source-details summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.report-source-text {
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--rounded-sm);
+  max-height: 280px;
+  overflow: auto;
+}
+
+.modal-footer--inline {
+  margin: 4px -20px -20px;
+}
+
+@media (max-width: 640px) {
+  .report-question__option {
+    flex-direction: column;
+  }
+}

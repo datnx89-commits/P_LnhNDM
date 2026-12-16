@@ -15,6 +15,7 @@ import {
   AdminGradeLevel,
   AdminModerateExamRequest,
   AdminPublicExam,
+  AdminReportExamReview,
   AdminResolveErrorReportRequest,
   AdminSubject,
   AdminUpdateGradeLevelRequest,
@@ -126,6 +127,10 @@ export class AdminApiService {
 
   resolveErrorReport(id: number, payload: AdminResolveErrorReportRequest): Observable<AdminErrorReport> {
     return this.http.patch<AdminErrorReport>(`${this.baseUrl}/error-reports/${id}`, payload);
+  }
+
+  getReportExamReview(reportId: number): Observable<AdminReportExamReview> {
+    return this.http.get<AdminReportExamReview>(`${this.baseUrl}/error-reports/${reportId}/exam`);
   }
 
   getAuditLogs(query: {
