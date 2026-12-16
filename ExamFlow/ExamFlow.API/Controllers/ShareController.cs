@@ -1,3 +1,4 @@
+using ExamFlow.Application.DTOs.Lecturer;
 using ExamFlow.Application.DTOs.Share;
 using ExamFlow.Application.Interfaces.IServices;
 using Microsoft.AspNetCore.Authorization;
@@ -19,8 +20,20 @@ public class ShareController : ControllerBase
 
     [HttpGet("{slug}")]
     public async Task<ActionResult<ShareResolveResponseDto>> ResolveShareSlug(string slug, CancellationToken cancellationToken)
+        => Ok(await _shareService.ResolveSlugAsync(slug, cancellationToken));
+
+    [HttpGet("{slug}/pdf")]
+    public async Task<IActionResult> ExportPublicExamPdf(string slug, CancellationToken cancellationToken)
     {
-        ShareResolveResponseDto result = await _shareService.ResolveSlugAsync(slug, cancellationToken);
-        return Ok(result);
+        ExportedFileResultDto file = await _shareService.ExportPublicExamPdfAsync(slug, cancellationToken);
+        return File(file.Content, file.ContentType, file.FileName);
+    }
+
+    [HttpGet("{slug}/qr-png")]
+    public async Task<IActionResult> ExportShareQrPng(string slug, CancellationToken cancellationToken)
+    {
+        string baseUrl = Request.Headers.Origin.FirstOrDefault() ?? $"{Request.Scheme}://{Request.Host}";
+        ExportedFileResultDto file = await _shareService.ExportShareQrPngAsync(slug, baseUrl, cancellationToken);
+        return File(file.Content, file.ContentType, file.FileName);
     }
 }

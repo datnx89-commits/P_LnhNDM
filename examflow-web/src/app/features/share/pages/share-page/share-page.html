@@ -41,6 +41,8 @@
           @if (item.hasAnswerKey) {
             <a [routerLink]="['/student/exams', item.resourceId, 'offline-check']" class="btn btn-secondary">Đối chiếu đáp án ngay (QR)</a>
           }
+          <button type="button" class="btn btn-secondary" (click)="downloadCleanPdf()">Tải PDF đề sạch</button>
+          <button type="button" class="btn btn-ghost" (click)="downloadQrPng()">Tải ảnh QR</button>
           <a routerLink="/" class="btn btn-ghost">← Về trang chủ</a>
         </div>
       } @else {

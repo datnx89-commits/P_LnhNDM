@@ -1,6 +1,7 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ToastService } from '@core/services/toast';
 import { ShareApiService, ShareResolveResponse } from '../../services/share-api';
 
 @Component({
@@ -13,6 +14,7 @@ import { ShareApiService, ShareResolveResponse } from '../../services/share-api'
 export class SharePage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(ShareApiService);
+  private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly slug = signal('');
@@ -48,10 +50,44 @@ export class SharePage implements OnInit {
         error: () => {
           this.data.set(null);
           this.loading.set(false);
-          this.errorMessage.set(
-            'Liên kết chia sẻ không tồn tại hoặc tài liệu đã chuyển về chế độ riêng tư.',
-          );
+          this.errorMessage.set('Liên kết chia sẻ không tồn tại hoặc tài liệu đã chuyển về chế độ riêng tư.');
         },
       });
+  }
+
+  protected downloadCleanPdf(): void {
+    const s = this.slug();
+    if (!s) return;
+    this.api.exportPublicExamPdf(s).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (res) => {
+        if (!res.body) return;
+        const url = URL.createObjectURL(res.body);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${s}.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.show('Đã tải bản PDF sạch của đề công khai.', 'success');
+      },
+      error: () => this.toast.show('Không thể tải PDF đề công khai.', 'danger'),
+    });
+  }
+
+  protected downloadQrPng(): void {
+    const s = this.slug();
+    if (!s) return;
+    this.api.exportShareQrPng(s).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (res) => {
+        if (!res.body) return;
+        const url = URL.createObjectURL(res.body);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `qr_${s}.png`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.show('Đã tải ảnh mã QR.', 'success');
+      },
+      error: () => this.toast.show('Không thể tải mã QR.', 'danger'),
+    });
   }
 }

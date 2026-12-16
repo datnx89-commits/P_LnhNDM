@@ -1,0 +1,159 @@
+<div class="page-header">
+  <div>
+    <a [routerLink]="['/lecturer/exams', examId(), 'edit']" class="back-link">
+      <ef-icon name="arrow-left" [size]="14" />
+      <span>Quay lại soạn thảo văn bản</span>
+    </a>
+    <div class="type-eyebrow type-eyebrow--sky">L-03B · QUESTION STUDIO</div>
+    <h1 class="type-heading">Biên tập từng câu hỏi.</h1>
+  </div>
+  <div class="flex gap-xs flex-wrap">
+    <a [routerLink]="['/lecturer/exams', examId(), 'publish']" class="btn btn-secondary btn-sm">Trộn mã &amp; Xuất bản →</a>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="runQualityCheck()">Kiểm định chất lượng</button>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="relabelAll()">Chuẩn hóa A–D</button>
+    @if (selectedIds().length > 0) {
+      <button type="button" class="btn btn-danger btn-sm" (click)="bulkDeleteSelected()">Xóa đã chọn ({{ selectedIds().length }})</button>
+    }
+    <button type="button" class="btn btn-primary btn-sm" (click)="openCreateModal()">+ Thêm câu hỏi</button>
+  </div>
+</div>
+
+@if (qualityReport(); as report) {
+  <div class="card">
+    <div class="card__header">
+      <div class="card__title">Báo cáo kiểm định đề ({{ report.questionsWithAnswer }}/{{ report.totalQuestions }} có đáp án · {{ report.questionsWithExplanation }} có lời giải)</div>
+      <span class="badge" [class]="report.isReadyToPublish ? 'badge-emerald' : 'badge-amber'">
+        {{ report.isReadyToPublish ? 'Sẵn sàng xuất bản' : 'Cần rà soát' }}
+      </span>
+    </div>
+    @if (report.issues.length > 0) {
+      <ul class="type-body-sm">
+        @for (issue of report.issues; track issue) {
+          <li>{{ issue }}</li>
+        }
+      </ul>
+    }
+    @if (report.suggestions.length > 0) {
+      <div class="type-body-sm">Gợi ý: {{ report.suggestions.join(' · ') }}</div>
+    }
+  </div>
+}
+
+<div class="card">
+  <div class="flex gap-xs flex-wrap items-center">
+    <input type="text" class="text-input" placeholder="Tìm nội dung câu hỏi..." [ngModel]="searchQ()" (ngModelChange)="searchQ.set($event)" />
+    <select class="select-input" [ngModel]="filterType()" (ngModelChange)="filterType.set($event)">
+      <option value="">Tất cả loại câu</option>
+      <option value="SINGLE_CHOICE">1 đáp án</option>
+      <option value="MULTIPLE_CHOICE">Nhiều đáp án</option>
+      <option value="TEXT_ONLY">Tự luận</option>
+    </select>
+    <select class="select-input" [ngModel]="filterHasAnswer()" (ngModelChange)="filterHasAnswer.set($event)">
+      <option value="">Tất cả đáp án</option>
+      <option value="true">Đã có đáp án</option>
+      <option value="false">Chưa có đáp án</option>
+    </select>
+    <select class="select-input" [ngModel]="filterHasExplanation()" (ngModelChange)="filterHasExplanation.set($event)">
+      <option value="">Tất cả lời giải</option>
+      <option value="true">Có lời giải</option>
+      <option value="false">Chưa có lời giải</option>
+    </select>
+    <button type="button" class="btn btn-primary btn-sm" (click)="loadQuestions()">Lọc</button>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="card type-body-sm">Đang tải câu hỏi...</div>
+} @else if (questions().length === 0) {
+  <div class="card type-body-sm">Không tìm thấy câu hỏi nào khớp bộ lọc.</div>
+} @else {
+  <div class="flex-col gap-sm">
+    @for (q of questions(); track q.id; let i = $index) {
+      <div class="card">
+        <div class="flex justify-between items-center flex-wrap gap-xs">
+          <label class="flex items-center gap-xs">
+            <input type="checkbox" [checked]="selectedIds().includes(q.id)" (change)="toggleSelect(q.id)" />
+            <strong>Câu {{ q.questionOrder }}</strong>
+            <span class="badge" [class]="q.hasCorrectAnswer ? 'badge-emerald' : 'badge-amber'">{{ q.questionType }}</span>
+          </label>
+          <div class="flex gap-xxs flex-wrap">
+            <select class="select-input" [ngModel]="q.questionType" (ngModelChange)="changeQuestionType(q, $event)">
+              <option value="SINGLE_CHOICE">SINGLE_CHOICE</option>
+              <option value="MULTIPLE_CHOICE">MULTIPLE_CHOICE</option>
+              <option value="TEXT_ONLY">TEXT_ONLY</option>
+            </select>
+            <button type="button" class="btn btn-ghost btn-xs" [disabled]="i === 0" (click)="moveQuestion(i, -1)">↑</button>
+            <button type="button" class="btn btn-ghost btn-xs" [disabled]="i === questions().length - 1" (click)="moveQuestion(i, 1)">↓</button>
+            <button type="button" class="btn btn-secondary btn-xs" (click)="openEditModal(q)">Sửa</button>
+            <button type="button" class="btn btn-ghost btn-xs" (click)="duplicateQuestion(q.id)">Nhân bản</button>
+            <button type="button" class="btn btn-danger btn-xs" (click)="deleteQuestion(q.id)">Xóa</button>
+          </div>
+        </div>
+        <p class="type-body-sm">{{ q.content }}</p>
+        @if (q.options.length > 0) {
+          <div class="flex-col gap-xxs type-body-sm">
+            @for (opt of q.options; track opt.id) {
+              <label class="flex items-center gap-xs">
+                <input type="checkbox" [checked]="opt.isCorrect" (change)="toggleQuickAnswer(q, opt.id)" />
+                <strong>{{ opt.optionLabel }}.</strong> {{ opt.content }}
+              </label>
+            }
+          </div>
+        }
+        @if (q.explanation) {
+          <div class="type-body-sm">Giải thích: {{ q.explanation }}</div>
+        }
+      </div>
+    }
+  </div>
+}
+
+@if (showModal()) {
+  <div class="modal-backdrop" (click)="showModal.set(false)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">{{ editingQuestionId() ? 'Chỉnh sửa câu hỏi' : 'Thêm câu hỏi mới' }}</h3>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="showModal.set(false)"><ef-icon name="close" [size]="16" /></button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        <div class="form-field">
+          <label class="field-label">Loại câu hỏi</label>
+          <select class="select-input" [ngModel]="qType()" (ngModelChange)="qType.set($event)">
+            <option value="SINGLE_CHOICE">Trắc nghiệm 1 đáp án</option>
+            <option value="MULTIPLE_CHOICE">Trắc nghiệm nhiều đáp án</option>
+            <option value="TEXT_ONLY">Tự luận (TEXT_ONLY)</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="field-label">Nội dung câu hỏi</label>
+          <textarea class="textarea-input" rows="3" [ngModel]="qContent()" (ngModelChange)="qContent.set($event)"></textarea>
+        </div>
+        @if (qType() !== 'TEXT_ONLY') {
+          <div class="flex-col gap-xs">
+            <div class="flex justify-between items-center">
+              <label class="field-label">Các phương án (tích đáp án đúng)</label>
+              <button type="button" class="btn btn-ghost btn-xs" (click)="addOptionRow()">+ Thêm phương án</button>
+            </div>
+            @for (opt of qOptions(); track $index; let idx = $index) {
+              <div class="flex gap-xs items-center">
+                <input type="checkbox" [(ngModel)]="opt.isCorrect" />
+                <input type="text" class="text-input" [(ngModel)]="opt.content" [placeholder]="'Phương án ' + opt.optionLabel" />
+                <button type="button" class="btn btn-ghost btn-xs" (click)="removeOptionRow(idx)">×</button>
+              </div>
+            }
+          </div>
+        }
+        <div class="form-field">
+          <label class="field-label">Lời giải chi tiết (tùy chọn)</label>
+          <input type="text" class="text-input" [ngModel]="qExplanation()" (ngModelChange)="qExplanation.set($event)" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="showModal.set(false)">Hủy</button>
+        <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="saveQuestion()">
+          {{ saving() ? 'Đang lưu...' : 'Lưu câu hỏi' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
