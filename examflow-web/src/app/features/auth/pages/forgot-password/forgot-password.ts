@@ -25,7 +25,7 @@ export class ForgotPasswordPage {
   protected readonly errorMessage = signal('');
   protected readonly submitting = signal(false);
 
-  protected submit(): void {
+  protected sendResetOtp(): void {
     this.errorMessage.set('');
     const email = this.email().trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {

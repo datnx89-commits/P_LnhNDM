@@ -18,58 +18,58 @@ public class LecturerCollectionsController : ControllerBase
         _collectionService = collectionService;
     }
 
-    [HttpGet]
+    [HttpGet("/api/lecturer/collections")]
     public async Task<ActionResult<List<ExamCollectionSummaryDto>>> GetMyCollections(CancellationToken cancellationToken)
     {
         return Ok(await _collectionService.GetMyCollectionsAsync(GetLecturerId(), cancellationToken));
     }
 
-    [HttpGet("{id:long}")]
-    public async Task<ActionResult<ExamCollectionDetailDto>> GetDetail(long id, CancellationToken cancellationToken)
+    [HttpGet("/api/lecturer/collections/{id:long}")]
+    public async Task<ActionResult<ExamCollectionDetailDto>> GetCollectionDetail(long id, CancellationToken cancellationToken)
     {
         return Ok(await _collectionService.GetDetailAsync(GetLecturerId(), id, cancellationToken));
     }
 
-    [HttpPost]
-    public async Task<ActionResult<ExamCollectionDetailDto>> Create([FromBody] SaveCollectionRequestDto request, CancellationToken cancellationToken)
+    [HttpPost("/api/lecturer/collections")]
+    public async Task<ActionResult<ExamCollectionDetailDto>> CreateCollection([FromBody] SaveCollectionRequestDto request, CancellationToken cancellationToken)
     {
         ExamCollectionDetailDto created = await _collectionService.CreateAsync(GetLecturerId(), request, cancellationToken);
         return StatusCode(201, created);
     }
 
-    [HttpPut("{id:long}")]
-    public async Task<ActionResult<ExamCollectionDetailDto>> Update(long id, [FromBody] SaveCollectionRequestDto request, CancellationToken cancellationToken)
+    [HttpPut("/api/lecturer/collections/{id:long}")]
+    public async Task<ActionResult<ExamCollectionDetailDto>> UpdateCollection(long id, [FromBody] SaveCollectionRequestDto request, CancellationToken cancellationToken)
     {
         return Ok(await _collectionService.UpdateAsync(GetLecturerId(), id, request, cancellationToken));
     }
 
-    [HttpPost("{id:long}/exams")]
-    public async Task<ActionResult<ExamCollectionDetailDto>> AddExam(long id, [FromBody] AddCollectionExamRequestDto request, CancellationToken cancellationToken)
+    [HttpPost("/api/lecturer/collections/{id:long}/exams")]
+    public async Task<ActionResult<ExamCollectionDetailDto>> AddExamToCollection(long id, [FromBody] AddCollectionExamRequestDto request, CancellationToken cancellationToken)
     {
         return Ok(await _collectionService.AddExamAsync(GetLecturerId(), id, request, cancellationToken));
     }
 
-    [HttpDelete("{id:long}/exams/{examId:long}")]
-    public async Task<ActionResult<ExamCollectionDetailDto>> RemoveExam(long id, long examId, CancellationToken cancellationToken)
+    [HttpDelete("/api/lecturer/collections/{id:long}/exams/{examId:long}")]
+    public async Task<ActionResult<ExamCollectionDetailDto>> RemoveExamFromCollection(long id, long examId, CancellationToken cancellationToken)
     {
         return Ok(await _collectionService.RemoveExamAsync(GetLecturerId(), id, examId, cancellationToken));
     }
 
-    [HttpPost("{id:long}/clone")]
-    public async Task<ActionResult<ExamCollectionDetailDto>> Clone(long id, [FromBody] CloneCollectionRequestDto? request, CancellationToken cancellationToken)
+    [HttpPost("/api/lecturer/collections/{id:long}/clone")]
+    public async Task<ActionResult<ExamCollectionDetailDto>> CloneCollection(long id, [FromBody] CloneCollectionRequestDto? request, CancellationToken cancellationToken)
     {
         ExamCollectionDetailDto cloned = await _collectionService.CloneAsync(GetLecturerId(), id, request, cancellationToken);
         return StatusCode(201, cloned);
     }
 
-    [HttpPost("{id:long}/share")]
-    public async Task<ActionResult<ShareSlugResponseDto>> Share(long id, CancellationToken cancellationToken)
+    [HttpPost("/api/lecturer/collections/{id:long}/share")]
+    public async Task<ActionResult<ShareSlugResponseDto>> ShareCollection(long id, CancellationToken cancellationToken)
     {
         return Ok(await _collectionService.GetOrCreateShareSlugAsync(GetLecturerId(), id, cancellationToken));
     }
 
-    [HttpDelete("{id:long}")]
-    public async Task<IActionResult> SoftDelete(long id, CancellationToken cancellationToken)
+    [HttpDelete("/api/lecturer/collections/{id:long}")]
+    public async Task<IActionResult> SoftDeleteCollection(long id, CancellationToken cancellationToken)
     {
         await _collectionService.SoftDeleteAsync(GetLecturerId(), id, cancellationToken);
         return NoContent();

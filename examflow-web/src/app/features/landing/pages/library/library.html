@@ -5,7 +5,7 @@
     <p class="type-body-sm lib-hero__sub">Chọn môn học bạn muốn ôn, rồi bắt đầu với một đề.</p>
   </section>
 
-  <form class="lib-filter-bar" (ngSubmit)="applySearch()">
+  <form class="lib-filter-bar">
     <input
       type="text"
       name="q"
@@ -27,7 +27,7 @@
           <option [value]="g.id">{{ g.name }}</option>
         }
       </select>
-      <button type="submit" class="btn btn-primary btn-sm lib-search-btn">Tìm kiếm đề</button>
+      <button type="button" class="btn btn-primary btn-sm lib-search-btn" (click)="applySearch()">Tìm kiếm đề</button>
     </div>
   </form>
 

@@ -27,8 +27,8 @@
       (ngModelChange)="roleFilter.set($event); applyFilters()"
       aria-label="Lọc theo vai trò">
       <option value="">Mọi vai trò</option>
-      <option value="LECTURER">Giảng viên</option>
-      <option value="STUDENT">Sinh viên</option>
+      <option value="LECTURER">Giáo viên</option>
+      <option value="STUDENT">Học sinh</option>
       <option value="ADMIN">Admin</option>
     </select>
     <select
@@ -174,8 +174,8 @@
           <div class="form-field">
             <label class="field-label" for="adm-create-role">Vai trò</label>
             <select id="adm-create-role" name="role" class="select-input" [(ngModel)]="createForm.role">
-              <option value="LECTURER">Giảng viên</option>
-              <option value="STUDENT">Sinh viên</option>
+              <option value="LECTURER">Giáo viên</option>
+              <option value="STUDENT">Học sinh</option>
               <option value="ADMIN">Quản trị viên</option>
             </select>
           </div>

@@ -21,7 +21,7 @@
         <div class="card__subtitle">Quản lý thông tin hiển thị của tài khoản</div>
       </div>
     </div>
-    <form (ngSubmit)="saveProfile()" class="flex-col gap-md">
+    <form class="flex-col gap-md">
       <div class="flex items-center gap-md flex-wrap">
         <div class="div-s2">
           @if (avatarUrl()) {
@@ -78,7 +78,7 @@
       </div>
 
       <div>
-        <button type="submit" class="btn btn-primary" [disabled]="saving() || loading()">
+        <button type="button" class="btn btn-primary" [disabled]="saving() || loading()" (click)="saveProfile()">
           {{ saving() ? 'Đang lưu...' : 'Lưu thay đổi hồ sơ' }}
         </button>
       </div>
@@ -104,7 +104,7 @@
         </div>
       }
 
-      <form (ngSubmit)="updatePassword()" class="flex-col gap-md form-s1">
+      <form class="flex-col gap-md form-s1">
         <div class="form-field">
           <label class="field-label" for="pwd-old">Mật khẩu hiện tại</label>
           <input id="pwd-old" name="oldPassword" type="password" class="text-input" placeholder="Nhập mật khẩu đang dùng" [ngModel]="oldPassword()" (ngModelChange)="oldPassword.set($event)" />
@@ -118,7 +118,7 @@
           <input id="pwd-new2" name="confirmPassword" type="password" class="text-input" placeholder="Nhập lại mật khẩu mới" [ngModel]="confirmPassword()" (ngModelChange)="confirmPassword.set($event)" />
         </div>
         <div>
-          <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="updatePassword()">
             {{ saving() ? 'Đang cập nhật...' : 'Cập nhật mật khẩu' }}
           </button>
         </div>

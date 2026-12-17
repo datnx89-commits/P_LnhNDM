@@ -21,7 +21,7 @@ public sealed class StudentInsightsServiceTests
         await db.Database.ExecuteSqlRawAsync("""
             INSERT INTO users
                 (id, full_name, email, role, status, token_version, created_at, updated_at)
-            VALUES (99, 'Giảng viên', 'gv@examflow.edu.vn', 'LECTURER', 'ACTIVE', 1, '2026-01-01', '2026-01-01');
+            VALUES (99, 'Giáo viên', 'gv@examflow.edu.vn', 'LECTURER', 'ACTIVE', 1, '2026-01-01', '2026-01-01');
             """);
         await db.Database.ExecuteSqlRawAsync("""
             INSERT INTO subjects

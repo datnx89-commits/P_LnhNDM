@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -25,6 +25,15 @@ export class LecturerErrorReportsPage implements OnInit {
   protected readonly activeReport = signal<LecturerErrorReport | null>(null);
   protected readonly resolveStatus = signal<'RESOLVED' | 'DISMISSED'>('RESOLVED');
   protected readonly resolveNote = signal('');
+
+  protected readonly pageSize = 10;
+  protected readonly currentPage = signal(1);
+  protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.reports().length / this.pageSize)));
+  protected readonly pagedReports = computed(() => {
+    const page = Math.min(this.currentPage(), this.totalPages());
+    const start = (page - 1) * this.pageSize;
+    return this.reports().slice(start, start + this.pageSize);
+  });
 
   ngOnInit(): void {
     this.loadReports();
@@ -63,7 +72,7 @@ export class LecturerErrorReportsPage implements OnInit {
           this.activeReport.set(null);
           this.loadReports();
           window.dispatchEvent(new Event('ef:reports-changed'));
-          this.toast.show('Đã cập nhật báo cáo & gửi thông báo tới Sinh viên.', 'success');
+          this.toast.show('Đã cập nhật báo cáo & gửi thông báo tới Học sinh.', 'success');
         },
         error: (err: HttpErrorResponse) => {
           this.toast.show(extractApiError(err, 'Không thể xử lý báo cáo lỗi.'), 'danger');
@@ -71,10 +80,22 @@ export class LecturerErrorReportsPage implements OnInit {
       });
   }
 
+  protected goToPage(page: number): void {
+    const clamped = Math.max(1, Math.min(page, this.totalPages()));
+    this.currentPage.set(clamped);
+  }
+
   private loadReports(): void {
     this.api
       .getErrorReports()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (list) => this.reports.set(list) });
+      .subscribe({
+        next: (list) => {
+          this.reports.set(list);
+          if (this.currentPage() > this.totalPages()) {
+            this.currentPage.set(this.totalPages());
+          }
+        },
+      });
   }
 }

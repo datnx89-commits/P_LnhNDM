@@ -167,7 +167,7 @@
           </div>
           @if (isContentReport() && data.questions.length > 0) {
             <div class="form-field">
-              <label class="field-label">Câu hỏi bị lỗi (gửi trực tiếp tới Giảng viên)</label>
+              <label class="field-label">Câu hỏi bị lỗi (gửi trực tiếp tới Giáo viên)</label>
               <select class="select-input" [(ngModel)]="reportQuestionId">
                 @for (q of data.questions; track q.id) {
                   <option [ngValue]="q.id">Câu {{ q.order }}: {{ q.content }}</option>

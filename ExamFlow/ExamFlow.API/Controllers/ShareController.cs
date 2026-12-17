@@ -30,9 +30,17 @@ public class ShareController : ControllerBase
     }
 
     [HttpGet("{slug}/qr-png")]
-    public async Task<IActionResult> ExportShareQrPng(string slug, CancellationToken cancellationToken)
+    public async Task<IActionResult> ExportShareQrPng(
+        string slug,
+        [FromQuery] string? origin = null,
+        CancellationToken cancellationToken = default)
     {
-        string baseUrl = Request.Headers.Origin.FirstOrDefault() ?? $"{Request.Scheme}://{Request.Host}";
+        string? safeOrigin = !string.IsNullOrWhiteSpace(origin)
+            && Uri.TryCreate(origin, UriKind.Absolute, out Uri? uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+            ? uri.GetLeftPart(UriPartial.Authority)
+            : null;
+        string baseUrl = safeOrigin ?? Request.Headers.Origin.FirstOrDefault() ?? $"{Request.Scheme}://{Request.Host}";
         ExportedFileResultDto file = await _shareService.ExportShareQrPngAsync(slug, baseUrl, cancellationToken);
         return File(file.Content, file.ContentType, file.FileName);
     }

@@ -29,7 +29,7 @@ export class RegisterPage {
   protected readonly errorMessage = signal('');
   protected readonly submitting = signal(false);
 
-  protected submit(): void {
+  protected registerAccount(): void {
     this.errorMessage.set('');
     const name = this.fullName().trim();
     const email = this.email().trim();

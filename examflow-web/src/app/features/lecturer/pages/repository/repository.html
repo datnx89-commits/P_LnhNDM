@@ -54,7 +54,7 @@
         lại</button>
       }
       <button type="button" class="crumb-btn" [class.is-current]="activeFolderId() === null"
-        (click)="activeFolderId.set(null); clearExamSelection()">
+        (click)="activeFolderId.set(null); searchQuery.set(''); clearExamSelection()">
         Kho của tôi
       </button>
       @for (crumb of breadcrumbFolders(); track crumb.id; let isLast = $last) {
@@ -169,17 +169,32 @@
               <span class="badge badge-grey">{{ exam.defaultPaperSize }}</span>
             </td>
             <td>
+              @if (exam.isModeratedHidden) {
+              <span class="badge badge-danger"
+                [title]="exam.moderationReason ? 'Lý do: ' + exam.moderationReason : 'Đề này đang bị Quản trị viên ẩn khỏi Thư viện chung'">
+                Bị Admin ẩn
+              </span>
+              } @else {
               <span class="badge" [class]="exam.visibility === 'PUBLIC' ? 'badge-sky' : 'badge-grey'">
                 {{ exam.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư' }}
               </span>
+              }
             </td>
             <td class="text-center">{{ exam.questionCount }}</td>
             <td class="th-s1">
               <div class="flex gap-xxs flex-wrap div-s5">
                 <a [routerLink]="['/lecturer/exams', exam.id]" [queryParams]="{ edit: true }" class="btn btn-secondary btn-xs">Sửa</a>
+                @if (exam.isModeratedHidden) {
+                <button type="button" class="btn btn-secondary btn-xs"
+                  [disabled]="reviewRequestedExamIds().has(exam.id)"
+                  (click)="requestExamReview(exam)">
+                  {{ reviewRequestedExamIds().has(exam.id) ? 'Đã gửi duyệt' : 'Gửi duyệt lại' }}
+                </button>
+                } @else {
                 <button type="button" class="btn btn-ghost btn-xs" (click)="openPublishModal(exam)">
                   {{ exam.visibility === 'PUBLIC' ? 'Ẩn / Cài đặt' : 'Công khai' }}
                 </button>
+                }
                 <button type="button" class="btn btn-ghost btn-xs" (click)="cloneExam(exam)">Clone</button>
                 <button type="button" class="btn btn-ghost btn-xs" (click)="openMoveModal(exam)">Di chuyển</button>
                 <button type="button" class="btn btn-danger btn-xs" (click)="deleteExamToTrash(exam)">Xóa</button>
@@ -276,16 +291,26 @@
         <label class="field-label">Trạng thái hiển thị</label>
         <select class="select-input" [ngModel]="publishVisibility()" (ngModelChange)="publishVisibility.set($event)">
           <option value="PUBLIC">Công khai lên Thư viện chung</option>
-          <option value="PRIVATE">Riêng tư (Ẩn khỏi Sinh viên)</option>
+          <option value="PRIVATE">Riêng tư (Ẩn khỏi Học sinh)</option>
         </select>
       </div>
+      @if (publishVisibility() === 'PUBLIC') {
       <div class="form-field">
         <label class="field-label">Chế độ đáp án</label>
-        <select class="select-input" [ngModel]="publishAnswerMode()" (ngModelChange)="publishAnswerMode.set($event)">
+        <select class="select-input" [ngModel]="publishAnswerMode()" (ngModelChange)="publishAnswerMode.set($event)"
+          [disabled]="!target.hasAnswerKey">
+          @if (target.hasAnswerKey) {
           <option value="WITH_ANSWERS">Công khai kèm đáp án (Cho phép đối chiếu &amp; chấm điểm)</option>
+          }
           <option value="NONE">Chỉ công khai đề (Ẩn hoàn toàn đáp án)</option>
         </select>
+        @if (!target.hasAnswerKey) {
+        <div class="type-body-sm">
+          Đề thi này chưa có đáp án nên chỉ hỗ trợ công khai đề (ẩn đáp án).
+        </div>
+        }
       </div>
+      }
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-secondary" (click)="publishTarget.set(null)">Hủy</button>
@@ -483,7 +508,7 @@
         <label class="field-label">Trạng thái hiển thị</label>
         <select class="select-input" [ngModel]="bulkVisibility()" (ngModelChange)="bulkVisibility.set($event)">
           <option value="PUBLIC">Công khai lên Thư viện chung</option>
-          <option value="PRIVATE">Riêng tư (Ẩn khỏi Sinh viên)</option>
+          <option value="PRIVATE">Riêng tư (Ẩn khỏi Học sinh)</option>
         </select>
       </div>
       @if (bulkVisibility() === 'PUBLIC') {

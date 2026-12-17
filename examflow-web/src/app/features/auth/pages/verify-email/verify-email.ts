@@ -44,7 +44,7 @@ export class VerifyEmailPage implements OnInit {
     }
   }
 
-  protected submit(): void {
+  protected verifyEmailOtp(): void {
     this.errorMessage.set('');
     const email = this.email().trim();
     const otp = this.otp().trim();

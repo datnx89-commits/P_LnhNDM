@@ -62,7 +62,7 @@ export class AppShellLayout implements OnInit {
     return sessionRole === 'GUEST' ? 'LECTURER' : sessionRole;
   });
 
-  // Tách 2 không gian riêng cho Giảng viên: Quản lý Kho (TV3) và Soạn đề & In ấn (TV2).
+  // Tách 2 không gian riêng cho Giáo viên: Quản lý Kho (TV3) và Soạn đề & In ấn (TV2).
   protected readonly lecturerSpace = computed<'warehouse' | 'authoring'>(() => {
     const url = this.navState().url;
     if (
@@ -81,11 +81,11 @@ export class AppShellLayout implements OnInit {
   protected readonly roleLabel = computed(() => {
     switch (this.activeRole()) {
       case 'STUDENT':
-        return 'Sinh viên';
+        return 'Học sinh';
       case 'ADMIN':
         return 'Quản trị viên';
       default:
-        return 'Giảng viên';
+        return 'Giáo viên';
     }
   });
 
