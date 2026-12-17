@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ToastService } from '@core/services/toast';
+import { environment } from '@env/environment';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
 import { extractApiError } from '@shared/utils/http-error';
 import {
@@ -36,6 +37,8 @@ export class LecturerCollectionDetailPage implements OnInit {
   protected readonly previewLoading = signal(false);
   protected readonly confirmRemoveExamTarget = signal<LecturerExamSummary | null>(null);
   protected readonly selectedToAdd = signal<Set<number>>(new Set());
+  protected readonly shareModalUrl = signal<string | null>(null);
+  protected readonly shareQrImageUrl = signal<string | null>(null);
 
   protected readonly collectionExams = computed(() => this.collection()?.exams ?? []);
 
@@ -85,21 +88,40 @@ export class LecturerCollectionDetailPage implements OnInit {
       });
   }
 
-  protected copyShareLink(): void {
-    if (!this.collectionId) return;
+  protected openShareQrModal(): void {
+    const col = this.collection();
+    if (!this.collectionId || !col) return;
+    if (col.visibility !== 'PUBLIC') {
+      this.toast.show('Chỉ Bộ đề ở trạng thái Công khai mới có thể tạo Link & mã QR quét nhanh.', 'warning');
+      return;
+    }
+
     this.api
       .shareCollection(this.collectionId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
           const url = `${window.location.origin}/share/${res.shareSlug}`;
-          navigator.clipboard?.writeText(url).catch(() => undefined);
-          this.toast.show(`Đã sao chép link chia sẻ: ${url}`, 'success');
+          const qrUrl = `${environment.apiBaseUrl}/share/${encodeURIComponent(res.shareSlug)}/qr-png?origin=${encodeURIComponent(window.location.origin)}`;
+          this.shareModalUrl.set(url);
+          this.shareQrImageUrl.set(qrUrl);
         },
         error: (err: HttpErrorResponse) => {
-          this.toast.show(extractApiError(err, 'Không thể tạo link chia sẻ.'), 'danger');
+          this.toast.show(extractApiError(err, 'Không thể tạo link & mã QR chia sẻ.'), 'danger');
         },
       });
+  }
+
+  protected copyShareModalUrl(): void {
+    const url = this.shareModalUrl();
+    if (!url) return;
+    navigator.clipboard?.writeText(url).catch(() => undefined);
+    this.toast.show('Đã sao chép link chia sẻ bộ đề.', 'success');
+  }
+
+  protected closeShareQrModal(): void {
+    this.shareModalUrl.set(null);
+    this.shareQrImageUrl.set(null);
   }
 
   protected openAddModal(): void {

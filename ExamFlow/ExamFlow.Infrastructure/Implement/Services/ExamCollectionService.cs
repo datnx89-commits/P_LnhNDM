@@ -239,6 +239,11 @@ public class ExamCollectionService : IExamCollectionService
         ExamCollection collection = await _collectionRepository.GetByIdForOwnerAsync(collectionId, lecturerId, false, cancellationToken)
             ?? throw new AppException(404, "Không tìm thấy Bộ đề ôn tập.");
 
+        if (collection.Visibility != "PUBLIC")
+        {
+            throw new AppException(400, "Chỉ Bộ đề ở trạng thái Công khai mới có thể tạo Link & mã QR chia sẻ.");
+        }
+
         if (string.IsNullOrWhiteSpace(collection.ShareSlug))
         {
             collection.ShareSlug = $"col-{collection.Id}-{Guid.NewGuid().ToString("N")[..8]}";
