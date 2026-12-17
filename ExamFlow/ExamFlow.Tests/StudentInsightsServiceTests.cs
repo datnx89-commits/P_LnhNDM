@@ -64,6 +64,35 @@ public sealed class StudentInsightsServiceTests
     }
 
     [Fact]
+    public async Task NestedFoldersShareRootSubjectForStatisticsAndHistory()
+    {
+        var (connection, db) = await CreateDbAsync();
+        await using (connection)
+        await using (db)
+        {
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO folders (id, owner_id, parent_id, level, name, sort_order, created_at, updated_at)
+                VALUES (2, 99, 1, 2, 'Grade', 0, '2026-01-01', '2026-01-01'),
+                       (3, 99, 2, 3, 'Chapter', 0, '2026-01-01', '2026-01-01'),
+                       (4, 99, 3, 3, 'Lesson', 0, '2026-01-01', '2026-01-01');
+                UPDATE exams SET folder_id = 4 WHERE id = 1;
+                INSERT INTO exam_attempts (student_id, exam_id, attempt_mode, is_shuffled, status,
+                    total_questions, correct_count, score_percentage, started_at, submitted_at)
+                VALUES (10, 1, 'ONLINE', 0, 'SUBMITTED', 2, 2, 100, '2026-01-01', '2026-01-01'),
+                       (10, 2, 'ONLINE', 0, 'SUBMITTED', 6, 0, 0, '2026-01-02', '2026-01-02');
+                """);
+            var repository = new StudentInsightsRepository(db);
+            var stats = Assert.Single(await repository.GetSubjectStatsAsync(10));
+            Assert.Equal(1, stats.SubjectId);
+            Assert.Equal(2, stats.GradedAttempts);
+            Assert.Equal(25, stats.CorrectRate);
+            Assert.Equal(50, stats.AverageScore);
+            Assert.Equal(2, (await repository.GetAttemptsAsync(10, 1, "ONLINE", 1, 10)).Total);
+            Assert.Empty((await repository.GetAttemptsAsync(10, 2, "ONLINE", 1, 10)).Items);
+        }
+    }
+
+    [Fact]
     public async Task StatsIncludeOnlySubmittedGradedOnlineAttemptsOfCurrentStudent()
     {
         var (connection, db) = await CreateDbAsync();
