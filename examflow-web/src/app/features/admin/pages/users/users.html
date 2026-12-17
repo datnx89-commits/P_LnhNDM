@@ -27,8 +27,8 @@
       (ngModelChange)="roleFilter.set($event); applyFilters()"
       aria-label="Lọc theo vai trò">
       <option value="">Mọi vai trò</option>
-      <option value="LECTURER">Giảng viên</option>
-      <option value="STUDENT">Sinh viên</option>
+      <option value="LECTURER">Giáo viên</option>
+      <option value="STUDENT">Học sinh</option>
       <option value="ADMIN">Admin</option>
     </select>
     <select
@@ -55,14 +55,13 @@
           <th>Số điện thoại</th>
           <th>Vai trò</th>
           <th>Trạng thái</th>
-          <th class="th-s1">Token Ver.</th>
           <th class="th-s1">Thao tác</th>
         </tr>
       </thead>
       <tbody>
         @if (loading()) {
           <tr>
-            <td colspan="6" class="text-center type-body-sm td-s1">Đang tải danh sách người dùng...</td>
+            <td colspan="5" class="text-center type-body-sm td-s1">Đang tải danh sách người dùng...</td>
           </tr>
         } @else {
           @for (user of users(); track user.id) {
@@ -89,7 +88,6 @@
                   {{ statusLabel(user.status) }}
                 </span>
               </td>
-              <td class="type-mono th-s1">v{{ user.tokenVersion }}</td>
               <td class="th-s1">
                 <div class="flex gap-xxs div-s4">
                   <button
@@ -97,15 +95,24 @@
                     class="btn btn-secondary btn-xs"
                     [disabled]="isSuperAdminUser(user) && !isSuperAdmin()"
                     (click)="openEditModal(user)">
-                    {{ isSuperAdmin() ? 'Sửa / Đổi quyền' : 'Xem / Đổi vai trò' }}
+                    {{ isSuperAdmin() ? 'Sửa / Đổi quyền' : (isAdminAccount(user) ? 'Xem' : 'Xem / Đổi vai trò') }}
                   </button>
-                  @if (user.status !== 'PENDING_EMAIL') {
+                  @if (user.status === 'PENDING_EMAIL') {
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-xs"
+                      [disabled]="!canModifyAccountState(user)"
+                      [title]="isAdminAccount(user) && !isSuperAdmin() ? 'Chỉ Admin tổng mới được duyệt tài khoản Admin khác' : ''"
+                      (click)="openApprovalModal(user)">
+                      Duyệt
+                    </button>
+                  } @else {
                     <button
                       type="button"
                       class="btn btn-xs"
                       [class]="user.status === 'ACTIVE' ? 'btn-danger' : 'btn-secondary'"
                       [disabled]="!canModifyAccountState(user)"
-                      [title]="isSelf(user) ? 'Không thể tự khóa tài khoản của chính bạn' : ''"
+                      [title]="isSelf(user) ? 'Không thể tự khóa tài khoản của chính bạn' : (isAdminAccount(user) && !isSuperAdmin() ? 'Chỉ Admin tổng mới được quản lý tài khoản Admin khác' : '')"
                       (click)="openLockModal(user)">
                       {{ user.status === 'ACTIVE' ? 'Khóa' : 'Mở khóa' }}
                     </button>
@@ -114,7 +121,7 @@
                     type="button"
                     class="btn btn-danger btn-xs"
                     [disabled]="!canModifyAccountState(user)"
-                    [title]="isSelf(user) ? 'Không thể tự xóa tài khoản của chính bạn' : ''"
+                    [title]="isSelf(user) ? 'Không thể tự xóa tài khoản của chính bạn' : (isAdminAccount(user) && !isSuperAdmin() ? 'Chỉ Admin tổng mới được quản lý tài khoản Admin khác' : '')"
                     (click)="openDeleteModal(user)">
                     Xóa
                   </button>
@@ -123,7 +130,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="6" class="text-center type-body-sm td-s1">Không tìm thấy tài khoản phù hợp với bộ lọc hiện tại.</td>
+              <td colspan="5" class="text-center type-body-sm td-s1">Không tìm thấy tài khoản phù hợp với bộ lọc hiện tại.</td>
             </tr>
           }
         }
@@ -167,8 +174,8 @@
           <div class="form-field">
             <label class="field-label" for="adm-create-role">Vai trò</label>
             <select id="adm-create-role" name="role" class="select-input" [(ngModel)]="createForm.role">
-              <option value="LECTURER">Giảng viên</option>
-              <option value="STUDENT">Sinh viên</option>
+              <option value="LECTURER">Giáo viên</option>
+              <option value="STUDENT">Học sinh</option>
               <option value="ADMIN">Quản trị viên</option>
             </select>
           </div>
@@ -200,7 +207,7 @@
           }
           @if (!isSuperAdmin()) {
             <div class="alert alert--sky">
-              Bạn chỉ có quyền xem thông tin cá nhân và thay đổi vai trò. Chỉ tài khoản Admin tổng (admin&#64;examflow.vn) mới được chỉnh sửa họ tên và số điện thoại.
+              Bạn chỉ có quyền thay đổi vai trò của tài khoản không phải Admin. Chỉ Admin tổng (admin&#64;examflow.vn) mới được chỉnh sửa họ tên, số điện thoại hoặc quản lý tài khoản Admin khác.
             </div>
           }
           <div class="type-body-sm">{{ target.email }}</div>
@@ -214,25 +221,56 @@
           </div>
           <div class="form-field">
             <label class="field-label" for="adm-edit-role">Vai trò</label>
-            <select id="adm-edit-role" name="editRole" class="select-input" [(ngModel)]="editForm.role" [disabled]="isSelf(target) || (isSuperAdminUser(target) && !isSuperAdmin())">
+            <select id="adm-edit-role" name="editRole" class="select-input" [(ngModel)]="editForm.role" [disabled]="isSelf(target) || (isAdminAccount(target) && !isSuperAdmin())">
               <option value="LECTURER">Giảng viên</option>
               <option value="STUDENT">Sinh viên</option>
               <option value="ADMIN">Quản trị viên</option>
             </select>
             @if (isSelf(target)) {
               <div class="type-body-sm" style="margin-top: 4px;">Không thể tự thay đổi vai trò Quản trị viên của chính bạn.</div>
+            } @else if (isAdminAccount(target) && !isSuperAdmin()) {
+              <div class="type-body-sm" style="margin-top: 4px;">Chỉ Admin tổng mới được thay đổi vai trò của tài khoản Admin khác.</div>
             } @else if (editForm.role !== target.role) {
-              <div class="alert alert--amber" style="margin-top: 6px;">Đổi vai trò sẽ tăng Token Version và thu hồi phiên đăng nhập hiện tại của tài khoản.</div>
+              <div class="alert alert--amber" style="margin-top: 6px;">Đổi vai trò sẽ thu hồi các phiên đăng nhập hiện tại của tài khoản.</div>
             }
           </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" (click)="closeModals()" [disabled]="submitting()">Hủy</button>
-          <button type="submit" class="btn btn-primary" [disabled]="submitting()">
-            {{ submitting() ? 'Đang lưu...' : 'Lưu cập nhật' }}
-          </button>
+          @if (!(isAdminAccount(target) && !isSuperAdmin())) {
+            <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+              {{ submitting() ? 'Đang lưu...' : 'Lưu cập nhật' }}
+            </button>
+          }
         </div>
       </form>
+    </div>
+  </div>
+}
+
+@if (approvalTarget(); as target) {
+  <div class="modal-backdrop" (click)="closeModals()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Duyệt tài khoản</h3>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModals()" [disabled]="submitting()">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        @if (formError()) {
+          <div class="alert alert--rose">{{ formError() }}</div>
+        }
+        <div class="alert alert--sky">
+          Duyệt tài khoản <strong>{{ target.fullName }}</strong> ({{ target.email }}) sẽ chuyển trạng thái sang Hoạt động và cho phép đăng nhập.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeModals()" [disabled]="submitting()">Hủy</button>
+        <button type="button" class="btn btn-primary" [disabled]="submitting()" (click)="submitApproval()">
+          {{ submitting() ? 'Đang duyệt...' : 'Xác nhận duyệt' }}
+        </button>
+      </div>
     </div>
   </div>
 }
@@ -255,7 +293,7 @@
               <span>
                 Khóa tài khoản
                 <strong>{{ target.fullName }}</strong>
-                ({{ target.email }}) sẽ thu hồi toàn bộ phiên đăng nhập hiện tại (tăng Token Ver. lên v{{ target.tokenVersion + 1 }}) và ghi nhật ký.
+                ({{ target.email }}) sẽ thu hồi toàn bộ phiên đăng nhập hiện tại và ghi nhật ký.
               </span>
             } @else {
               <span>

@@ -94,6 +94,8 @@ export class LecturerWorkspaceApiService {
       materialType: string;
       rawSourceText: string | null;
       defaultPaperSize: string;
+      headerTemplateId?: number | null;
+      printLayoutPresetId?: number | null;
       questions: {
         questionOrder: number;
         questionType: string;
@@ -121,6 +123,10 @@ export class LecturerWorkspaceApiService {
 
   cloneExam(id: number, payload?: { targetFolderId?: number; title?: string }): Observable<LecturerExamSummary> {
     return this.http.post<LecturerExamSummary>(`${this.baseUrl}/exams/${id}/clone`, payload ?? {});
+  }
+
+  requestExamReview(id: number): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/exams/${id}/request-review`, {});
   }
 
   deleteExam(id: number): Observable<void> {

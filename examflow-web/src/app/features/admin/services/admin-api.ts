@@ -14,6 +14,7 @@ import {
   AdminErrorReport,
   AdminGradeLevel,
   AdminModerateExamRequest,
+  AdminModerationExamReview,
   AdminPublicExam,
   AdminReportExamReview,
   AdminResolveErrorReportRequest,
@@ -95,6 +96,7 @@ export class AdminApiService {
 
   getModerationExams(query: {
     isModeratedHidden?: boolean;
+    status?: 'VISIBLE' | 'HIDDEN' | 'PENDING_REVIEW';
     subjectId?: number;
     q?: string;
     page?: number;
@@ -109,6 +111,10 @@ export class AdminApiService {
 
   moderateExam(id: number, payload: AdminModerateExamRequest): Observable<AdminPublicExam> {
     return this.http.patch<AdminPublicExam>(`${this.baseUrl}/moderation/exams/${id}`, payload);
+  }
+
+  getModerationExamReview(id: number): Observable<AdminModerationExamReview> {
+    return this.http.get<AdminModerationExamReview>(`${this.baseUrl}/moderation/exams/${id}/review`);
   }
 
   getErrorReports(query: {

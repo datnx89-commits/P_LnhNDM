@@ -18,33 +18,33 @@ public class LecturerTrashController : ControllerBase
         _trashService = trashService;
     }
 
-    [HttpGet]
-    public async Task<ActionResult<List<TrashItemDto>>> GetTrash([FromQuery] string? type, CancellationToken cancellationToken)
+    [HttpGet("/api/lecturer/trash")]
+    public async Task<ActionResult<List<TrashItemDto>>> GetTrashItems([FromQuery] string? type, CancellationToken cancellationToken)
     {
         return Ok(await _trashService.GetTrashAsync(GetLecturerId(), type, cancellationToken));
     }
 
-    [HttpPost("{type}/{id:long}/restore")]
-    public async Task<IActionResult> Restore(string type, long id, CancellationToken cancellationToken)
+    [HttpPost("/api/lecturer/trash/{type}/{id:long}/restore")]
+    public async Task<IActionResult> RestoreTrashItem(string type, long id, CancellationToken cancellationToken)
     {
         await _trashService.RestoreAsync(GetLecturerId(), type, id, cancellationToken);
         return NoContent();
     }
 
-    [HttpPost("restore-all")]
-    public async Task<ActionResult<BulkActionResultDto>> RestoreAll(CancellationToken cancellationToken)
+    [HttpPost("/api/lecturer/trash/restore-all")]
+    public async Task<ActionResult<BulkActionResultDto>> RestoreAllTrashItems(CancellationToken cancellationToken)
     {
         return Ok(await _trashService.RestoreAllAsync(GetLecturerId(), cancellationToken));
     }
 
-    [HttpDelete("{type}/{id:long}")]
-    public async Task<IActionResult> PermanentDelete(string type, long id, CancellationToken cancellationToken)
+    [HttpDelete("/api/lecturer/trash/{type}/{id:long}")]
+    public async Task<IActionResult> PermanentDeleteTrashItem(string type, long id, CancellationToken cancellationToken)
     {
         await _trashService.PermanentDeleteAsync(GetLecturerId(), type, id, cancellationToken);
         return NoContent();
     }
 
-    [HttpDelete("empty")]
+    [HttpDelete("/api/lecturer/trash/empty")]
     public async Task<ActionResult<BulkActionResultDto>> EmptyTrash(CancellationToken cancellationToken)
     {
         return Ok(await _trashService.EmptyTrashAsync(GetLecturerId(), cancellationToken));

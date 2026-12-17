@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using ExamFlow.Application.DTOs.Lecturer;
 using ExamFlow.Application.Interfaces.IServices;
 using Microsoft.AspNetCore.Authorization;
@@ -18,7 +18,7 @@ public class LecturerDashboardController : ControllerBase
         _dashboardService = dashboardService;
     }
 
-    [HttpGet]
+    [HttpGet("/api/lecturer/dashboard")]
     public async Task<ActionResult<LecturerDashboardResponseDto>> GetDashboard(CancellationToken cancellationToken)
     {
         long lecturerId = long.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);

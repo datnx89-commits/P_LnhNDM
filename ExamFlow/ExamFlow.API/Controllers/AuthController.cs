@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using ExamFlow.Application.DTOs.Auth;
 using ExamFlow.Application.Interfaces.IServices;
 using Microsoft.AspNetCore.Authorization;
@@ -21,7 +21,7 @@ public class AuthController : ControllerBase
         _tokenService = tokenService;
     }
 
-    [HttpPost("register")]
+    [HttpPost("/api/auth/register")]
     [AllowAnonymous]
     public async Task<ActionResult<MessageResponseDto>> Register([FromBody] RegisterRequestDto request, CancellationToken cancellationToken)
     {
@@ -29,7 +29,7 @@ public class AuthController : ControllerBase
         return StatusCode(201, result);
     }
 
-    [HttpPost("verify-email")]
+    [HttpPost("/api/auth/verify-email")]
     [AllowAnonymous]
     public async Task<ActionResult<AuthResponseDto>> VerifyEmail([FromBody] VerifyEmailRequestDto request, CancellationToken cancellationToken)
     {
@@ -39,7 +39,7 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("resend-verification")]
+    [HttpPost("/api/auth/resend-verification")]
     [AllowAnonymous]
     public async Task<ActionResult<MessageResponseDto>> ResendVerification([FromBody] ResendVerificationRequestDto request, CancellationToken cancellationToken)
     {
@@ -47,7 +47,7 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("login")]
+    [HttpPost("/api/auth/login")]
     [AllowAnonymous]
     public async Task<ActionResult<AuthResponseDto>> Login([FromBody] LoginRequestDto request, CancellationToken cancellationToken)
     {
@@ -57,7 +57,7 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("google")]
+    [HttpPost("/api/auth/google")]
     [AllowAnonymous]
     public async Task<ActionResult<GoogleLoginResponseDto>> GoogleLogin([FromBody] GoogleLoginRequestDto request, CancellationToken cancellationToken)
     {
@@ -70,7 +70,7 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("google/complete-role")]
+    [HttpPost("/api/auth/google/complete-role")]
     [AllowAnonymous]
     public async Task<ActionResult<AuthResponseDto>> CompleteGoogleRole([FromBody] CompleteGoogleRoleRequestDto request, CancellationToken cancellationToken)
     {
@@ -80,7 +80,7 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("refresh")]
+    [HttpPost("/api/auth/refresh")]
     [AllowAnonymous]
     public async Task<ActionResult<AuthResponseDto>> Refresh([FromBody] RefreshTokenRequestDto? request, CancellationToken cancellationToken)
     {
@@ -91,7 +91,7 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("logout")]
+    [HttpPost("/api/auth/logout")]
     [Authorize]
     public async Task<IActionResult> Logout([FromBody] LogoutRequestDto? request, CancellationToken cancellationToken)
     {
@@ -102,7 +102,7 @@ public class AuthController : ControllerBase
         return NoContent();
     }
 
-    [HttpPost("forgot-password")]
+    [HttpPost("/api/auth/forgot-password")]
     [AllowAnonymous]
     public async Task<ActionResult<MessageResponseDto>> ForgotPassword([FromBody] ForgotPasswordRequestDto request, CancellationToken cancellationToken)
     {
@@ -110,7 +110,7 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("reset-password")]
+    [HttpPost("/api/auth/reset-password")]
     [AllowAnonymous]
     public async Task<ActionResult<MessageResponseDto>> ResetPassword([FromBody] ResetPasswordRequestDto request, CancellationToken cancellationToken)
     {

@@ -69,6 +69,10 @@ public class AdminReportExamReviewDto
 
     public string Visibility { get; set; } = string.Empty;
 
+    public bool IsModeratedHidden { get; set; }
+
+    public string? ModerationReason { get; set; }
+
     public string AnswerVisibility { get; set; } = string.Empty;
 
     public bool HasAnswerKey { get; set; }

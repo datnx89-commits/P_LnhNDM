@@ -54,7 +54,7 @@ export class LoginPage implements AfterViewInit {
     this.initGoogleButton();
   }
 
-  protected submit(): void {
+  protected loginWithPassword(): void {
     this.errorMessage.set('');
     const email = this.email().trim();
     const password = this.password();

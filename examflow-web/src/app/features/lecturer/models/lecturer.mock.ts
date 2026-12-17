@@ -226,7 +226,7 @@ export const MOCK_COLLECTIONS: LecturerCollection[] = [
   {
     id: 2,
     title: 'Bộ đề ôn tập Động học — Vật lý 10',
-    description: 'Các đề trắc nghiệm chọn lọc giúp sinh viên ôn luyện Chương 1.',
+    description: 'Các đề trắc nghiệm chọn lọc giúp học sinh ôn luyện Chương 1.',
     subjectName: 'Vật lý',
     gradeLevelName: 'Lớp 10A',
     visibility: 'PRIVATE',
