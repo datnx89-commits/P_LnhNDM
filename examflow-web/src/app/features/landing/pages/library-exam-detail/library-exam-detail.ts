@@ -54,7 +54,7 @@ export class LibraryExamDetailPage implements OnInit {
       void this.router.navigate(['/student/exams', id]);
       return;
     }
-    this.toast.show('Vui lòng đăng nhập tài khoản Sinh viên để tải PDF và làm bài.', 'info');
+    this.toast.show('Vui lòng đăng nhập tài khoản Học sinh để tải PDF và làm bài.', 'info');
     void this.router.navigate(['/auth/login'], { queryParams: { returnUrl: `/student/exams/${id}` } });
   }
 }

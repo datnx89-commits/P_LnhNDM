@@ -47,14 +47,14 @@
       <div class="flex gap-xl flex-wrap">
         @if (session.isLoggedIn() && session.role() === 'LECTURER') {
           <div class="flex-col gap-xxs type-body-sm">
-            <strong class="strong-s1">Giảng viên</strong>
+            <strong class="strong-s1">Giáo viên</strong>
             <a routerLink="/lecturer/exams/new">Soạn đề &amp; Live Preview</a>
             <a routerLink="/lecturer/repository">Quản lý kho thư mục</a>
             <a routerLink="/lecturer/answer-sheets">Phiếu tô OMR &amp; Mã QR</a>
           </div>
         } @else if (session.isLoggedIn() && session.role() === 'STUDENT') {
           <div class="flex-col gap-xxs type-body-sm">
-            <strong class="strong-s1">Sinh viên</strong>
+            <strong class="strong-s1">Học sinh</strong>
             <a routerLink="/student/library">Thư viện đề công khai</a>
             <a routerLink="/student/bookmarks">Đề yêu thích đã lưu</a>
             <a routerLink="/student/history">Đối chiếu đáp án &amp; Chấm điểm</a>

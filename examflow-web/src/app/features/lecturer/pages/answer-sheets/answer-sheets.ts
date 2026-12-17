@@ -28,6 +28,7 @@ export class LecturerAnswerSheetsPage implements OnInit {
   protected readonly batchVariantCount = signal(4);
   protected readonly exporting = signal(false);
   protected readonly options = ['A', 'B', 'C', 'D'];
+  protected readonly quickCounts = [10, 20, 40, 50, 60, 100];
 
   protected readonly selectedHeaderName = computed(() => {
     const id = this.headerTemplateId();
@@ -50,9 +51,37 @@ export class LecturerAnswerSheetsPage implements OnInit {
     this.api.getAnswerSheetExams().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (list) => {
         this.exams.set(list);
-        if (list.length > 0) this.selectedExamId.set(list[0].examId);
+        if (list.length > 0) this.onSelectExam(list[0].examId);
       },
     });
+  }
+
+  protected setQuestionCount(raw: number | string): void {
+    const parsed = Math.trunc(Number(raw));
+    if (!Number.isFinite(parsed) || parsed < 1) return;
+    this.questionCount.set(Math.min(200, parsed));
+  }
+
+  protected onQuestionCountBlur(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const parsed = Math.trunc(Number(input.value));
+    const clamped = Number.isFinite(parsed) && parsed >= 1 ? Math.min(200, parsed) : this.questionCount();
+    this.questionCount.set(clamped);
+    input.value = String(clamped);
+  }
+
+  protected onSelectExam(examId: number | null): void {
+    this.selectedExamId.set(examId);
+    if (!examId) return;
+    const exam = this.exams().find((e) => e.examId === examId);
+    if (!exam) return;
+    if (exam.questionCount >= 1) {
+      this.setQuestionCount(exam.questionCount);
+    }
+    const normalizedSize = (exam.defaultPaperSize || '').toUpperCase();
+    if (normalizedSize === 'A4' || normalizedSize === 'A5' || normalizedSize === 'B5' || normalizedSize === 'LETTER') {
+      this.paperSize.set(normalizedSize);
+    }
   }
 
   protected exportOmrPdf(): void {

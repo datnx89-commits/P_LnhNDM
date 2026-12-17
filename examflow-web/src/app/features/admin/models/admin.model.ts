@@ -160,6 +160,7 @@ export interface AdminPublicExam {
   pdfDownloadCount: number;
   onlineAttemptCount: number;
   isModeratedHidden: boolean;
+  isPendingReview: boolean;
   moderationReason: string | null;
   moderatedBy: number | null;
   moderatedAt: string | null;
@@ -169,6 +170,35 @@ export interface AdminPublicExam {
 export interface AdminModerateExamRequest {
   isModeratedHidden: boolean;
   moderationReason?: string | null;
+}
+
+export interface AdminModerationExamReview {
+  id: number;
+  title: string;
+  materialType: string;
+  rawSourceText: string | null;
+  visibility: string;
+  isModeratedHidden: boolean;
+  isPendingReview: boolean;
+  moderationReason: string | null;
+  answerVisibility: string;
+  hasAnswerKey: boolean;
+  questions: AdminModerationQuestion[];
+}
+
+export interface AdminModerationQuestion {
+  id: number;
+  questionOrder: number;
+  questionType: string;
+  content: string;
+  explanation: string | null;
+  options: AdminModerationOption[];
+}
+
+export interface AdminModerationOption {
+  optionLabel: string;
+  content: string;
+  isCorrect: boolean;
 }
 
 export interface AdminErrorReport {
@@ -196,6 +226,8 @@ export interface AdminReportExamReview {
   materialType: string;
   rawSourceText: string | null;
   visibility: string;
+  isModeratedHidden: boolean;
+  moderationReason: string | null;
   answerVisibility: string;
   hasAnswerKey: boolean;
   questions: AdminReportExamQuestion[];

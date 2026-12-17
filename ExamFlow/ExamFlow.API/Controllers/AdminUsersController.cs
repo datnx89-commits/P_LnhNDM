@@ -56,6 +56,7 @@ public class AdminUsersController : AdminControllerBase
         [FromBody] AdminUpdateUserRequestDto request,
         CancellationToken cancellationToken)
     {
+        //Đổi vai trò / sửa thông tin
         AdminUserDto updated = await _userService.UpdateUserAsync(
             GetCurrentActorId(),
             GetClientIpAddress(),
@@ -71,6 +72,7 @@ public class AdminUsersController : AdminControllerBase
         [FromBody] AdminUpdateUserStatusRequestDto request,
         CancellationToken cancellationToken)
     {
+        //Khóa / mở khóa
         AdminUserDto updated = await _userService.UpdateUserStatusAsync(
             GetCurrentActorId(),
             GetClientIpAddress(),
@@ -81,6 +83,7 @@ public class AdminUsersController : AdminControllerBase
     }
 
     [HttpDelete("{id:long}")]
+    //chặn tự xóa, bảo vệ tài khoản admin theo quyền
     public async Task<IActionResult> DeleteUser(long id, CancellationToken cancellationToken)
     {
         await _userService.DeleteUserAsync(

@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using ExamFlow.Application.DTOs.Lecturer;
 using ExamFlow.Application.Interfaces.IServices;
 using Microsoft.AspNetCore.Authorization;
@@ -18,7 +18,7 @@ public class LecturerErrorReportsController : ControllerBase
         _reportService = reportService;
     }
 
-    [HttpGet]
+    [HttpGet("/api/lecturer/error-reports")]
     public async Task<ActionResult<List<LecturerErrorReportDto>>> GetReports(
         [FromQuery] string? status,
         [FromQuery] long? examId,
@@ -27,7 +27,7 @@ public class LecturerErrorReportsController : ControllerBase
         return Ok(await _reportService.GetReportsAsync(GetLecturerId(), status, examId, cancellationToken));
     }
 
-    [HttpPatch("{id:long}")]
+    [HttpPatch("/api/lecturer/error-reports/{id:long}")]
     public async Task<ActionResult<LecturerErrorReportDto>> HandleReport(
         long id,
         [FromBody] HandleErrorReportRequestDto request,

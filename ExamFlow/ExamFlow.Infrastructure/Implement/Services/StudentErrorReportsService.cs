@@ -89,7 +89,7 @@ public sealed class StudentErrorReportsService(
                     owner.Value.OwnerId,
                     "EXAM_ERROR_REPORTED",
                     "Có báo cáo lỗi đề mới",
-                    $"Sinh viên vừa báo lỗi cho đề \"{owner.Value.Title}\": {report.Description}",
+                    $"Học sinh vừa báo lỗi cho đề \"{owner.Value.Title}\": {report.Description}",
                     "EXAM_ERROR_REPORT",
                     report.Id,
                     cancellationToken);
@@ -104,7 +104,7 @@ public sealed class StudentErrorReportsService(
                     adminId,
                     "SYSTEM",
                     "Có báo cáo vi phạm / lỗi hệ thống mới",
-                    $"Sinh viên vừa gửi báo cáo ({report.Category}): {report.Description}",
+                    $"Học sinh vừa gửi báo cáo ({report.Category}): {report.Description}",
                     "EXAM_ERROR_REPORT",
                     report.Id,
                     cancellationToken);

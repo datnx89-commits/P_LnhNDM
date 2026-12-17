@@ -13,7 +13,7 @@
       </div>
     }
 
-    <form (ngSubmit)="submit()" class="flex-col gap-md">
+    <form class="flex-col gap-md">
       <div class="form-field">
         <label class="field-label" for="reg-name">Họ và tên</label>
         <input id="reg-name" name="fullName" type="text" class="text-input" placeholder="Nguyễn Văn A" required [ngModel]="fullName()" (ngModelChange)="fullName.set($event)" />
@@ -40,7 +40,7 @@
           <label class="card label-s1">
             <input type="radio" name="role" value="STUDENT" [checked]="role() === 'STUDENT'" (change)="role.set('STUDENT')" />
             <div>
-              <strong class="strong-s1">Sinh viên</strong>
+              <strong class="strong-s1">Học sinh</strong>
               <div class="div-s4">Tra cứu &amp; tự luyện</div>
             </div>
           </label>
@@ -48,14 +48,14 @@
           <label class="card label-s1">
             <input type="radio" name="role" value="LECTURER" [checked]="role() === 'LECTURER'" (change)="role.set('LECTURER')" />
             <div>
-              <strong class="strong-s1">Giảng viên</strong>
+              <strong class="strong-s1">Giáo viên</strong>
               <div class="div-s4">Soạn đề &amp; xuất PDF</div>
             </div>
           </label>
         </div>
       </div>
 
-      <button type="submit" class="btn btn-ink-full">Tạo tài khoản</button>
+      <button type="button" class="btn btn-ink-full" (click)="registerAccount()">Tạo tài khoản</button>
     </form>
 
     <div class="type-body-sm text-center">

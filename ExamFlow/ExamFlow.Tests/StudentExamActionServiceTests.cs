@@ -63,7 +63,7 @@ public sealed class StudentExamActionServiceTests
                    answer_visibility, has_answer_key, question_count,
                    NULL AS share_slug, pdf_download_count, online_attempt_count,
                    created_at, updated_at, owner_id AS lecturer_id,
-                   'Giảng viên' AS lecturer_name, 1 AS subject_id,
+                   'Giáo viên' AS lecturer_name, 1 AS subject_id,
                    'Toán' AS subject_name, NULL AS grade_level_id,
                    NULL AS grade_level_name
             FROM exams WHERE visibility = 'PUBLIC';

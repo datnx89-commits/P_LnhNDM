@@ -10,7 +10,7 @@
 
     <nav class="app-sidebar__nav" aria-label="Điều hướng không gian làm việc">
       @if (activeRole() === 'LECTURER') {
-        <div class="space-switcher" role="tablist" aria-label="Chuyển không gian Giảng viên">
+        <div class="space-switcher" role="tablist" aria-label="Chuyển không gian Giáo viên">
           <a
             routerLink="/lecturer/dashboard"
             class="space-switcher__btn"
@@ -119,7 +119,7 @@
         }
       } @else if (activeRole() === 'STUDENT') {
         <div>
-          <div class="sidebar-group__title">Không gian Sinh viên</div>
+          <div class="sidebar-group__title">Không gian Học sinh</div>
           <div class="sidebar-group__items">
             <a routerLink="/student/library" routerLinkActive="is-active" class="sidebar-item" (click)="closeSidebar()">
               <span class="sidebar-item__left">
