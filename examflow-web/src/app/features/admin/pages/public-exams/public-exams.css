@@ -35,3 +35,62 @@
 .td-s1 {
   padding: 28px;
 }
+
+.moderation-review__questions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 55vh;
+  overflow: auto;
+}
+
+.moderation-review__question {
+  padding: 14px;
+  border: 1px solid var(--color-border, #d9dee7);
+  border-radius: 10px;
+  background: var(--color-surface, #fff);
+}
+
+.moderation-review__heading,
+.moderation-review__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.moderation-review__content {
+  margin-top: 10px;
+  white-space: pre-wrap;
+}
+
+.moderation-review__options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.moderation-review__option {
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: var(--color-surface-muted, #f6f7f9);
+}
+
+.moderation-review__option--correct {
+  background: var(--color-emerald-soft, #eaf7ef);
+}
+
+.moderation-review__explanation,
+.moderation-review__source {
+  margin-top: 10px;
+  white-space: pre-wrap;
+}
+
+.moderation-review__source {
+  max-height: 55vh;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--color-surface-muted, #f6f7f9);
+}

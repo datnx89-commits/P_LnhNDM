@@ -452,6 +452,14 @@ public class LecturerExamService : ILecturerExamService
             throw new AppException(400, "Không xác định được Quản trị viên phụ trách kiểm duyệt đề này.");
         }
 
+        DateTime requestedAt = DateTime.UtcNow;
+        if (exam.ModeratedAt.HasValue && requestedAt <= exam.ModeratedAt.Value)
+        {
+            // Exams store DATETIME2(3); keep the request timestamp strictly after the hide timestamp.
+            requestedAt = exam.ModeratedAt.Value.AddMilliseconds(1);
+        }
+
+        exam.UpdatedAt = requestedAt;
         string title = $"Đề nghị duyệt lại đề \"{exam.Title}\"";
         await _notificationRepository.AddAsync(new Notification
         {
@@ -462,7 +470,7 @@ public class LecturerExamService : ILecturerExamService
             ReferenceType = "EXAM",
             ReferenceId = exam.Id,
             IsRead = false,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = requestedAt
         }, cancellationToken);
         await _notificationRepository.SaveChangesAsync(cancellationToken);
     }
