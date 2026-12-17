@@ -125,6 +125,10 @@ export class LecturerWorkspaceApiService {
     return this.http.post<LecturerExamSummary>(`${this.baseUrl}/exams/${id}/clone`, payload ?? {});
   }
 
+  requestExamReview(id: number): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/exams/${id}/request-review`, {});
+  }
+
   deleteExam(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/exams/${id}`);
   }

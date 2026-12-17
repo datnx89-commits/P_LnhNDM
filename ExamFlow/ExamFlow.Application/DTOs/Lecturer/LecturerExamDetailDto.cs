@@ -26,6 +26,10 @@ public class LecturerExamDetailDto
 
     public bool HasAnswerKey { get; set; }
 
+    public bool IsModeratedHidden { get; set; }
+
+    public string? ModerationReason { get; set; }
+
     public int QuestionCount { get; set; }
 
     public string? ShareSlug { get; set; }

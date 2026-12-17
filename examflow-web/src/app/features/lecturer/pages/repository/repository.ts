@@ -66,6 +66,7 @@ export class LecturerRepositoryPage implements OnInit {
   protected readonly confirmDeleteFolderTarget = signal<FolderNode | null>(null);
 
   protected readonly selectedExamIds = signal<Set<number>>(new Set());
+  protected readonly reviewRequestedExamIds = signal<Set<number>>(new Set());
   protected readonly showBulkMoveModal = signal(false);
   protected readonly bulkMoveFolderId = signal<number>(0);
   protected readonly showBulkPublishModal = signal(false);
@@ -212,6 +213,7 @@ export class LecturerRepositoryPage implements OnInit {
 
   protected openFolder(folderId: number): void {
     this.activeFolderId.set(folderId);
+    this.searchQuery.set('');
     this.selectedExamIds.set(new Set());
     const byId = new Map(this.folders().map((f) => [f.id, f]));
     this.collapsedFolderIds.update((prev) => {
@@ -229,6 +231,7 @@ export class LecturerRepositoryPage implements OnInit {
     const trail = this.breadcrumbFolders();
     const current = trail[trail.length - 1];
     this.activeFolderId.set(current?.parentId ?? null);
+    this.searchQuery.set('');
     this.selectedExamIds.set(new Set());
   }
 
@@ -428,6 +431,22 @@ export class LecturerRepositoryPage implements OnInit {
     this.publishTarget.set(exam);
     this.publishVisibility.set(exam.visibility);
     this.publishAnswerMode.set(exam.hasAnswerKey ? exam.answerVisibility : 'NONE');
+  }
+
+  protected requestExamReview(exam: LecturerExamSummary): void {
+    if (this.reviewRequestedExamIds().has(exam.id)) return;
+    this.api
+      .requestExamReview(exam.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.reviewRequestedExamIds.update((prev) => new Set(prev).add(exam.id));
+          this.toast.show(`Đã gửi thông báo đề nghị Quản trị viên duyệt lại đề "${exam.title}".`, 'success');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.toast.show(extractApiError(err, 'Không thể gửi yêu cầu duyệt lại.'), 'danger');
+        },
+      });
   }
 
   protected savePublishSettings(): void {

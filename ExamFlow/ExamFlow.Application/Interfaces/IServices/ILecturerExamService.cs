@@ -33,4 +33,6 @@ public interface ILecturerExamService
     Task<List<PublicExamStatDto>> GetPublicStatsAsync(long lecturerId, CancellationToken cancellationToken = default);
 
     Task<List<QuestionAnalyticsDto>> GetExamAnalyticsAsync(long lecturerId, long examId, CancellationToken cancellationToken = default);
+
+    Task RequestModerationReviewAsync(long lecturerId, long examId, CancellationToken cancellationToken = default);
 }

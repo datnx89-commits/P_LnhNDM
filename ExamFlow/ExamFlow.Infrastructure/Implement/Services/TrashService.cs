@@ -20,6 +20,10 @@ public class TrashService : ITrashService
     {
         string filter = string.IsNullOrWhiteSpace(type) ? "ALL" : type.Trim().ToUpperInvariant();
         DateTime nowUtc = DateTime.UtcNow;
+
+        // BR-09: Tự động xóa vĩnh viễn các mục đã quá 30 ngày trong Thùng rác trước khi hiển thị.
+        await PurgeExpiredItemsAsync(lecturerId, nowUtc, cancellationToken);
+
         var items = new List<TrashItemDto>();
 
         List<Folder> deletedFolders = (filter == "ALL" || filter == "FOLDER" || filter == "EXAM")
@@ -269,6 +273,35 @@ public class TrashService : ITrashService
         }
 
         return new BulkActionResultDto { AffectedCount = affected };
+    }
+
+    // Tự động gọi PermanentDeleteAsync cho các mục đã xóa quá 30 ngày.
+    private async Task PurgeExpiredItemsAsync(long lecturerId, DateTime nowUtc, CancellationToken cancellationToken)
+    {
+        DateTime cutoffUtc = nowUtc.AddDays(-RetentionDays);
+
+        List<Folder> deletedFolders = await _trashRepository.GetDeletedFoldersAsync(lecturerId, cancellationToken);
+        HashSet<long> deletedFolderIds = deletedFolders.Select(f => f.Id).ToHashSet();
+        List<Folder> expiredRootFolders = deletedFolders
+            .Where(f => f.DeletedAt <= cutoffUtc && (!f.ParentId.HasValue || !deletedFolderIds.Contains(f.ParentId.Value)))
+            .ToList();
+
+        foreach (Folder folder in expiredRootFolders)
+        {
+            await PermanentDeleteAsync(lecturerId, "FOLDER", folder.Id, cancellationToken);
+        }
+
+        List<Exam> deletedExams = await _trashRepository.GetDeletedExamsAsync(lecturerId, cancellationToken);
+        foreach (Exam exam in deletedExams.Where(e => e.DeletedAt <= cutoffUtc && !deletedFolderIds.Contains(e.FolderId)))
+        {
+            await PermanentDeleteAsync(lecturerId, "EXAM", exam.Id, cancellationToken);
+        }
+
+        List<ExamCollection> deletedCollections = await _trashRepository.GetDeletedCollectionsAsync(lecturerId, cancellationToken);
+        foreach (ExamCollection collection in deletedCollections.Where(c => c.DeletedAt <= cutoffUtc))
+        {
+            await PermanentDeleteAsync(lecturerId, "COLLECTION", collection.Id, cancellationToken);
+        }
     }
 
     private static string FormatFolderTrashName(string name, int childFolderCount, int childExamCount)
