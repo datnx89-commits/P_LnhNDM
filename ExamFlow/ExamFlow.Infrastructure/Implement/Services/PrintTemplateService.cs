@@ -251,8 +251,8 @@ public class PrintTemplateService : IPrintTemplateService
 
     public async Task<ExportedFileResultDto> ExportAnswerSheetPdfAsync(long lecturerId, ExportAnswerSheetPdfRequestDto request, CancellationToken cancellationToken = default)
     {
-        if (request.QuestionCount < 10 || request.QuestionCount > 200)
-            throw new AppException(400, "Số lượng câu hỏi trên phiếu tô phải nằm trong khoảng 10 đến 200.");
+        if (request.QuestionCount < 1 || request.QuestionCount > 200)
+            throw new AppException(400, "Số lượng câu hỏi trên phiếu tô phải nằm trong khoảng 1 đến 200.");
 
         request.PaperSize = NormalizePaperSize(request.PaperSize);
         HeaderTemplate? headerTemplate = request.HeaderTemplateId.HasValue
@@ -278,8 +278,8 @@ public class PrintTemplateService : IPrintTemplateService
 
     public async Task<ExportedFileResultDto> ExportAnswerSheetBatchPdfAsync(long lecturerId, ExportOmrBatchRequestDto request, CancellationToken cancellationToken = default)
     {
-        if (request.QuestionCount < 10 || request.QuestionCount > 200)
-            throw new AppException(400, "Số lượng câu hỏi trên phiếu tô phải nằm trong khoảng 10 đến 200.");
+        if (request.QuestionCount < 1 || request.QuestionCount > 200)
+            throw new AppException(400, "Số lượng câu hỏi trên phiếu tô phải nằm trong khoảng 1 đến 200.");
         if (request.VariantCount < 2 || request.VariantCount > 20)
             throw new AppException(400, "Số lượng mã đề trên gói phiếu OMR phải từ 2 đến 20.");
 
