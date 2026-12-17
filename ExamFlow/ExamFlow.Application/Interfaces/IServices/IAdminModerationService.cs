@@ -9,6 +9,10 @@ public interface IAdminModerationService
         AdminModerationQueryDto query,
         CancellationToken cancellationToken = default);
 
+    Task<AdminModerationExamReviewDto> GetPublicExamReviewAsync(
+        long examId,
+        CancellationToken cancellationToken = default);
+
     Task<AdminPublicExamDto> ModerateExamAsync(
         long actorId,
         string? ipAddress,

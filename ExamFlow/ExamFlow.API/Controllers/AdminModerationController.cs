@@ -18,6 +18,7 @@ public class AdminModerationController : AdminControllerBase
     [HttpGet]
     public async Task<ActionResult<PagedResultDto<AdminPublicExamDto>>> GetPublicExams(
         [FromQuery] bool? isModeratedHidden,
+        [FromQuery] string? status,
         [FromQuery] long? subjectId,
         [FromQuery] string? q,
         [FromQuery] int page = 1,
@@ -28,12 +29,22 @@ public class AdminModerationController : AdminControllerBase
         PagedResultDto<AdminPublicExamDto> result = await _moderationService.GetPublicExamsAsync(new AdminModerationQueryDto
         {
             IsModeratedHidden = isModeratedHidden,
+            Status = status,
             SubjectId = subjectId,
             Q = q,
             Page = page,
             PageSize = pageSize,
             Sort = sort
         }, cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("{id:long}/review")]
+    public async Task<ActionResult<AdminModerationExamReviewDto>> GetExamReview(
+        long id,
+        CancellationToken cancellationToken)
+    {
+        AdminModerationExamReviewDto result = await _moderationService.GetPublicExamReviewAsync(id, cancellationToken);
         return Ok(result);
     }
 

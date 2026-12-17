@@ -695,6 +695,9 @@ public class AdminServiceTests
                 ModeratedAt = e.ModeratedAt
             });
         }
+
+        public Task<AdminModerationExamReviewDto?> GetPublicExamReviewAsync(long examId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<AdminModerationExamReviewDto?>(null);
     }
 
     private sealed class InMemoryErrorReportRepo : IAdminErrorReportRepository

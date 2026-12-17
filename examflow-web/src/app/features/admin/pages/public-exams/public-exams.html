@@ -27,7 +27,8 @@
       aria-label="Lọc theo trạng thái kiểm duyệt">
       <option value="">Mọi trạng thái</option>
       <option value="VISIBLE">Đang hiển thị</option>
-      <option value="HIDDEN">Đã ẩn vi phạm</option>
+      <option value="HIDDEN">Đã ẩn</option>
+      <option value="PENDING_REVIEW">Chờ kiểm duyệt</option>
     </select>
     <button type="button" class="btn btn-secondary btn-xs" (click)="applyFilters()" [disabled]="loading()">Tìm kiếm</button>
     @if (query().trim() || statusFilter()) {
@@ -60,19 +61,23 @@
                   {{ exam.subjectName }}@if (exam.gradeLevelName) { / {{ exam.gradeLevelName }} }
                 </div>
                 @if (exam.isModeratedHidden && exam.moderationReason) {
-                  <div class="type-body-sm div-s3">Lý do ẩn: {{ exam.moderationReason }}</div>
+                  <div class="type-body-sm div-s3">{{ exam.isPendingReview ? 'Lý do ẩn trước đó: ' : 'Lý do ẩn: ' }}{{ exam.moderationReason }}</div>
                 }
               </td>
               <td>{{ exam.lecturerName }}</td>
               <td class="type-mono th-s1">{{ exam.questionCount }}</td>
               <td>
-                <span class="badge" [class]="exam.isModeratedHidden ? 'badge-rose' : 'badge-emerald'">
-                  {{ exam.isModeratedHidden ? 'Đã ẩn vi phạm' : 'Đang hiển thị' }}
+                <span class="badge" [class]="exam.isPendingReview ? 'badge-amber' : (exam.isModeratedHidden ? 'badge-rose' : 'badge-emerald')">
+                  {{ exam.isPendingReview ? 'Chờ kiểm duyệt' : (exam.isModeratedHidden ? 'Đã ẩn vi phạm' : 'Đang hiển thị') }}
                 </span>
               </td>
               <td class="th-s1">
                 <div class="flex gap-xxs div-s4">
-                  @if (!exam.isModeratedHidden) {
+                  <button type="button" class="btn btn-secondary btn-xs" (click)="openReviewModal(exam)">Xem đề</button>
+                  @if (exam.isPendingReview) {
+                    <button type="button" class="btn btn-primary btn-xs" (click)="openModerateModal(exam, false)">Duyệt / khôi phục</button>
+                    <button type="button" class="btn btn-danger btn-xs" (click)="openModerateModal(exam, true)">Từ chối, giữ ẩn</button>
+                  } @else if (!exam.isModeratedHidden) {
                     <button type="button" class="btn btn-danger btn-xs" (click)="openModerateModal(exam, true)">Ẩn đề vi phạm</button>
                   } @else {
                     <button type="button" class="btn btn-secondary btn-xs" (click)="openModerateModal(exam, false)">Khôi phục hiển thị</button>
@@ -98,7 +103,9 @@
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h3 class="modal-title">
-          {{ targetHideState() ? 'Ẩn / Gỡ đề công khai vi phạm' : 'Khôi phục hiển thị đề công khai' }}
+          {{ targetHideState() && exam.isPendingReview
+            ? 'Từ chối bản sửa và giữ đề ở trạng thái ẩn'
+            : (targetHideState() ? 'Ẩn / Gỡ đề công khai vi phạm' : 'Khôi phục hiển thị đề công khai') }}
         </h3>
         <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeModal()" [disabled]="submitting()">
           <ef-icon name="close" [size]="16" />
@@ -109,7 +116,11 @@
           <div class="alert" [class]="targetHideState() ? 'alert--rose' : 'alert--sky'">
             @if (targetHideState()) {
               <span>
-                Đề <strong>{{ exam.title }}</strong> (GV: {{ exam.lecturerName }}) sẽ bị gỡ khỏi thư viện công khai, gửi thông báo tới giáo viên và lưu nhật ký hoạt động.
+                @if (exam.isPendingReview) {
+                  Bản sửa của đề <strong>{{ exam.title }}</strong> (GV: {{ exam.lecturerName }}) không được duyệt. Đề tiếp tục bị ẩn; giáo viên được thông báo và thao tác được ghi nhật ký.
+                } @else {
+                  Đề <strong>{{ exam.title }}</strong> (GV: {{ exam.lecturerName }}) sẽ bị gỡ khỏi thư viện công khai, gửi thông báo tới giáo viên và lưu nhật ký hoạt động.
+                }
               </span>
             } @else {
               <span>
@@ -122,7 +133,9 @@
           }
           <div class="form-field">
             <label class="field-label" for="adm-mod-reason">
-              {{ targetHideState() ? 'Lý do kiểm duyệt (bắt buộc)' : 'Ghi chú khôi phục (tùy chọn)' }}
+              {{ targetHideState()
+                ? (exam.isPendingReview ? 'Lý do từ chối bản sửa (bắt buộc)' : 'Lý do kiểm duyệt (bắt buộc)')
+                : 'Ghi chú khôi phục (tùy chọn)' }}
             </label>
             <textarea
               id="adm-mod-reason"
@@ -137,10 +150,76 @@
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" (click)="closeModal()" [disabled]="submitting()">Hủy</button>
           <button type="submit" class="btn" [class]="targetHideState() ? 'btn-danger' : 'btn-primary'" [disabled]="submitting()">
-            {{ submitting() ? 'Đang xử lý...' : (targetHideState() ? 'Xác nhận ẩn đề' : 'Xác nhận khôi phục') }}
+            {{ submitting()
+              ? 'Đang xử lý...'
+              : (targetHideState()
+                ? (exam.isPendingReview ? 'Xác nhận từ chối, giữ ẩn' : 'Xác nhận ẩn đề')
+                : 'Xác nhận khôi phục') }}
           </button>
         </div>
       </form>
+    </div>
+  </div>
+}
+
+@if (reviewTarget(); as target) {
+  <div class="modal-backdrop" (click)="closeReviewModal()">
+    <div class="modal-panel modal-panel--lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Kiểm tra đề: {{ target.title }}</h3>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Đóng" (click)="closeReviewModal()">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body flex-col gap-sm">
+        @if (reviewLoading()) {
+          <div class="alert alert--sky">Đang tải đề và đáp án...</div>
+        } @else if (reviewError()) {
+          <div class="alert alert--rose flex justify-between items-center gap-sm">
+            <span>{{ reviewError() }}</span>
+            <button type="button" class="btn btn-secondary btn-xs" (click)="retryReview()">Thử lại</button>
+          </div>
+        } @else if (reviewExam(); as exam) {
+          @if (exam.moderationReason) {
+            <div class="alert alert--rose">Lý do ẩn trước đó: {{ exam.moderationReason }}</div>
+          }
+          @if (exam.questions.length > 0) {
+            <div class="moderation-review__questions">
+              @for (question of exam.questions; track question.id) {
+                <article class="moderation-review__question">
+                  <div class="moderation-review__heading">
+                    <strong>Câu {{ question.questionOrder }}</strong>
+                    <span class="badge badge-grey">{{ question.questionType }}</span>
+                  </div>
+                  <div class="moderation-review__content">{{ question.content }}</div>
+                  @if (question.options.length > 0) {
+                    <div class="moderation-review__options">
+                      @for (option of question.options; track option.optionLabel) {
+                        <div class="moderation-review__option" [class.moderation-review__option--correct]="option.isCorrect">
+                          <span><strong>{{ option.optionLabel }}.</strong> {{ option.content }}</span>
+                          @if (option.isCorrect) {
+                            <span class="badge badge-emerald">Đáp án hệ thống</span>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                  @if (question.explanation) {
+                    <div class="moderation-review__explanation"><strong>Giải thích:</strong> {{ question.explanation }}</div>
+                  }
+                </article>
+              }
+            </div>
+          } @else if (exam.rawSourceText) {
+            <div class="moderation-review__source">{{ exam.rawSourceText }}</div>
+          } @else {
+            <div class="type-body-sm">Đề chưa có nội dung câu hỏi đã phân tích.</div>
+          }
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeReviewModal()">Đóng</button>
+      </div>
     </div>
   </div>
 }

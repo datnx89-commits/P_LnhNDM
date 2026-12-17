@@ -12,4 +12,6 @@ public interface IAdminModerationRepository
     Task<Exam?> GetPublicExamForModerationAsync(long examId, CancellationToken cancellationToken = default);
 
     Task<AdminPublicExamDto?> GetPublicExamDtoByIdAsync(long examId, CancellationToken cancellationToken = default);
+
+    Task<AdminModerationExamReviewDto?> GetPublicExamReviewAsync(long examId, CancellationToken cancellationToken = default);
 }
