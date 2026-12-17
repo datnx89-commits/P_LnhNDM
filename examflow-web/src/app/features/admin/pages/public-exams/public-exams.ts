@@ -4,7 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { ToastService } from '@core/services/toast';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
 import { AdminPaginationBar } from '../../components/admin-pagination/admin-pagination';
-import { AdminPagination, AdminPublicExam, extractApiError } from '../../models/admin.model';
+import {
+  AdminModerationExamReview,
+  AdminPagination,
+  AdminPublicExam,
+  extractApiError,
+} from '../../models/admin.model';
 import { AdminApiService } from '../../services/admin-api';
 
 @Component({
@@ -12,7 +17,7 @@ import { AdminApiService } from '../../services/admin-api';
   standalone: true,
   imports: [FormsModule, EfIcon, AdminPaginationBar],
   host: {
-    '(document:keydown.escape)': 'closeModal()',
+    '(document:keydown.escape)': 'closeActiveModal()',
   },
   templateUrl: './public-exams.html',
   styleUrl: './public-exams.css',
@@ -29,10 +34,14 @@ export class AdminPublicExamsPage implements OnInit {
   protected readonly submitting = signal(false);
 
   protected readonly query = signal('');
-  protected readonly statusFilter = signal<'' | 'VISIBLE' | 'HIDDEN'>('');
+  protected readonly statusFilter = signal<'' | 'VISIBLE' | 'HIDDEN' | 'PENDING_REVIEW'>('');
   protected readonly page = signal(1);
 
   protected readonly moderatingExam = signal<AdminPublicExam | null>(null);
+  protected readonly reviewTarget = signal<AdminPublicExam | null>(null);
+  protected readonly reviewExam = signal<AdminModerationExamReview | null>(null);
+  protected readonly reviewLoading = signal(false);
+  protected readonly reviewError = signal('');
   protected readonly targetHideState = signal(true);
   protected readonly formError = signal('');
   protected moderationReason = '';
@@ -46,11 +55,10 @@ export class AdminPublicExamsPage implements OnInit {
     this.loading.set(true);
     this.loadError.set('');
 
-    const status = this.statusFilter();
     this.adminApi
       .getModerationExams({
         q: this.query().trim() || undefined,
-        isModeratedHidden: status === '' ? undefined : status === 'HIDDEN',
+        status: this.statusFilter() || undefined,
         page: targetPage,
         pageSize: 20,
       })
@@ -91,11 +99,52 @@ export class AdminPublicExamsPage implements OnInit {
     this.formError.set('');
   }
 
+  protected closeActiveModal(): void {
+    if (this.reviewTarget()) {
+      this.closeReviewModal();
+      return;
+    }
+    this.closeModal();
+  }
+
+  protected openReviewModal(exam: AdminPublicExam): void {
+    this.reviewTarget.set(exam);
+    this.reviewExam.set(null);
+    this.reviewLoading.set(true);
+    this.reviewError.set('');
+    this.adminApi
+      .getModerationExamReview(exam.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (review) => {
+          this.reviewExam.set(review);
+          this.reviewLoading.set(false);
+        },
+        error: (err) => {
+          this.reviewError.set(extractApiError(err, 'Không thể tải nội dung đề để kiểm tra.'));
+          this.reviewLoading.set(false);
+        },
+      });
+  }
+
+  protected retryReview(): void {
+    const target = this.reviewTarget();
+    if (target) this.openReviewModal(target);
+  }
+
+  protected closeReviewModal(): void {
+    this.reviewTarget.set(null);
+    this.reviewExam.set(null);
+    this.reviewLoading.set(false);
+    this.reviewError.set('');
+  }
+
   protected confirmModeration(): void {
     const exam = this.moderatingExam();
     const hide = this.targetHideState();
     const reason = this.moderationReason.trim();
     if (!exam) return;
+    const rejectingRevision = hide && exam.isPendingReview;
 
     if (hide && !reason) {
       this.formError.set('Vui lòng nhập lý do kiểm duyệt để gửi giáo viên và ghi Audit Log.');
@@ -116,9 +165,11 @@ export class AdminPublicExamsPage implements OnInit {
           this.moderatingExam.set(null);
           this.exams.update((list) => list.map((item) => (item.id === updated.id ? updated : item)));
           this.toast.show(
-            hide
-              ? 'Đã ẩn đề công khai, gửi thông báo cho giáo viên & ghi Audit Log.'
-              : `Đã khôi phục hiển thị đề "${updated.title}", thông báo giáo viên & ghi Audit Log.`,
+            rejectingRevision
+              ? 'Đã từ chối bản sửa và giữ đề ở trạng thái ẩn; giáo viên đã được thông báo.'
+              : hide
+                ? 'Đã ẩn đề công khai, gửi thông báo cho giáo viên & ghi Audit Log.'
+                : `Đã khôi phục hiển thị đề "${updated.title}", thông báo giáo viên & ghi Audit Log.`,
             hide ? 'info' : 'success',
           );
         },

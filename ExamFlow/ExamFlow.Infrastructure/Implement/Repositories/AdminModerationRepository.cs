@@ -27,7 +27,23 @@ public class AdminModerationRepository : IAdminModerationRepository
         IQueryable<Exam> baseQuery = _dbContext.Exams.AsNoTracking()
             .Where(e => e.Visibility == "PUBLIC" && e.DeletedAt == null);
 
-        if (query.IsModeratedHidden.HasValue)
+        if (!string.IsNullOrWhiteSpace(query.Status))
+        {
+            string status = query.Status.Trim().ToUpperInvariant();
+            baseQuery = status switch
+            {
+                "VISIBLE" => baseQuery.Where(e => !e.IsModeratedHidden),
+                "HIDDEN" => baseQuery.Where(e =>
+                    e.IsModeratedHidden
+                    && (e.ModeratedAt == null || e.UpdatedAt <= e.ModeratedAt.Value)),
+                "PENDING_REVIEW" => baseQuery.Where(e =>
+                    e.IsModeratedHidden
+                    && e.ModeratedAt != null
+                    && e.UpdatedAt > e.ModeratedAt.Value),
+                _ => baseQuery
+            };
+        }
+        else if (query.IsModeratedHidden.HasValue)
         {
             baseQuery = baseQuery.Where(e => e.IsModeratedHidden == query.IsModeratedHidden.Value);
         }
@@ -88,6 +104,7 @@ public class AdminModerationRepository : IAdminModerationRepository
                 e.ModerationReason,
                 e.ModeratedBy,
                 e.ModeratedAt,
+                e.UpdatedAt,
                 e.CreatedAt
             })
             .ToListAsync(cancellationToken);
@@ -111,6 +128,9 @@ public class AdminModerationRepository : IAdminModerationRepository
                 PdfDownloadCount = r.PdfDownloadCount,
                 OnlineAttemptCount = r.OnlineAttemptCount,
                 IsModeratedHidden = r.IsModeratedHidden,
+                IsPendingReview = r.IsModeratedHidden
+                    && r.ModeratedAt.HasValue
+                    && r.UpdatedAt > r.ModeratedAt.Value,
                 ModerationReason = r.ModerationReason,
                 ModeratedBy = r.ModeratedBy,
                 ModeratedAt = r.ModeratedAt,
@@ -148,6 +168,7 @@ public class AdminModerationRepository : IAdminModerationRepository
                 e.ModerationReason,
                 e.ModeratedBy,
                 e.ModeratedAt,
+                e.UpdatedAt,
                 e.CreatedAt
             })
             .FirstOrDefaultAsync(cancellationToken);
@@ -176,11 +197,58 @@ public class AdminModerationRepository : IAdminModerationRepository
             PdfDownloadCount = row.PdfDownloadCount,
             OnlineAttemptCount = row.OnlineAttemptCount,
             IsModeratedHidden = row.IsModeratedHidden,
+            IsPendingReview = row.IsModeratedHidden
+                && row.ModeratedAt.HasValue
+                && row.UpdatedAt > row.ModeratedAt.Value,
             ModerationReason = row.ModerationReason,
             ModeratedBy = row.ModeratedBy,
             ModeratedAt = row.ModeratedAt,
             CreatedAt = row.CreatedAt
         };
+    }
+
+    public Task<AdminModerationExamReviewDto?> GetPublicExamReviewAsync(
+        long examId,
+        CancellationToken cancellationToken = default)
+    {
+        return _dbContext.Exams.AsNoTracking()
+            .Where(e => e.Id == examId && e.Visibility == "PUBLIC" && e.DeletedAt == null)
+            .Select(e => new AdminModerationExamReviewDto
+            {
+                Id = e.Id,
+                Title = e.Title,
+                MaterialType = e.MaterialType,
+                RawSourceText = e.RawSourceText,
+                Visibility = e.Visibility,
+                IsModeratedHidden = e.IsModeratedHidden,
+                IsPendingReview = e.IsModeratedHidden
+                    && e.ModeratedAt != null
+                    && e.UpdatedAt > e.ModeratedAt.Value,
+                ModerationReason = e.ModerationReason,
+                AnswerVisibility = e.AnswerVisibility,
+                HasAnswerKey = e.HasAnswerKey,
+                Questions = e.ExamQuestions
+                    .OrderBy(q => q.QuestionOrder)
+                    .Select(q => new AdminModerationQuestionDto
+                    {
+                        Id = q.Id,
+                        QuestionOrder = q.QuestionOrder,
+                        QuestionType = q.QuestionType,
+                        Content = q.Content,
+                        Explanation = q.Explanation,
+                        Options = q.QuestionOptions
+                            .OrderBy(o => o.OptionOrder)
+                            .Select(o => new AdminModerationOptionDto
+                            {
+                                OptionLabel = o.OptionLabel,
+                                Content = o.Content,
+                                IsCorrect = o.IsCorrect
+                            })
+                            .ToList()
+                    })
+                    .ToList()
+            })
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     private async Task<Dictionary<long, FolderNodeInfo>> LoadFolderHierarchyAsync(CancellationToken cancellationToken)
