@@ -78,26 +78,18 @@ public class TrashService : ITrashService
             }
 
             // Khôi phục trọn nhánh: thư mục cha + toàn bộ thư mục con + bài kiểm tra bên trong.
-            List<long> subtreeIds = CollectSubtreeIds(id, deletedFolders);
-            foreach (long folderId in subtreeIds)
+            HashSet<long> subtreeIds = CollectSubtreeIds(id, deletedFolders).ToHashSet();
+            foreach (Folder toRestore in deletedFolders.Where(f => subtreeIds.Contains(f.Id)))
             {
-                Folder? toRestore = await _trashRepository.GetDeletedFolderByIdAsync(folderId, lecturerId, cancellationToken);
-                if (toRestore is not null)
-                {
-                    toRestore.DeletedAt = null;
-                    toRestore.UpdatedAt = nowUtc;
-                }
+                toRestore.DeletedAt = null;
+                toRestore.UpdatedAt = nowUtc;
             }
 
             List<Exam> deletedExams = await _trashRepository.GetDeletedExamsAsync(lecturerId, cancellationToken);
             foreach (Exam exam in deletedExams.Where(e => subtreeIds.Contains(e.FolderId)))
             {
-                Exam? trackedExam = await _trashRepository.GetDeletedExamByIdAsync(exam.Id, lecturerId, cancellationToken);
-                if (trackedExam is not null)
-                {
-                    trackedExam.DeletedAt = null;
-                    trackedExam.UpdatedAt = nowUtc;
-                }
+                exam.DeletedAt = null;
+                exam.UpdatedAt = nowUtc;
             }
 
             await _trashRepository.SaveChangesAsync(cancellationToken);
@@ -142,37 +134,25 @@ public class TrashService : ITrashService
         List<Folder> deletedFolders = await _trashRepository.GetDeletedFoldersAsync(lecturerId, cancellationToken);
         foreach (Folder folder in deletedFolders)
         {
-            Folder? tracked = await _trashRepository.GetDeletedFolderByIdAsync(folder.Id, lecturerId, cancellationToken);
-            if (tracked is not null)
-            {
-                tracked.DeletedAt = null;
-                tracked.UpdatedAt = nowUtc;
-                affected++;
-            }
+            folder.DeletedAt = null;
+            folder.UpdatedAt = nowUtc;
+            affected++;
         }
 
         List<Exam> deletedExams = await _trashRepository.GetDeletedExamsAsync(lecturerId, cancellationToken);
         foreach (Exam exam in deletedExams)
         {
-            Exam? tracked = await _trashRepository.GetDeletedExamByIdAsync(exam.Id, lecturerId, cancellationToken);
-            if (tracked is not null)
-            {
-                tracked.DeletedAt = null;
-                tracked.UpdatedAt = nowUtc;
-                affected++;
-            }
+            exam.DeletedAt = null;
+            exam.UpdatedAt = nowUtc;
+            affected++;
         }
 
         List<ExamCollection> deletedCollections = await _trashRepository.GetDeletedCollectionsAsync(lecturerId, cancellationToken);
         foreach (ExamCollection collection in deletedCollections)
         {
-            ExamCollection? tracked = await _trashRepository.GetDeletedCollectionByIdAsync(collection.Id, lecturerId, cancellationToken);
-            if (tracked is not null)
-            {
-                tracked.DeletedAt = null;
-                tracked.UpdatedAt = nowUtc;
-                affected++;
-            }
+            collection.DeletedAt = null;
+            collection.UpdatedAt = nowUtc;
+            affected++;
         }
 
         if (affected > 0)
@@ -216,10 +196,10 @@ public class TrashService : ITrashService
             }
 
             // Xóa thư mục theo thứ tự ngược (con sâu nhất trước, cha cuối cùng) để không vướng FK_folders_parent.
+            Dictionary<long, Folder> folderById = deletedFolders.ToDictionary(f => f.Id);
             for (int i = subtreeIds.Count - 1; i >= 0; i--)
             {
-                Folder? toRemove = await _trashRepository.GetDeletedFolderByIdAsync(subtreeIds[i], lecturerId, cancellationToken);
-                if (toRemove is not null)
+                if (folderById.TryGetValue(subtreeIds[i], out Folder? toRemove))
                 {
                     _trashRepository.RemoveFolder(toRemove);
                     await _trashRepository.SaveChangesAsync(cancellationToken);
@@ -260,13 +240,13 @@ public class TrashService : ITrashService
             .Where(f => !f.ParentId.HasValue || !deletedFolderIds.Contains(f.ParentId.Value))
             .ToList();
 
+        Dictionary<long, Folder> deletedFolderMap = deletedFolders.ToDictionary(f => f.Id);
         foreach (Folder root in rootDeletedFolders)
         {
             List<long> subtreeIds = CollectSubtreeIds(root.Id, deletedFolders);
             for (int i = subtreeIds.Count - 1; i >= 0; i--)
             {
-                Folder? tracked = await _trashRepository.GetDeletedFolderByIdAsync(subtreeIds[i], lecturerId, cancellationToken);
-                if (tracked is not null)
+                if (deletedFolderMap.TryGetValue(subtreeIds[i], out Folder? tracked))
                 {
                     _trashRepository.RemoveFolder(tracked);
                     await _trashRepository.SaveChangesAsync(cancellationToken);
@@ -279,12 +259,8 @@ public class TrashService : ITrashService
         List<ExamCollection> deletedCollections = await _trashRepository.GetDeletedCollectionsAsync(lecturerId, cancellationToken);
         foreach (ExamCollection collection in deletedCollections)
         {
-            ExamCollection? tracked = await _trashRepository.GetDeletedCollectionByIdAsync(collection.Id, lecturerId, cancellationToken);
-            if (tracked is not null)
-            {
-                _trashRepository.RemoveCollection(tracked);
-                affected++;
-            }
+            _trashRepository.RemoveCollection(collection);
+            affected++;
         }
 
         if (deletedCollections.Count > 0)

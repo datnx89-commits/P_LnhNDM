@@ -18,40 +18,40 @@ public class LecturerFoldersController : ControllerBase
         _folderService = folderService;
     }
 
-    [HttpGet("tree")]
-    public async Task<ActionResult<List<FolderNodeDto>>> GetTree(CancellationToken cancellationToken)
+    [HttpGet("/api/lecturer/folders/tree")]
+    public async Task<ActionResult<List<FolderNodeDto>>> GetFolderTree(CancellationToken cancellationToken)
     {
         return Ok(await _folderService.GetTreeAsync(GetLecturerId(), cancellationToken));
     }
 
-    [HttpGet("{id:long}")]
-    public async Task<ActionResult<FolderDetailDto>> GetDetail(long id, CancellationToken cancellationToken)
+    [HttpGet("/api/lecturer/folders/{id:long}")]
+    public async Task<ActionResult<FolderDetailDto>> GetFolderDetail(long id, CancellationToken cancellationToken)
     {
         return Ok(await _folderService.GetDetailAsync(GetLecturerId(), id, cancellationToken));
     }
 
-    [HttpPost]
-    public async Task<ActionResult<FolderNodeDto>> Create([FromBody] CreateFolderRequestDto request, CancellationToken cancellationToken)
+    [HttpPost("/api/lecturer/folders")]
+    public async Task<ActionResult<FolderNodeDto>> CreateFolder([FromBody] CreateFolderRequestDto request, CancellationToken cancellationToken)
     {
         FolderNodeDto created = await _folderService.CreateAsync(GetLecturerId(), request, cancellationToken);
         return StatusCode(201, created);
     }
 
-    [HttpPatch("{id:long}")]
-    public async Task<ActionResult<FolderNodeDto>> Update(long id, [FromBody] UpdateFolderRequestDto request, CancellationToken cancellationToken)
+    [HttpPatch("/api/lecturer/folders/{id:long}")]
+    public async Task<ActionResult<FolderNodeDto>> UpdateFolder(long id, [FromBody] UpdateFolderRequestDto request, CancellationToken cancellationToken)
     {
         return Ok(await _folderService.UpdateAsync(GetLecturerId(), id, request, cancellationToken));
     }
 
-    [HttpPatch("{id:long}/visibility")]
-    public async Task<IActionResult> UpdateVisibility(long id, [FromBody] UpdateVisibilityRequestDto request, CancellationToken cancellationToken)
+    [HttpPatch("/api/lecturer/folders/{id:long}/visibility")]
+    public async Task<IActionResult> UpdateFolderExamsVisibility(long id, [FromBody] UpdateVisibilityRequestDto request, CancellationToken cancellationToken)
     {
         await _folderService.UpdateFolderExamsVisibilityAsync(GetLecturerId(), id, request, cancellationToken);
         return NoContent();
     }
 
-    [HttpDelete("{id:long}")]
-    public async Task<IActionResult> SoftDelete(long id, CancellationToken cancellationToken)
+    [HttpDelete("/api/lecturer/folders/{id:long}")]
+    public async Task<IActionResult> SoftDeleteFolder(long id, CancellationToken cancellationToken)
     {
         await _folderService.SoftDeleteAsync(GetLecturerId(), id, cancellationToken);
         return NoContent();

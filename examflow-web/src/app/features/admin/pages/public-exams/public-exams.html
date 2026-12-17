@@ -16,7 +16,7 @@
     <input
       type="text"
       class="text-input input-s1"
-      placeholder="Tìm tên đề, môn học, giảng viên..."
+      placeholder="Tìm tên đề, môn học, giáo viên..."
       [ngModel]="query()"
       (ngModelChange)="query.set($event)"
       (keyup.enter)="applyFilters()" />
@@ -40,7 +40,7 @@
       <thead>
         <tr>
           <th>Đề công khai</th>
-          <th>Giảng viên</th>
+          <th>Giáo viên</th>
           <th class="th-s1">Câu</th>
           <th>Kiểm duyệt</th>
           <th class="th-s1">Thao tác</th>
@@ -109,11 +109,11 @@
           <div class="alert" [class]="targetHideState() ? 'alert--rose' : 'alert--sky'">
             @if (targetHideState()) {
               <span>
-                Đề <strong>{{ exam.title }}</strong> (GV: {{ exam.lecturerName }}) sẽ bị gỡ khỏi thư viện công khai, gửi thông báo tới giảng viên và lưu nhật ký hoạt động.
+                Đề <strong>{{ exam.title }}</strong> (GV: {{ exam.lecturerName }}) sẽ bị gỡ khỏi thư viện công khai, gửi thông báo tới giáo viên và lưu nhật ký hoạt động.
               </span>
             } @else {
               <span>
-                Đề <strong>{{ exam.title }}</strong> (GV: {{ exam.lecturerName }}) sẽ được hiển thị trở lại trên thư viện công khai, gửi thông báo tới giảng viên và lưu nhật ký hoạt động.
+                Đề <strong>{{ exam.title }}</strong> (GV: {{ exam.lecturerName }}) sẽ được hiển thị trở lại trên thư viện công khai, gửi thông báo tới giáo viên và lưu nhật ký hoạt động.
               </span>
             }
           </div>
@@ -129,7 +129,7 @@
               name="moderationReason"
               class="textarea-input"
               rows="3"
-              placeholder="Nhập lý do/ghi chú gửi giảng viên & lưu Audit Log..."
+              placeholder="Nhập lý do/ghi chú gửi giáo viên & lưu Audit Log..."
               [(ngModel)]="moderationReason"
               [required]="targetHideState()"></textarea>
           </div>

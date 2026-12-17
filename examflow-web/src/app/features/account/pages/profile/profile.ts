@@ -52,9 +52,9 @@ export class ProfilePage implements OnInit {
       case 'ADMIN':
         return 'Quản trị viên';
       case 'STUDENT':
-        return 'Sinh viên';
+        return 'Học sinh';
       default:
-        return 'Giảng viên';
+        return 'Giáo viên';
     }
   });
 

@@ -24,7 +24,7 @@ public class AdminErrorReportRepository : IAdminErrorReportRepository
     {
         (int page, int pageSize) = PaginationHelper.Normalize(query.Page, query.PageSize);
 
-        // Chỉ lấy báo cáo thuộc phạm vi Admin (VIOLATION_OR_SYSTEM), tách biệt khỏi EXAM_CONTENT của giảng viên.
+        // Chỉ lấy báo cáo thuộc phạm vi Admin (VIOLATION_OR_SYSTEM), tách biệt khỏi EXAM_CONTENT của giáo viên.
         IQueryable<ExamErrorReport> baseQuery = _dbContext.ExamErrorReports.AsNoTracking()
             .Where(r => r.ReportScope == ScopeViolationOrSystem);
 

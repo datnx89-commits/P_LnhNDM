@@ -111,7 +111,7 @@ public class FolderService : IFolderService
             return MapToDto(rootFolder, 0);
         }
 
-        // Cấp 2 trở đi: Kiểm tra thư mục cha thuộc đúng giảng viên này.
+        // Cấp 2 trở đi: Kiểm tra thư mục cha thuộc đúng giáo viên này.
         Folder parent = await _folderRepository.GetByIdForOwnerAsync(request.ParentId.Value, lecturerId, false, cancellationToken)
             ?? throw new AppException(404, "Không tìm thấy thư mục cha.");
 
@@ -119,7 +119,7 @@ public class FolderService : IFolderService
         GradeLevel? gradeLevel = null;
         string name = (request.Name ?? string.Empty).Trim();
 
-        // Cấp 2 (BR-06): Gắn Khối / Lớp chuẩn của Admin, vẫn cho phép giảng viên đặt tên tự do.
+        // Cấp 2 (BR-06): Gắn Khối / Lớp chuẩn của Admin, vẫn cho phép giáo viên đặt tên tự do.
         if (parent.Level == 1)
         {
             if (!request.GradeLevelId.HasValue)
@@ -273,7 +273,7 @@ public class FolderService : IFolderService
         foreach (Exam exam in exams)
         {
             exam.Visibility = visibility;
-            exam.AnswerVisibility = answerVisibility;
+            exam.AnswerVisibility = answerVisibility == "WITH_ANSWERS" && exam.HasAnswerKey ? "WITH_ANSWERS" : "NONE";
             exam.UpdatedAt = nowUtc;
         }
 

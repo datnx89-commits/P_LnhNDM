@@ -85,13 +85,13 @@ export class HomePage implements OnInit {
       route: '/lecturer/exams/new',
       icon: 'file-text',
       title: 'Soạn đề & Xuất PDF',
-      meta: 'Giảng viên · Khổ A4 / A5 / B5',
+      meta: 'Giáo viên · Khổ A4 / A5 / B5',
     },
     {
       route: '/lecturer/collections',
       icon: 'layers',
       title: 'Trộn mã đề & Bộ đề',
-      meta: 'Giảng viên · Đảo câu & đáp án',
+      meta: 'Giáo viên · Đảo câu & đáp án',
     },
     {
       route: '/library',
@@ -103,7 +103,7 @@ export class HomePage implements OnInit {
       route: '/student/offline-check',
       icon: 'qr',
       title: 'Quét QR / Dò đáp án',
-      meta: 'Sinh viên · Đối chiếu đề giấy',
+      meta: 'Học sinh · Đối chiếu đề giấy',
     },
   ];
 
@@ -111,7 +111,7 @@ export class HomePage implements OnInit {
     {
       route: '/lecturer/exams/new',
       role: 'lecturer',
-      roleLabel: 'Giảng viên',
+      roleLabel: 'Giáo viên',
       tag: 'PDF',
       title: 'Soạn đề & Live PDF Preview',
       desc: 'Dán văn bản thô hoặc nhập .docx/.txt, tự tách câu hỏi và xem trước bản in chuẩn A4/A5/B5.',
@@ -125,7 +125,7 @@ export class HomePage implements OnInit {
     {
       route: '/lecturer/repository',
       role: 'lecturer',
-      roleLabel: 'Giảng viên',
+      roleLabel: 'Giáo viên',
       tag: 'KHO ĐỀ',
       title: 'Kho đề & Cây thư mục',
       desc: 'Phân loại đề khoa học theo Môn học, Khối lớp và thư mục con; bật công khai hoặc lưu nháp.',
@@ -139,7 +139,7 @@ export class HomePage implements OnInit {
     {
       route: '/lecturer/collections',
       role: 'lecturer',
-      roleLabel: 'Giảng viên',
+      roleLabel: 'Giáo viên',
       tag: 'BỘ ĐỀ',
       title: 'Trộn mã đề & Bộ đề',
       desc: 'Gom nhóm bài kiểm tra và sinh nhiều mã đề trộn thứ tự câu hỏi kèm bảng đáp án chuẩn.',
@@ -153,7 +153,7 @@ export class HomePage implements OnInit {
     {
       route: '/lecturer/answer-sheets',
       role: 'lecturer',
-      roleLabel: 'Giảng viên',
+      roleLabel: 'Giáo viên',
       tag: 'OMR',
       title: 'Phiếu tô OMR & Mã QR',
       desc: 'Tạo phiếu trả lời trắc nghiệm đồng bộ số câu và gắn mã QR tra cứu đáp án nhanh.',
@@ -167,7 +167,7 @@ export class HomePage implements OnInit {
     {
       route: '/library',
       role: 'student',
-      roleLabel: 'Sinh viên',
+      roleLabel: 'Học sinh',
       tag: 'THƯ VIỆN',
       title: 'Thư viện đề công khai',
       desc: 'Tìm đề ôn tập theo Môn học, Khối lớp và tải bản PDF sạch không đáp án để tự luyện.',
@@ -181,7 +181,7 @@ export class HomePage implements OnInit {
     {
       route: '/student/library',
       role: 'student',
-      roleLabel: 'Sinh viên',
+      roleLabel: 'Học sinh',
       tag: 'ONLINE',
       title: 'Thi thử trực tuyến & Tự chấm',
       desc: 'Làm bài trắc nghiệm trực tiếp với bộ đếm giờ, nộp bài là có điểm và giải thích đáp án ngay.',
@@ -195,7 +195,7 @@ export class HomePage implements OnInit {
     {
       route: '/student/offline-check',
       role: 'student',
-      roleLabel: 'Sinh viên',
+      roleLabel: 'Học sinh',
       tag: 'QR',
       title: 'Dò đáp án đề in giấy',
       desc: 'Làm xong trên giấy, nhập đáp án hoặc quét mã QR trên tờ đề để hệ thống chấm tự động.',
@@ -209,7 +209,7 @@ export class HomePage implements OnInit {
     {
       route: '/student/history',
       role: 'student',
-      roleLabel: 'Sinh viên',
+      roleLabel: 'Học sinh',
       tag: 'THỐNG KÊ',
       title: 'Lịch sử & Thống kê ôn tập',
       desc: 'Xem lại các lần làm bài, điểm số qua từng môn và danh sách đề thi đã đánh dấu lưu.',

@@ -9,6 +9,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
+    // errorInterceptor đặt trước để authInterceptor bắt 401 và tự refresh token trước khi đá ra trang login.
+    provideHttpClient(withInterceptors([errorInterceptor, authInterceptor])),
   ],
 };

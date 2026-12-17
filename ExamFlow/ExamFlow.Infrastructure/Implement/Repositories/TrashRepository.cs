@@ -17,7 +17,6 @@ public class TrashRepository : ITrashRepository
     public Task<List<Folder>> GetDeletedFoldersAsync(long ownerId, CancellationToken cancellationToken = default)
     {
         return _dbContext.Folders
-            .AsNoTracking()
             .Where(f => f.OwnerId == ownerId && f.DeletedAt != null)
             .OrderByDescending(f => f.DeletedAt)
             .ToListAsync(cancellationToken);
@@ -26,7 +25,6 @@ public class TrashRepository : ITrashRepository
     public Task<List<Exam>> GetDeletedExamsAsync(long ownerId, CancellationToken cancellationToken = default)
     {
         return _dbContext.Exams
-            .AsNoTracking()
             .Where(e => e.OwnerId == ownerId && e.DeletedAt != null)
             .OrderByDescending(e => e.DeletedAt)
             .ToListAsync(cancellationToken);
@@ -35,7 +33,6 @@ public class TrashRepository : ITrashRepository
     public Task<List<ExamCollection>> GetDeletedCollectionsAsync(long ownerId, CancellationToken cancellationToken = default)
     {
         return _dbContext.ExamCollections
-            .AsNoTracking()
             .Where(c => c.OwnerId == ownerId && c.DeletedAt != null)
             .OrderByDescending(c => c.DeletedAt)
             .ToListAsync(cancellationToken);

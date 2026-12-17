@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using ExamFlow.Application.Common;
 using ExamFlow.Application.DTOs.Notifications;
 using ExamFlow.Application.Interfaces.IServices;
@@ -19,7 +19,7 @@ public class MeNotificationsController : ControllerBase
         _notificationService = notificationService;
     }
 
-    [HttpGet]
+    [HttpGet("/api/me/notifications")]
     public async Task<ActionResult<PagedResultDto<NotificationItemDto>>> GetNotifications(
         [FromQuery] bool? isRead,
         [FromQuery] int page = 1,
@@ -36,7 +36,7 @@ public class MeNotificationsController : ControllerBase
         return Ok(result);
     }
 
-    [HttpGet("unread-count")]
+    [HttpGet("/api/me/notifications/unread-count")]
     public async Task<ActionResult<UnreadCountResponseDto>> GetUnreadCount(CancellationToken cancellationToken)
     {
         long userId = GetCurrentUserId();
@@ -44,7 +44,7 @@ public class MeNotificationsController : ControllerBase
         return Ok(result);
     }
 
-    [HttpGet("{id:long}")]
+    [HttpGet("/api/me/notifications/{id:long}")]
     public async Task<ActionResult<NotificationItemDto>> GetNotificationById(long id, CancellationToken cancellationToken)
     {
         long userId = GetCurrentUserId();
@@ -52,7 +52,7 @@ public class MeNotificationsController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPatch("{id:long}/read")]
+    [HttpPatch("/api/me/notifications/{id:long}/read")]
     public async Task<IActionResult> MarkAsRead(long id, CancellationToken cancellationToken)
     {
         long userId = GetCurrentUserId();
@@ -60,7 +60,7 @@ public class MeNotificationsController : ControllerBase
         return NoContent();
     }
 
-    [HttpPatch("read-all")]
+    [HttpPatch("/api/me/notifications/read-all")]
     public async Task<IActionResult> MarkAllAsRead(CancellationToken cancellationToken)
     {
         long userId = GetCurrentUserId();
@@ -68,7 +68,7 @@ public class MeNotificationsController : ControllerBase
         return NoContent();
     }
 
-    [HttpDelete("{id:long}")]
+    [HttpDelete("/api/me/notifications/{id:long}")]
     public async Task<IActionResult> DeleteNotification(long id, CancellationToken cancellationToken)
     {
         long userId = GetCurrentUserId();
@@ -76,7 +76,7 @@ public class MeNotificationsController : ControllerBase
         return NoContent();
     }
 
-    [HttpDelete("read")]
+    [HttpDelete("/api/me/notifications/read")]
     public async Task<ActionResult<DeleteNotificationsResultDto>> DeleteReadNotifications(CancellationToken cancellationToken)
     {
         long userId = GetCurrentUserId();

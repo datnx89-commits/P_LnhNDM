@@ -153,7 +153,7 @@ public sealed class StudentSqlServerIntegrationTests
         var lecturer = new User
         {
             Email = "lecturer@student-test.invalid",
-            FullName = "Giảng viên thử nghiệm",
+            FullName = "Giáo viên thử nghiệm",
             Role = "LECTURER",
             Status = "ACTIVE",
             CreatedAt = DateTime.UtcNow,
@@ -162,7 +162,7 @@ public sealed class StudentSqlServerIntegrationTests
         var student = new User
         {
             Email = "student@student-test.invalid",
-            FullName = "Sinh viên thử nghiệm",
+            FullName = "Học sinh thử nghiệm",
             Role = "STUDENT",
             Status = "ACTIVE",
             CreatedAt = DateTime.UtcNow,

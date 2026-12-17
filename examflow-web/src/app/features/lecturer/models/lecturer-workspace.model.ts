@@ -44,6 +44,7 @@ export interface LecturerExamSummary {
   defaultPaperSize: string;
   visibility: VisibilityMode;
   answerVisibility: AnswerVisibilityMode;
+  hasAnswerKey: boolean;
   questionCount: number;
   shareSlug: string | null;
   pdfDownloadCount: number;
@@ -86,6 +87,8 @@ export interface LecturerExamDetail {
   materialType: string;
   rawSourceText: string | null;
   defaultPaperSize: string;
+  headerTemplateId: number | null;
+  printLayoutPresetId: number | null;
   visibility: VisibilityMode;
   answerVisibility: AnswerVisibilityMode;
   hasAnswerKey: boolean;

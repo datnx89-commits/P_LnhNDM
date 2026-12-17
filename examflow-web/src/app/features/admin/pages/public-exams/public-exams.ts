@@ -98,7 +98,7 @@ export class AdminPublicExamsPage implements OnInit {
     if (!exam) return;
 
     if (hide && !reason) {
-      this.formError.set('Vui lòng nhập lý do kiểm duyệt để gửi giảng viên và ghi Audit Log.');
+      this.formError.set('Vui lòng nhập lý do kiểm duyệt để gửi giáo viên và ghi Audit Log.');
       return;
     }
 
@@ -117,8 +117,8 @@ export class AdminPublicExamsPage implements OnInit {
           this.exams.update((list) => list.map((item) => (item.id === updated.id ? updated : item)));
           this.toast.show(
             hide
-              ? 'Đã ẩn đề công khai, gửi thông báo cho giảng viên & ghi Audit Log.'
-              : `Đã khôi phục hiển thị đề "${updated.title}", thông báo giảng viên & ghi Audit Log.`,
+              ? 'Đã ẩn đề công khai, gửi thông báo cho giáo viên & ghi Audit Log.'
+              : `Đã khôi phục hiển thị đề "${updated.title}", thông báo giáo viên & ghi Audit Log.`,
             hide ? 'info' : 'success',
           );
         },

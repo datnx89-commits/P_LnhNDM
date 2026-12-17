@@ -210,8 +210,8 @@ public class LecturerServicesTests
     {
         var folder1 = new Folder { Id = 1, OwnerId = 1, Level = 1, Name = "Toán" };
         var folder2 = new Folder { Id = 2, OwnerId = 1, Level = 1, Name = "Lý" };
-        var exam1 = new Exam { Id = 10, OwnerId = 1, FolderId = 1, Title = "Đề 1", Visibility = "PRIVATE", AnswerVisibility = "NONE" };
-        var exam2 = new Exam { Id = 11, OwnerId = 1, FolderId = 1, Title = "Đề 2", Visibility = "PRIVATE", AnswerVisibility = "NONE" };
+        var exam1 = new Exam { Id = 10, OwnerId = 1, FolderId = 1, Title = "Đề 1", HasAnswerKey = true, Visibility = "PRIVATE", AnswerVisibility = "NONE" };
+        var exam2 = new Exam { Id = 11, OwnerId = 1, FolderId = 1, Title = "Đề 2", HasAnswerKey = true, Visibility = "PRIVATE", AnswerVisibility = "NONE" };
 
         var examRepo = new FakeLecturerExamRepo(exam1, exam2);
         var folderRepo = new FakeFolderRepo(folder1, folder2);
@@ -338,6 +338,25 @@ public class LecturerServicesTests
         Assert.Equal(3, emptied.AffectedCount);
         Assert.Equal(new long[] { 10 }, emptyRepo.HardDeletedExamIds);
         Assert.Equal(new long[] { 2, 1 }, emptyRepo.RemovedFolderIds);
+    }
+
+    [Fact]
+    public async Task LecturerExamService_UpdateVisibility_RejectsWithAnswers_WhenExamHasNoAnswerKey()
+    {
+        var examNoKey = new Exam { Id = 50, OwnerId = 1, FolderId = 1, Title = "Đề không đáp án", HasAnswerKey = false, Visibility = "PRIVATE", AnswerVisibility = "NONE" };
+        var service = new LecturerExamService(new FakeLecturerExamRepo(examNoKey), new FakeFolderRepo());
+
+        await Assert.ThrowsAsync<AppException>(() =>
+            service.UpdateVisibilityAsync(1, 50, new UpdateVisibilityRequestDto { Visibility = "PUBLIC", AnswerVisibility = "WITH_ANSWERS" }));
+
+        await service.BulkUpdateVisibilityAsync(1, new BulkVisibilityExamsRequestDto
+        {
+            ExamIds = new List<long> { 50 },
+            Visibility = "PUBLIC",
+            AnswerVisibility = "WITH_ANSWERS"
+        });
+        Assert.Equal("PUBLIC", examNoKey.Visibility);
+        Assert.Equal("NONE", examNoKey.AnswerVisibility);
     }
 
     private class FakeNotificationRepo : INotificationRepository

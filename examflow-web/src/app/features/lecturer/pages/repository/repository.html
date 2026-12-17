@@ -276,16 +276,26 @@
         <label class="field-label">Trạng thái hiển thị</label>
         <select class="select-input" [ngModel]="publishVisibility()" (ngModelChange)="publishVisibility.set($event)">
           <option value="PUBLIC">Công khai lên Thư viện chung</option>
-          <option value="PRIVATE">Riêng tư (Ẩn khỏi Sinh viên)</option>
+          <option value="PRIVATE">Riêng tư (Ẩn khỏi Học sinh)</option>
         </select>
       </div>
+      @if (publishVisibility() === 'PUBLIC') {
       <div class="form-field">
         <label class="field-label">Chế độ đáp án</label>
-        <select class="select-input" [ngModel]="publishAnswerMode()" (ngModelChange)="publishAnswerMode.set($event)">
+        <select class="select-input" [ngModel]="publishAnswerMode()" (ngModelChange)="publishAnswerMode.set($event)"
+          [disabled]="!target.hasAnswerKey">
+          @if (target.hasAnswerKey) {
           <option value="WITH_ANSWERS">Công khai kèm đáp án (Cho phép đối chiếu &amp; chấm điểm)</option>
+          }
           <option value="NONE">Chỉ công khai đề (Ẩn hoàn toàn đáp án)</option>
         </select>
+        @if (!target.hasAnswerKey) {
+        <div class="type-body-sm">
+          Đề thi này chưa có đáp án nên chỉ hỗ trợ công khai đề (ẩn đáp án).
+        </div>
+        }
       </div>
+      }
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-secondary" (click)="publishTarget.set(null)">Hủy</button>
@@ -483,7 +493,7 @@
         <label class="field-label">Trạng thái hiển thị</label>
         <select class="select-input" [ngModel]="bulkVisibility()" (ngModelChange)="bulkVisibility.set($event)">
           <option value="PUBLIC">Công khai lên Thư viện chung</option>
-          <option value="PRIVATE">Riêng tư (Ẩn khỏi Sinh viên)</option>
+          <option value="PRIVATE">Riêng tư (Ẩn khỏi Học sinh)</option>
         </select>
       </div>
       @if (bulkVisibility() === 'PUBLIC') {

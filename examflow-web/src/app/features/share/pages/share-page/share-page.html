@@ -30,14 +30,14 @@
       </div>
 
       <p class="type-body-sm p-s1">
-        Giảng viên:
+        Giáo viên:
         <strong>{{ item.lecturerName }}</strong>
         · {{ item.questionCount }} câu hỏi
       </p>
 
       @if (item.resourceType === 'EXAM') {
         <div class="flex gap-sm flex-wrap div-s5">
-          <a [routerLink]="['/student/exams', item.resourceId]" class="btn btn-primary">Mở trang ôn tập Sinh viên →</a>
+          <a [routerLink]="['/student/exams', item.resourceId]" class="btn btn-primary">Mở trang ôn tập Học sinh →</a>
           @if (item.hasAnswerKey) {
             <a [routerLink]="['/student/exams', item.resourceId, 'offline-check']" class="btn btn-secondary">Đối chiếu đáp án ngay (QR)</a>
           }

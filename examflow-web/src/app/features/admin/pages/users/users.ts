@@ -130,7 +130,7 @@ export class AdminUsersPage implements OnInit {
 
   protected roleLabel(role: AdminUserRole): string {
     if (role === 'ADMIN') return 'Quản trị viên';
-    return role === 'LECTURER' ? 'Giảng viên' : 'Sinh viên';
+    return role === 'LECTURER' ? 'Giáo viên' : 'Học sinh';
   }
 
   protected roleBadgeClass(role: AdminUserRole): string {

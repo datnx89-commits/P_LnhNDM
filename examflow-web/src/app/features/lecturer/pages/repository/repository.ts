@@ -427,15 +427,18 @@ export class LecturerRepositoryPage implements OnInit {
   protected openPublishModal(exam: LecturerExamSummary): void {
     this.publishTarget.set(exam);
     this.publishVisibility.set(exam.visibility);
-    this.publishAnswerMode.set(exam.answerVisibility);
+    this.publishAnswerMode.set(exam.hasAnswerKey ? exam.answerVisibility : 'NONE');
   }
 
   protected savePublishSettings(): void {
     const target = this.publishTarget();
     if (!target) return;
 
+    const answerMode: AnswerVisibilityMode =
+      this.publishVisibility() === 'PUBLIC' && target.hasAnswerKey ? this.publishAnswerMode() : 'NONE';
+
     this.api
-      .updateExamVisibility(target.id, this.publishVisibility(), this.publishAnswerMode())
+      .updateExamVisibility(target.id, this.publishVisibility(), answerMode)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {

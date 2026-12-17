@@ -94,6 +94,8 @@ public class LecturerExamService : ILecturerExamService
             MaterialType = exam.MaterialType,
             RawSourceText = exam.RawSourceText,
             DefaultPaperSize = exam.DefaultPaperSize,
+            HeaderTemplateId = exam.HeaderTemplateId,
+            PrintLayoutPresetId = exam.PrintLayoutPresetId,
             Visibility = exam.Visibility,
             AnswerVisibility = exam.AnswerVisibility,
             HasAnswerKey = exam.HasAnswerKey,
@@ -163,6 +165,11 @@ public class LecturerExamService : ILecturerExamService
 
         Exam exam = await _examRepository.GetByIdForOwnerAsync(examId, lecturerId, false, cancellationToken)
             ?? throw new AppException(404, "Không tìm thấy bài kiểm tra.");
+
+        if (answerVisibility == "WITH_ANSWERS" && !exam.HasAnswerKey)
+        {
+            throw new AppException(400, "Đề thi này chưa có đáp án nên không thể bật chế độ công khai kèm đáp án.");
+        }
 
         exam.Visibility = visibility;
         exam.AnswerVisibility = answerVisibility;
@@ -314,7 +321,7 @@ public class LecturerExamService : ILecturerExamService
         foreach (Exam exam in exams)
         {
             exam.Visibility = visibility;
-            exam.AnswerVisibility = answerVisibility;
+            exam.AnswerVisibility = answerVisibility == "WITH_ANSWERS" && exam.HasAnswerKey ? "WITH_ANSWERS" : "NONE";
             exam.UpdatedAt = nowUtc;
         }
 
@@ -425,6 +432,7 @@ public class LecturerExamService : ILecturerExamService
             DefaultPaperSize = exam.DefaultPaperSize,
             Visibility = exam.Visibility,
             AnswerVisibility = exam.AnswerVisibility,
+            HasAnswerKey = exam.HasAnswerKey,
             QuestionCount = exam.QuestionCount,
             ShareSlug = exam.ShareSlug,
             PdfDownloadCount = exam.PdfDownloadCount,
