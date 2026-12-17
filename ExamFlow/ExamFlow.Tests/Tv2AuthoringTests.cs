@@ -193,6 +193,26 @@ public class Tv2AuthoringTests
         Assert.Equal("%PDF", Encoding.ASCII.GetString(cleanPdf.Content, 0, 4));
     }
 
+    [Fact]
+    public async Task PrintTemplateService_ExportOmr_SupportsShortExamCounts()
+    {
+        var repo = new FakeExamAuthoringRepository { StoredExam = BuildSampleExam(ownerId: 10) };
+        var service = new PrintTemplateService(
+            new FakeHeaderTemplateRepository(),
+            new FakePrintLayoutPresetRepository(),
+            repo,
+            new ExamPdfGeneratorService());
+
+        ExportedFileResultDto singleQ = await service.ExportAnswerSheetPdfAsync(10, new ExportAnswerSheetPdfRequestDto { QuestionCount = 1, PaperSize = "A4" });
+        ExportedFileResultDto twoQ = await service.ExportAnswerSheetPdfAsync(10, new ExportAnswerSheetPdfRequestDto { QuestionCount = 2, PaperSize = "A4" });
+        ExportedFileResultDto keyTwoQ = await service.ExportAnswerSheetKeyPdfAsync(10, new ExportOmrKeyRequestDto { ExamId = 1, PaperSize = "A4" });
+
+        Assert.Equal("%PDF", Encoding.ASCII.GetString(singleQ.Content, 0, 4));
+        Assert.Equal("phieu_to_omr_2cau_a4.pdf", twoQ.FileName);
+        Assert.Equal("%PDF", Encoding.ASCII.GetString(twoQ.Content, 0, 4));
+        Assert.Equal("%PDF", Encoding.ASCII.GetString(keyTwoQ.Content, 0, 4));
+    }
+
     private static ExamAuthoringService BuildService(FakeExamAuthoringRepository repo) => new(
         repo,
         new FakeHeaderTemplateRepository(),

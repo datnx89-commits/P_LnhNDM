@@ -190,7 +190,7 @@ public class ExamPdfGeneratorService : IExamPdfGeneratorService
             WriteBytesEntry(archive, keyPdf.FileName, keyPdf.Content);
 
             ExportedFileResultDto omrPdf = GenerateAnswerSheetPdf(
-                new ExportAnswerSheetPdfRequestDto { QuestionCount = Math.Max(10, exam.QuestionCount), PaperSize = options.PaperSize, ShowIdBoxes = true },
+                new ExportAnswerSheetPdfRequestDto { QuestionCount = Math.Max(1, exam.QuestionCount), PaperSize = options.PaperSize, ShowIdBoxes = true },
                 headerTemplate);
             WriteBytesEntry(archive, omrPdf.FileName, omrPdf.Content);
 
@@ -217,7 +217,7 @@ public class ExamPdfGeneratorService : IExamPdfGeneratorService
                 q => q.QuestionOptions.Where(o => o.IsCorrect).Select(o => o.OptionLabel.ToUpperInvariant()).ToHashSet());
 
         return RenderOmrDocument(
-            Math.Max(10, exam.QuestionCount),
+            Math.Max(1, exam.QuestionCount),
             options.PaperSize,
             options.ShowIdBoxes,
             headerTemplate,
@@ -393,7 +393,7 @@ public class ExamPdfGeneratorService : IExamPdfGeneratorService
         string heading,
         Dictionary<int, HashSet<string>>? filledAnswers)
     {
-        int columnCount = totalQuestions <= 40 ? 2 : totalQuestions <= 90 ? 3 : 4;
+        int columnCount = totalQuestions <= 1 ? 1 : totalQuestions <= 40 ? 2 : totalQuestions <= 90 ? 3 : 4;
         int rowsPerColumn = (int)Math.Ceiling(totalQuestions / (double)columnCount);
 
         page.Size(pageSize);
@@ -437,6 +437,7 @@ public class ExamPdfGeneratorService : IExamPdfGeneratorService
                 for (int c = 0; c < columnCount; c++)
                 {
                     int start = c * rowsPerColumn + 1;
+                    if (start > totalQuestions) continue;
                     int end = Math.Min(totalQuestions, (c + 1) * rowsPerColumn);
 
                     gridRow.RelativeItem().Border(0.75f).BorderColor(Colors.Grey.Lighten1).Padding(5).Column(qCol =>
