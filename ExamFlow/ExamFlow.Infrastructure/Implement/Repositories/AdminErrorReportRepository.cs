@@ -137,6 +137,8 @@ public class AdminErrorReportRepository : IAdminErrorReportRepository
                 MaterialType = r.Exam.MaterialType,
                 RawSourceText = r.Exam.RawSourceText,
                 Visibility = r.Exam.Visibility,
+                IsModeratedHidden = r.Exam.IsModeratedHidden,
+                ModerationReason = r.Exam.ModerationReason,
                 AnswerVisibility = r.Exam.AnswerVisibility,
                 HasAnswerKey = r.Exam.HasAnswerKey,
                 Questions = r.Exam.ExamQuestions

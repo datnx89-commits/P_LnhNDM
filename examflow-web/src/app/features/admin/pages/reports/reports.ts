@@ -33,6 +33,7 @@ export class AdminReportsPage implements OnInit {
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly submitting = signal(false);
+  protected readonly moderationSubmitting = signal(false);
 
   protected readonly query = signal('');
   protected readonly statusFilter = signal<'' | AdminReportStatus>('');
@@ -44,6 +45,9 @@ export class AdminReportsPage implements OnInit {
   protected readonly examLoading = signal(false);
   protected readonly examLoadError = signal('');
   protected readonly formError = signal('');
+  protected readonly moderationError = signal('');
+  protected readonly reportModerationTarget = signal<boolean | null>(null);
+  protected moderationReason = '';
   protected resolveForm = {
     status: 'RESOLVED' as Exclude<AdminReportStatus, 'PENDING'>,
     handlerNote: '',
@@ -177,13 +181,69 @@ export class AdminReportsPage implements OnInit {
   }
 
   protected closeModal(): void {
-    if (this.submitting()) return;
+    if (this.submitting() || this.moderationSubmitting()) return;
     this.examRequestVersion += 1;
     this.activeReport.set(null);
     this.reportExam.set(null);
     this.examLoading.set(false);
     this.examLoadError.set('');
     this.formError.set('');
+    this.moderationError.set('');
+    this.reportModerationTarget.set(null);
+  }
+
+  protected openReportModeration(hide: boolean): void {
+    this.moderationError.set('');
+    this.moderationReason = '';
+    this.reportModerationTarget.set(hide);
+  }
+
+  protected cancelReportModeration(): void {
+    if (this.moderationSubmitting()) return;
+    this.reportModerationTarget.set(null);
+    this.moderationError.set('');
+  }
+
+  protected confirmReportModeration(): void {
+    const exam = this.reportExam();
+    const hide = this.reportModerationTarget();
+    const reason = this.moderationReason.trim();
+    if (!exam || hide === null) return;
+    if (exam.visibility !== 'PUBLIC') {
+      this.moderationError.set('Chỉ đề công khai mới có thể ẩn hoặc khôi phục bằng chức năng kiểm duyệt.');
+      return;
+    }
+    if (hide && !reason) {
+      this.moderationError.set('Vui lòng nhập lý do kiểm duyệt khi ẩn đề.');
+      return;
+    }
+
+    this.moderationSubmitting.set(true);
+    this.moderationError.set('');
+    this.adminApi
+      .moderateExam(exam.id, { isModeratedHidden: hide, moderationReason: reason || null })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.moderationSubmitting.set(false);
+          this.reportExam.update((current) => current ? {
+            ...current,
+            isModeratedHidden: updated.isModeratedHidden,
+            moderationReason: updated.moderationReason,
+          } : current);
+          this.reportModerationTarget.set(null);
+          this.toast.show(
+            hide
+              ? 'Đã ẩn đề công khai, gửi thông báo cho giảng viên và ghi Audit Log.'
+              : 'Đã khôi phục hiển thị đề, gửi thông báo cho giảng viên và ghi Audit Log.',
+            hide ? 'info' : 'success',
+          );
+        },
+        error: (err) => {
+          this.moderationSubmitting.set(false);
+          this.moderationError.set(extractApiError(err, 'Không thể cập nhật trạng thái kiểm duyệt đề.'));
+        },
+      });
   }
 
   protected submitResolution(): void {

@@ -138,6 +138,11 @@ public class AdminUserService : IAdminUserService
             ?? throw new AppException(404, "Không tìm thấy người dùng.");
 
         bool actorIsSuperAdmin = IsSuperAdminEmail(actor.Email);
+        if (request.Role is not null && user.Role == "ADMIN" && targetUserId != actorId && !actorIsSuperAdmin)
+        {
+            throw new AppException(403, "Chỉ tài khoản Admin tổng mới được chỉnh sửa quyền của tài khoản Admin khác.");
+        }
+
         string requestedFullName = request.FullName is not null ? request.FullName.Trim() : user.FullName;
         string? requestedPhone = request.Phone is not null
             ? (string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim())
@@ -243,6 +248,9 @@ public class AdminUserService : IAdminUserService
         AdminUpdateUserStatusRequestDto request,
         CancellationToken cancellationToken = default)
     {
+        User actor = await _userRepository.GetByIdReadOnlyAsync(actorId, cancellationToken)
+            ?? throw new AppException(401, "Không xác định được tài khoản Quản trị viên đang thực hiện.");
+
         string nextStatus = (request.Status ?? string.Empty).Trim().ToUpperInvariant();
         if (nextStatus is not ("ACTIVE" or "LOCKED"))
         {
@@ -258,6 +266,11 @@ public class AdminUserService : IAdminUserService
         User user = await _userRepository.GetByIdForUpdateAsync(targetUserId, cancellationToken)
             ?? throw new AppException(404, "Không tìm thấy người dùng.");
 
+        if (user.Role == "ADMIN" && targetUserId != actorId && !IsSuperAdminEmail(actor.Email))
+        {
+            throw new AppException(403, "Chỉ tài khoản Admin tổng mới được khóa hoặc mở khóa tài khoản Admin khác.");
+        }
+
         if (targetUserId == actorId && nextStatus == "LOCKED")
         {
             throw new AppException(422, "Không thể tự khóa tài khoản của chính bạn.");
@@ -268,9 +281,10 @@ public class AdminUserService : IAdminUserService
             throw new AppException(422, "Không thể khóa tài khoản Admin tổng.");
         }
 
-        if (user.Status == "PENDING_EMAIL")
+        bool isApproval = user.Status == "PENDING_EMAIL" && nextStatus == "ACTIVE";
+        if (user.Status == "PENDING_EMAIL" && !isApproval)
         {
-            throw new AppException(422, "Tài khoản chưa xác thực email, không thể thực hiện khóa hoặc mở khóa.");
+            throw new AppException(422, "Tài khoản chờ xác thực chỉ có thể được duyệt sang trạng thái hoạt động.");
         }
 
         if (user.Status == nextStatus)
@@ -287,10 +301,14 @@ public class AdminUserService : IAdminUserService
             }
         }
 
-        var before = new { user.Status, user.TokenVersion };
+        var before = new { user.Status, user.TokenVersion, user.EmailVerifiedAt };
         DateTime nowUtc = DateTime.UtcNow;
 
         user.Status = nextStatus;
+        if (isApproval)
+        {
+            user.EmailVerifiedAt ??= nowUtc;
+        }
         user.TokenVersion += 1;
         user.UpdatedAt = nowUtc;
 
@@ -305,13 +323,13 @@ public class AdminUserService : IAdminUserService
             await _auditLogRepository.AddAsync(new AuditLog
             {
                 ActorId = actorId,
-                Action = nextStatus == "LOCKED" ? "LOCK_USER" : "UNLOCK_USER",
+                Action = isApproval ? "APPROVE_USER" : nextStatus == "LOCKED" ? "LOCK_USER" : "UNLOCK_USER",
                 TargetType = "USER",
                 TargetId = user.Id,
                 DetailsJson = JsonSerializer.Serialize(new
                 {
                     before,
-                    after = new { user.Status, user.TokenVersion },
+                    after = new { user.Status, user.TokenVersion, user.EmailVerifiedAt },
                     reason = string.IsNullOrWhiteSpace(reason) ? null : reason
                 }),
                 IpAddress = ipAddress,
@@ -328,6 +346,9 @@ public class AdminUserService : IAdminUserService
         long targetUserId,
         CancellationToken cancellationToken = default)
     {
+        User actor = await _userRepository.GetByIdReadOnlyAsync(actorId, cancellationToken)
+            ?? throw new AppException(401, "Không xác định được tài khoản Quản trị viên đang thực hiện.");
+
         if (targetUserId == actorId)
         {
             throw new AppException(422, "Không thể tự xóa tài khoản của chính bạn.");
@@ -335,6 +356,11 @@ public class AdminUserService : IAdminUserService
 
         User user = await _userRepository.GetByIdForUpdateAsync(targetUserId, cancellationToken)
             ?? throw new AppException(404, "Không tìm thấy người dùng.");
+
+        if (user.Role == "ADMIN" && !IsSuperAdminEmail(actor.Email))
+        {
+            throw new AppException(403, "Chỉ tài khoản Admin tổng mới được xóa tài khoản Admin khác.");
+        }
 
         if (IsSuperAdminEmail(user.Email))
         {
