@@ -16,7 +16,7 @@
     @if (!editMode()) {
       <button type="button" class="btn btn-primary btn-sm" (click)="startEdit()">Chỉnh sửa trực tiếp</button>
       <a [routerLink]="['/lecturer/exams', currentExam.id, 'edit']" class="btn btn-secondary btn-sm">Mở trình soạn &amp; in</a>
-      <button type="button" class="btn btn-secondary btn-sm" (click)="showShareModal.set(true)">
+      <button type="button" class="btn btn-secondary btn-sm" (click)="openShareModal()">
         <ef-icon name="qr" [size]="15" />
         <span>Link &amp; Mã QR</span>
       </button>
@@ -169,9 +169,15 @@
         </button>
       </div>
       <div class="modal-body flex-col gap-md div-s3">
-        <div class="div-s4">
-          <ef-icon name="qr" [size]="96" />
-        </div>
+        @if (shareQrImageUrl(); as qrSrc) {
+          <div class="flex justify-center">
+            <img
+              [src]="qrSrc"
+              alt="Mã QR chia sẻ bài kiểm tra"
+              style="width: 220px; height: 220px; border: 1px solid var(--color-border); border-radius: 12px; padding: 8px; background: #fff"
+            />
+          </div>
+        }
         <div class="form-field w-full div-s5">
           <label class="field-label">Đường dẫn chia sẻ</label>
           <input type="text" class="text-input" [value]="shareUrl()" readonly />
@@ -179,6 +185,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" (click)="showShareModal.set(false)">Đóng</button>
+        <button type="button" class="btn btn-secondary" (click)="copyShareUrl()">Sao chép link</button>
         <a [routerLink]="['/share', exam()?.shareSlug]" class="btn btn-primary">Mở trang Share →</a>
       </div>
     </div>

@@ -37,8 +37,10 @@
 
       @if (item.resourceType === 'EXAM') {
         <div class="flex gap-sm flex-wrap div-s5">
-          <a [routerLink]="['/student/exams', item.resourceId]" class="btn btn-primary">Mở trang ôn tập Học sinh →</a>
-          @if (item.hasAnswerKey) {
+          <a [routerLink]="examLink(item.resourceId)" class="btn btn-primary">
+            {{ isStudent() ? 'Mở trang ôn tập Học sinh →' : 'Xem chi tiết đề công khai →' }}
+          </a>
+          @if (item.hasAnswerKey && isStudent()) {
             <a [routerLink]="['/student/exams', item.resourceId, 'offline-check']" class="btn btn-secondary">Đối chiếu đáp án ngay (QR)</a>
           }
           <button type="button" class="btn btn-secondary" (click)="downloadCleanPdf()">Tải PDF đề sạch</button>
@@ -53,12 +55,12 @@
           @for (ex of item.exams; track ex.examId) {
             <div class="flex justify-between items-center card">
               <span>{{ ex.itemOrder }}. {{ ex.title }} ({{ ex.questionCount }} câu)</span>
-              <a [routerLink]="['/student/exams', ex.examId]" class="btn btn-secondary btn-xs">Mở đề →</a>
+              <a [routerLink]="examLink(ex.examId)" class="btn btn-secondary btn-xs">Mở đề →</a>
             </div>
           }
         </div>
         <div class="flex gap-sm flex-wrap div-s5">
-          <a [routerLink]="['/student/collections', item.resourceId]" class="btn btn-primary">Xem Bộ đề ôn tập →</a>
+          <a [routerLink]="collectionLink(item.resourceId)" class="btn btn-primary">Xem Bộ đề ôn tập →</a>
           <a routerLink="/" class="btn btn-ghost">← Về trang chủ</a>
         </div>
       }
