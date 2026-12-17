@@ -3,13 +3,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ToastService } from '@core/services/toast';
+import { EfIcon } from '@shared/components/ef-icon/ef-icon';
 import { ShareLinkItem } from '../../models/authoring.model';
 import { LecturerAuthoringApiService } from '../../services/lecturer-authoring-api';
 
 @Component({
   selector: 'ef-lecturer-share-links',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, EfIcon],
   templateUrl: './share-links.html',
   styleUrl: './share-links.css',
 })
@@ -24,8 +25,12 @@ export class LecturerShareLinksPage implements OnInit {
   protected readonly filterType = signal('');
   protected readonly filterVisibility = signal('');
   protected readonly filterQrOnPrint = signal<'' | 'true' | 'false'>('');
+  protected readonly qrModalItem = signal<ShareLinkItem | null>(null);
+  protected readonly qrPreviewUrl = signal<string | null>(null);
+  protected readonly qrLoading = signal(false);
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => this.revokeQrUrl());
     this.loadLinks();
   }
 
@@ -99,6 +104,40 @@ export class LecturerShareLinksPage implements OnInit {
           this.loadLinks();
         },
       });
+  }
+
+  protected openQrPreview(item: ShareLinkItem): void {
+    this.revokeQrUrl();
+    this.qrModalItem.set(item);
+    this.qrLoading.set(true);
+    this.api
+      .exportShareQrPng(item.resourceId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          if (res.body) {
+            this.qrPreviewUrl.set(URL.createObjectURL(res.body));
+          }
+          this.qrLoading.set(false);
+        },
+        error: () => {
+          this.qrLoading.set(false);
+          this.toast.show('Không tải được ảnh mã QR.', 'danger');
+        },
+      });
+  }
+
+  protected closeQrPreview(): void {
+    this.qrModalItem.set(null);
+    this.revokeQrUrl();
+  }
+
+  private revokeQrUrl(): void {
+    const prev = this.qrPreviewUrl();
+    if (prev) {
+      URL.revokeObjectURL(prev);
+      this.qrPreviewUrl.set(null);
+    }
   }
 
   protected downloadQrPng(item: ShareLinkItem): void {
