@@ -359,6 +359,72 @@ public class LecturerServicesTests
         Assert.Equal("NONE", examNoKey.AnswerVisibility);
     }
 
+    [Fact]
+    public async Task LecturerExamService_MoveAndBulkMove_RejectDuplicateTitleInTargetFolder()
+    {
+        var sourceFolder = new Folder { Id = 10, OwnerId = 1, Level = 1, Name = "Toán 9" };
+        var targetFolder = new Folder { Id = 20, OwnerId = 1, Level = 1, Name = "Chương 2" };
+        var examInSource = new Exam { Id = 1, OwnerId = 1, FolderId = 10, Title = "Kiểm tra 15 phút" };
+        var examInTarget = new Exam { Id = 2, OwnerId = 1, FolderId = 20, Title = "kiểm tra 15 phút" };
+
+        var service = new LecturerExamService(
+            new FakeLecturerExamRepo(examInSource, examInTarget),
+            new FakeFolderRepo(sourceFolder, targetFolder));
+
+        AppException singleEx = await Assert.ThrowsAsync<AppException>(() =>
+            service.MoveAsync(1, 1, new MoveExamRequestDto { TargetFolderId = 20 }));
+        Assert.Equal(409, singleEx.StatusCode);
+
+        AppException bulkEx = await Assert.ThrowsAsync<AppException>(() =>
+            service.BulkMoveAsync(1, new BulkMoveExamsRequestDto { ExamIds = new List<long> { 1 }, TargetFolderId = 20 }));
+        Assert.Equal(409, bulkEx.StatusCode);
+    }
+
+    [Fact]
+    public async Task TrashService_GetTrash_AutoPurgesItemsOlderThan30Days()
+    {
+        DateTime now = DateTime.UtcNow;
+        var expiredFolder = new Folder { Id = 10, OwnerId = 1, Level = 1, Name = "Cũ", DeletedAt = now.AddDays(-35) };
+        var recentFolder = new Folder { Id = 11, OwnerId = 1, Level = 1, Name = "Mới", DeletedAt = now.AddDays(-5) };
+        var expiredExam = new Exam { Id = 100, OwnerId = 1, FolderId = 10, Title = "Đề cũ", DeletedAt = now.AddDays(-31) };
+        var recentExam = new Exam { Id = 101, OwnerId = 1, FolderId = 11, Title = "Đề mới", DeletedAt = now.AddDays(-2) };
+
+        var repo = new FakeTrashRepo(
+            new List<Folder> { expiredFolder, recentFolder },
+            new List<Exam> { expiredExam, recentExam });
+        var service = new TrashService(repo);
+
+        List<TrashItemDto> remaining = await service.GetTrashAsync(1, "ALL");
+
+        Assert.Contains(100, repo.HardDeletedExamIds);
+        Assert.DoesNotContain(101, repo.HardDeletedExamIds);
+        Assert.Contains(10, repo.RemovedFolderIds);
+        Assert.DoesNotContain(11, repo.RemovedFolderIds);
+        Assert.Single(remaining);
+        Assert.Equal(11, remaining[0].Id);
+    }
+
+    [Fact]
+    public async Task LecturerExamService_RequestModerationReview_NotifiesModeratingAdmin()
+    {
+        var hiddenExam = new Exam { Id = 77, OwnerId = 1, FolderId = 10, Title = "Đề Toán 9", IsModeratedHidden = true, ModeratedBy = 99 };
+        var visibleExam = new Exam { Id = 78, OwnerId = 1, FolderId = 10, Title = "Đề Lý 9", IsModeratedHidden = false };
+        var notifRepo = new FakeNotificationRepo();
+        var service = new LecturerExamService(
+            new FakeLecturerExamRepo(hiddenExam, visibleExam),
+            new FakeFolderRepo(),
+            notifRepo);
+
+        await service.RequestModerationReviewAsync(1, 77);
+
+        Assert.Single(notifRepo.Items);
+        Assert.Equal(99, notifRepo.Items[0].UserId);
+        Assert.Equal("EXAM_MODERATION", notifRepo.Items[0].Type);
+        Assert.Equal(77, notifRepo.Items[0].ReferenceId);
+
+        await Assert.ThrowsAsync<AppException>(() => service.RequestModerationReviewAsync(1, 78));
+    }
+
     private class FakeNotificationRepo : INotificationRepository
     {
         public List<Notification> Items { get; }
@@ -493,11 +559,13 @@ public class LecturerServicesTests
             _exams = exams;
         }
 
-        public Task<List<Folder>> GetDeletedFoldersAsync(long ownerId, CancellationToken ct = default) => Task.FromResult(_folders);
-        public Task<List<Exam>> GetDeletedExamsAsync(long ownerId, CancellationToken ct = default) => Task.FromResult(_exams);
+        public Task<List<Folder>> GetDeletedFoldersAsync(long ownerId, CancellationToken ct = default) =>
+            Task.FromResult(_folders.Where(f => !RemovedFolderIds.Contains(f.Id)).ToList());
+        public Task<List<Exam>> GetDeletedExamsAsync(long ownerId, CancellationToken ct = default) =>
+            Task.FromResult(_exams.Where(e => !HardDeletedExamIds.Contains(e.Id)).ToList());
         public Task<List<ExamCollection>> GetDeletedCollectionsAsync(long ownerId, CancellationToken ct = default) => Task.FromResult(new List<ExamCollection>());
-        public Task<Folder?> GetDeletedFolderByIdAsync(long id, long ownerId, CancellationToken ct = default) => Task.FromResult(_folders.FirstOrDefault(f => f.Id == id));
-        public Task<Exam?> GetDeletedExamByIdAsync(long id, long ownerId, CancellationToken ct = default) => Task.FromResult(_exams.FirstOrDefault(e => e.Id == id));
+        public Task<Folder?> GetDeletedFolderByIdAsync(long id, long ownerId, CancellationToken ct = default) => Task.FromResult(_folders.FirstOrDefault(f => f.Id == id && !RemovedFolderIds.Contains(f.Id)));
+        public Task<Exam?> GetDeletedExamByIdAsync(long id, long ownerId, CancellationToken ct = default) => Task.FromResult(_exams.FirstOrDefault(e => e.Id == id && !HardDeletedExamIds.Contains(e.Id)));
         public Task<ExamCollection?> GetDeletedCollectionByIdAsync(long id, long ownerId, CancellationToken ct = default) => Task.FromResult<ExamCollection?>(null);
         public Task<bool> FolderExistsActiveAsync(long folderId, long ownerId, CancellationToken ct = default) => Task.FromResult(false);
         public Task HardDeleteExamAsync(long examId, CancellationToken ct = default) { HardDeletedExamIds.Add(examId); return Task.CompletedTask; }

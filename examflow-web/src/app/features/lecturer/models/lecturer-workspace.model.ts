@@ -45,6 +45,8 @@ export interface LecturerExamSummary {
   visibility: VisibilityMode;
   answerVisibility: AnswerVisibilityMode;
   hasAnswerKey: boolean;
+  isModeratedHidden?: boolean;
+  moderationReason?: string | null;
   questionCount: number;
   shareSlug: string | null;
   pdfDownloadCount: number;
@@ -92,6 +94,8 @@ export interface LecturerExamDetail {
   visibility: VisibilityMode;
   answerVisibility: AnswerVisibilityMode;
   hasAnswerKey: boolean;
+  isModeratedHidden?: boolean;
+  moderationReason?: string | null;
   questionCount: number;
   shareSlug: string | null;
   pdfDownloadCount: number;

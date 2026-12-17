@@ -10,11 +10,16 @@ public class LecturerExamService : ILecturerExamService
 {
     private readonly ILecturerExamRepository _examRepository;
     private readonly IFolderRepository _folderRepository;
+    private readonly INotificationRepository? _notificationRepository;
 
-    public LecturerExamService(ILecturerExamRepository examRepository, IFolderRepository folderRepository)
+    public LecturerExamService(
+        ILecturerExamRepository examRepository,
+        IFolderRepository folderRepository,
+        INotificationRepository? notificationRepository = null)
     {
         _examRepository = examRepository;
         _folderRepository = folderRepository;
+        _notificationRepository = notificationRepository;
     }
 
     public async Task<PagedResultDto<LecturerExamSummaryDto>> GetMyExamsAsync(
@@ -99,6 +104,8 @@ public class LecturerExamService : ILecturerExamService
             Visibility = exam.Visibility,
             AnswerVisibility = exam.AnswerVisibility,
             HasAnswerKey = exam.HasAnswerKey,
+            IsModeratedHidden = exam.IsModeratedHidden,
+            ModerationReason = exam.ModerationReason,
             QuestionCount = exam.QuestionCount,
             ShareSlug = exam.ShareSlug,
             PdfDownloadCount = exam.PdfDownloadCount,
@@ -136,6 +143,11 @@ public class LecturerExamService : ILecturerExamService
 
         Folder targetFolder = await _folderRepository.GetByIdForOwnerAsync(request.TargetFolderId, lecturerId, false, cancellationToken)
             ?? throw new AppException(404, "Không tìm thấy thư mục đích.");
+
+        if (exam.FolderId != targetFolder.Id)
+        {
+            await EnsureUniqueTitlesInFolderAsync(lecturerId, targetFolder, new[] { exam }, cancellationToken);
+        }
 
         exam.FolderId = targetFolder.Id;
         exam.UpdatedAt = DateTime.UtcNow;
@@ -193,6 +205,12 @@ public class LecturerExamService : ILecturerExamService
         string newTitle = string.IsNullOrWhiteSpace(request?.Title)
             ? $"{source.Title} (Bản sao)"
             : request!.Title!.Trim();
+
+        await EnsureUniqueTitlesInFolderAsync(
+            lecturerId,
+            targetFolder,
+            new[] { new Exam { Id = 0, Title = newTitle } },
+            cancellationToken);
 
         // BR-10: Bản sao độc lập hoàn toàn (mặc định PRIVATE, không ảnh hưởng bản gốc).
         DateTime nowUtc = DateTime.UtcNow;
@@ -277,6 +295,8 @@ public class LecturerExamService : ILecturerExamService
         {
             throw new AppException(404, "Không tìm thấy bài kiểm tra nào hợp lệ để di chuyển.");
         }
+
+        await EnsureUniqueTitlesInFolderAsync(lecturerId, targetFolder, exams, cancellationToken);
 
         DateTime nowUtc = DateTime.UtcNow;
         foreach (Exam exam in exams)
@@ -417,6 +437,36 @@ public class LecturerExamService : ILecturerExamService
             .ToList();
     }
 
+    public async Task RequestModerationReviewAsync(long lecturerId, long examId, CancellationToken cancellationToken = default)
+    {
+        Exam exam = await _examRepository.GetByIdForOwnerAsync(examId, lecturerId, false, cancellationToken)
+            ?? throw new AppException(404, "Không tìm thấy bài kiểm tra.");
+
+        if (!exam.IsModeratedHidden)
+        {
+            throw new AppException(400, "Bài kiểm tra này không ở trạng thái bị Quản trị viên ẩn.");
+        }
+
+        if (!exam.ModeratedBy.HasValue || _notificationRepository is null)
+        {
+            throw new AppException(400, "Không xác định được Quản trị viên phụ trách kiểm duyệt đề này.");
+        }
+
+        string title = $"Đề nghị duyệt lại đề \"{exam.Title}\"";
+        await _notificationRepository.AddAsync(new Notification
+        {
+            UserId = exam.ModeratedBy.Value,
+            Type = "EXAM_MODERATION",
+            Title = title.Length > 255 ? title[..255] : title,
+            Message = "Giáo viên đã chỉnh sửa nội dung bài kiểm tra và đề nghị Quản trị viên kiểm tra để khôi phục hiển thị.",
+            ReferenceType = "EXAM",
+            ReferenceId = exam.Id,
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        }, cancellationToken);
+        await _notificationRepository.SaveChangesAsync(cancellationToken);
+    }
+
     private static LecturerExamSummaryDto MapToSummary(Exam exam, Dictionary<long, Folder> folderMap)
     {
         (string subjectName, string gradeLevelName) = ResolveHierarchyLabels(exam.FolderId, folderMap);
@@ -433,6 +483,8 @@ public class LecturerExamService : ILecturerExamService
             Visibility = exam.Visibility,
             AnswerVisibility = exam.AnswerVisibility,
             HasAnswerKey = exam.HasAnswerKey,
+            IsModeratedHidden = exam.IsModeratedHidden,
+            ModerationReason = exam.ModerationReason,
             QuestionCount = exam.QuestionCount,
             ShareSlug = exam.ShareSlug,
             PdfDownloadCount = exam.PdfDownloadCount,
@@ -491,5 +543,35 @@ public class LecturerExamService : ILecturerExamService
         }
 
         return result;
+    }
+
+    private async Task EnsureUniqueTitlesInFolderAsync(
+        long lecturerId,
+        Folder targetFolder,
+        IReadOnlyCollection<Exam> incomingExams,
+        CancellationToken cancellationToken)
+    {
+        var seenIncoming = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Exam incoming in incomingExams)
+        {
+            string normalized = (incoming.Title ?? string.Empty).Trim();
+            if (!seenIncoming.Add(normalized))
+            {
+                throw new AppException(409, $"Có bài kiểm tra trùng tên \"{incoming.Title}\" khi di chuyển vào cùng thư mục.");
+            }
+        }
+
+        HashSet<long> incomingIds = incomingExams.Where(e => e.Id > 0).Select(e => e.Id).ToHashSet();
+        List<Exam> activeExams = await _examRepository.GetActiveByOwnerAsync(lecturerId, cancellationToken);
+        var existingTitles = activeExams
+            .Where(e => e.FolderId == targetFolder.Id && !incomingIds.Contains(e.Id))
+            .Select(e => (e.Title ?? string.Empty).Trim())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        Exam? duplicate = incomingExams.FirstOrDefault(e => existingTitles.Contains((e.Title ?? string.Empty).Trim()));
+        if (duplicate is not null)
+        {
+            throw new AppException(409, $"Thư mục \"{targetFolder.Name}\" đã có bài kiểm tra tên \"{duplicate.Title}\".");
+        }
     }
 }

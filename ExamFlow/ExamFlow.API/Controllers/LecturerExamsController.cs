@@ -101,5 +101,12 @@ public class LecturerExamsController : ControllerBase
         return Ok(await _examService.BulkSoftDeleteAsync(GetLecturerId(), request, cancellationToken));
     }
 
+    [HttpPost("/api/lecturer/exams/{id:long}/request-review")]
+    public async Task<IActionResult> RequestExamReview(long id, CancellationToken cancellationToken)
+    {
+        await _examService.RequestModerationReviewAsync(GetLecturerId(), id, cancellationToken);
+        return NoContent();
+    }
+
     private long GetLecturerId() => long.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }
