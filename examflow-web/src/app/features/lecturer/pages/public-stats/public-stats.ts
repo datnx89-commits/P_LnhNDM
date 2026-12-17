@@ -21,6 +21,15 @@ export class LecturerPublicStatsPage implements OnInit {
   protected readonly analytics = signal<QuestionAnalytics[]>([]);
   protected readonly loadingAnalytics = signal(false);
 
+  protected readonly pageSize = 10;
+  protected readonly currentPage = signal(1);
+  protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.publicExams().length / this.pageSize)));
+  protected readonly pagedPublicExams = computed(() => {
+    const page = Math.min(this.currentPage(), this.totalPages());
+    const start = (page - 1) * this.pageSize;
+    return this.publicExams().slice(start, start + this.pageSize);
+  });
+
   protected readonly totalDownloads = computed(() =>
     this.publicExams().reduce((sum, e) => sum + e.pdfDownloadCount, 0),
   );
@@ -37,7 +46,17 @@ export class LecturerPublicStatsPage implements OnInit {
     this.api
       .getPublicStats()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (list) => this.publicExams.set(list) });
+      .subscribe({
+        next: (list) => {
+          this.publicExams.set(list);
+          this.currentPage.set(1);
+        },
+      });
+  }
+
+  protected goToPage(page: number): void {
+    const clamped = Math.max(1, Math.min(page, this.totalPages()));
+    this.currentPage.set(clamped);
   }
 
   protected openAnalytics(exam: PublicExamStat): void {
