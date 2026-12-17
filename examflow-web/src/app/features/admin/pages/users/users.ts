@@ -45,6 +45,7 @@ export class AdminUsersPage implements OnInit {
 
   protected readonly createModalOpen = signal(false);
   protected readonly editingUser = signal<AdminUser | null>(null);
+  protected readonly approvalTarget = signal<AdminUser | null>(null);
   protected readonly lockTarget = signal<AdminUser | null>(null);
   protected readonly deleteTarget = signal<AdminUser | null>(null);
   protected readonly formError = signal('');
@@ -124,8 +125,14 @@ export class AdminUsersPage implements OnInit {
     return user.email.trim().toLowerCase() === SUPER_ADMIN_EMAIL;
   }
 
+  protected isAdminAccount(user: AdminUser): boolean {
+    return user.role === 'ADMIN';
+  }
+
   protected canModifyAccountState(user: AdminUser): boolean {
-    return !this.isSelf(user) && !this.isSuperAdminUser(user);
+    return !this.isSelf(user)
+      && !this.isSuperAdminUser(user)
+      && (!this.isAdminAccount(user) || this.isSuperAdmin());
   }
 
   protected roleLabel(role: AdminUserRole): string {
@@ -172,6 +179,11 @@ export class AdminUsersPage implements OnInit {
     this.lockTarget.set(user);
   }
 
+  protected openApprovalModal(user: AdminUser): void {
+    this.formError.set('');
+    this.approvalTarget.set(user);
+  }
+
   protected openDeleteModal(user: AdminUser): void {
     this.formError.set('');
     this.deleteTarget.set(user);
@@ -181,6 +193,7 @@ export class AdminUsersPage implements OnInit {
     if (this.submitting()) return;
     this.createModalOpen.set(false);
     this.editingUser.set(null);
+    this.approvalTarget.set(null);
     this.lockTarget.set(null);
     this.deleteTarget.set(null);
     this.formError.set('');
@@ -291,6 +304,29 @@ export class AdminUsersPage implements OnInit {
         error: (err) => {
           this.submitting.set(false);
           this.formError.set(extractApiError(err, 'Không thể thay đổi trạng thái tài khoản.'));
+        },
+      });
+  }
+
+  protected submitApproval(): void {
+    const target = this.approvalTarget();
+    if (!target || target.status !== 'PENDING_EMAIL') return;
+
+    this.submitting.set(true);
+    this.formError.set('');
+    this.adminApi
+      .updateUserStatus(target.id, { status: 'ACTIVE' })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (approved) => {
+          this.submitting.set(false);
+          this.approvalTarget.set(null);
+          this.users.update((list) => list.map((user) => (user.id === approved.id ? approved : user)));
+          this.toast.show(`Đã duyệt tài khoản ${approved.fullName}.`, 'success');
+        },
+        error: (err) => {
+          this.submitting.set(false);
+          this.formError.set(extractApiError(err, 'Không thể duyệt tài khoản.'));
         },
       });
   }

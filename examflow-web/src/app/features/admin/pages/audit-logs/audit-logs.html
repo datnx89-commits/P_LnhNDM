@@ -20,7 +20,7 @@
     <input
       type="text"
       class="text-input input-s1"
-      placeholder="Tìm người thực hiện, đối tượng, IP..."
+      placeholder="Tìm người thực hiện hoặc đối tượng..."
       [ngModel]="query()"
       (ngModelChange)="query.set($event)"
       (keyup.enter)="applyFilters()" />
@@ -72,14 +72,13 @@
           <th>Người thực hiện</th>
           <th>Hành động</th>
           <th>Đối tượng</th>
-          <th>IP</th>
           <th class="th-s1">Chi tiết</th>
         </tr>
       </thead>
       <tbody>
         @if (loading()) {
           <tr>
-            <td colspan="6" class="text-center type-body-sm td-s1">Đang tải nhật ký hoạt động...</td>
+            <td colspan="5" class="text-center type-body-sm td-s1">Đang tải nhật ký hoạt động...</td>
           </tr>
         } @else {
           @for (log of logs(); track log.id) {
@@ -90,14 +89,13 @@
                 <span class="badge badge-ink">{{ log.action }}</span>
               </td>
               <td class="type-mono">{{ log.targetType }} #{{ log.targetId }}</td>
-              <td class="type-mono">{{ log.ipAddress || '—' }}</td>
               <td class="th-s1">
                 <button type="button" class="btn btn-secondary btn-xs" (click)="openDetail(log)">Xem chi tiết</button>
               </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="6" class="text-center type-body-sm td-s1">Không tìm thấy bản ghi nhật ký nào phù hợp.</td>
+              <td colspan="5" class="text-center type-body-sm td-s1">Không tìm thấy bản ghi nhật ký nào phù hợp.</td>
             </tr>
           }
         }
@@ -135,10 +133,6 @@
             <div class="audit-meta-item">
               <div class="audit-meta-label">Thời gian</div>
               <div class="type-mono">{{ formatDateTime(log.createdAt) }}</div>
-            </div>
-            <div class="audit-meta-item">
-              <div class="audit-meta-label">Địa chỉ IP</div>
-              <div class="type-mono">{{ log.ipAddress || '—' }}</div>
             </div>
           </div>
 

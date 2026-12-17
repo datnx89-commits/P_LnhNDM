@@ -99,8 +99,13 @@
                       (click)="openResolveModal(report)">
                       Xử lý
                     </button>
-                  } @else {
-                    <span class="type-body-sm">Đã đóng</span>
+                  } @else if (!report.examId) {
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-xs"
+                      (click)="openResolveModal(report)">
+                      Xem báo cáo
+                    </button>
                   }
                 </div>
               </td>
@@ -159,6 +164,11 @@
               <div class="report-exam-meta">
                 <span class="badge badge-sky">{{ exam.materialType }}</span>
                 <span class="badge badge-grey">{{ exam.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư' }}</span>
+                @if (exam.visibility === 'PUBLIC') {
+                  <span class="badge" [class]="exam.isModeratedHidden ? 'badge-rose' : 'badge-emerald'">
+                    {{ exam.isModeratedHidden ? 'Đã ẩn vi phạm' : 'Đang hiển thị' }}
+                  </span>
+                }
                 <span class="badge" [class]="exam.hasAnswerKey ? 'badge-emerald' : 'badge-grey'">
                   {{ exam.hasAnswerKey ? 'Có đáp án' : 'Chưa có đáp án' }}
                 </span>
@@ -202,11 +212,54 @@
                 <div class="type-body-sm">Đề chưa có nội dung câu hỏi đã phân tích.</div>
               }
 
-              @if (exam.rawSourceText && exam.questions.length > 0) {
-                <details class="report-source-details">
-                  <summary>Xem nội dung đề gốc</summary>
-                  <div class="report-source-text">{{ exam.rawSourceText }}</div>
-                </details>
+              @if (exam.visibility === 'PUBLIC') {
+                <section class="report-exam-moderation flex-col gap-sm" aria-label="Kiểm duyệt đề công khai">
+                  @if (exam.moderationReason) {
+                    <div class="type-body-sm">Lý do ẩn hiện tại: {{ exam.moderationReason }}</div>
+                  }
+                  @if (reportModerationTarget() === null) {
+                    @if (exam.isModeratedHidden) {
+                      <button type="button" class="btn btn-secondary btn-xs" (click)="openReportModeration(false)">
+                        Khôi phục hiển thị
+                      </button>
+                    } @else {
+                      <button type="button" class="btn btn-danger btn-xs" (click)="openReportModeration(true)">
+                        Ẩn đề vi phạm
+                      </button>
+                    }
+                  } @else {
+                    <form class="flex-col gap-sm" (ngSubmit)="confirmReportModeration()">
+                      <div class="alert" [class]="reportModerationTarget() ? 'alert--rose' : 'alert--sky'">
+                        @if (reportModerationTarget()) {
+                          Đề sẽ bị gỡ khỏi thư viện công khai, giảng viên được thông báo và thao tác được ghi Audit Log.
+                        } @else {
+                          Đề sẽ được hiển thị lại trong thư viện công khai, giảng viên được thông báo và thao tác được ghi Audit Log.
+                        }
+                      </div>
+                      @if (moderationError()) {
+                        <div class="alert alert--rose">{{ moderationError() }}</div>
+                      }
+                      <div class="form-field">
+                        <label class="field-label" for="adm-report-moderation-reason">
+                          {{ reportModerationTarget() ? 'Lý do kiểm duyệt (bắt buộc)' : 'Ghi chú khôi phục (tùy chọn)' }}
+                        </label>
+                        <textarea
+                          id="adm-report-moderation-reason"
+                          name="reportModerationReason"
+                          class="textarea-input"
+                          rows="2"
+                          [(ngModel)]="moderationReason"
+                          [required]="reportModerationTarget() === true"></textarea>
+                      </div>
+                      <div class="flex gap-xs">
+                        <button type="button" class="btn btn-secondary btn-xs" (click)="cancelReportModeration()" [disabled]="moderationSubmitting()">Hủy</button>
+                        <button type="submit" class="btn btn-xs" [class]="reportModerationTarget() ? 'btn-danger' : 'btn-primary'" [disabled]="moderationSubmitting()">
+                          {{ moderationSubmitting() ? 'Đang xử lý...' : (reportModerationTarget() ? 'Xác nhận ẩn đề' : 'Xác nhận khôi phục') }}
+                        </button>
+                      </div>
+                    </form>
+                  }
+                </section>
               }
             }
           </section>

@@ -196,6 +196,8 @@ export interface AdminReportExamReview {
   materialType: string;
   rawSourceText: string | null;
   visibility: string;
+  isModeratedHidden: boolean;
+  moderationReason: string | null;
   answerVisibility: string;
   hasAnswerKey: boolean;
   questions: AdminReportExamQuestion[];
