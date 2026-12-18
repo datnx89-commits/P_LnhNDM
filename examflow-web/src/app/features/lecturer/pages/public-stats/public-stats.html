@@ -111,7 +111,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" (click)="selectedExam.set(null)">Đóng</button>
-        <a [routerLink]="['/lecturer/exams', exam.id, 'edit']" class="btn btn-primary">Bổ sung giải thích →</a>
+        <a [routerLink]="['/lecturer/exams', exam.id]" [queryParams]="{ edit: 'true' }" class="btn btn-primary">Bổ sung giải thích →</a>
       </div>
     </div>
   </div>

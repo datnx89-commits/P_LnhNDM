@@ -78,7 +78,7 @@
                       <button type="button" class="btn btn-primary btn-xs" (click)="createOrRefreshShare(item)">Tạo Link &amp; QR</button>
                     } @else {
                       <button type="button" class="btn btn-secondary btn-xs" (click)="copyLink(item)">Copy</button>
-                      <button type="button" class="btn btn-secondary btn-xs" (click)="downloadQrPng(item)">PNG</button>
+                      <button type="button" class="btn btn-secondary btn-xs" (click)="openQrPreview(item)">PNG</button>
                       <button type="button" class="btn btn-secondary btn-xs" (click)="downloadQrPoster(item)">Poster PDF</button>
                       <button type="button" class="btn btn-ghost btn-xs" (click)="regenerateSlug(item)">Đổi slug</button>
                       <button type="button" class="btn btn-danger btn-xs" (click)="revokeShare(item)">Thu hồi</button>
@@ -95,3 +95,33 @@
     </div>
   }
 </div>
+
+@if (qrModalItem(); as item) {
+  <div class="modal-backdrop" (click)="closeQrPreview()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">{{ item.title }}</h3>
+          @if (item.sharePath) {
+            <div class="type-mono">{{ item.sharePath }}</div>
+          }
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon" (click)="closeQrPreview()">
+          <ef-icon name="close" [size]="16" />
+        </button>
+      </div>
+      <div class="modal-body qr-preview-wrap">
+        @if (qrLoading()) {
+          <div class="type-body-sm">Đang tạo mã QR...</div>
+        } @else if (qrPreviewUrl(); as src) {
+          <img [src]="src" alt="Mã QR chia sẻ đề" class="qr-preview-img" />
+          <p class="type-body-sm qr-preview-hint">Đưa camera điện thoại quét trực tiếp mã QR này để mở trang chia sẻ.</p>
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="downloadQrPng(item)">Tải ảnh PNG</button>
+        <button type="button" class="btn btn-primary" (click)="closeQrPreview()">Đóng</button>
+      </div>
+    </div>
+  </div>
+}

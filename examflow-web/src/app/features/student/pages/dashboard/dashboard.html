@@ -63,12 +63,14 @@
           <div class="bar-row">
             <div class="bar-row__head">
               <span>{{ stat.subjectName }}</span>
-              <strong>{{ stat.averageScore.toFixed(1) }}% ({{ stat.gradedAttempts }} lượt)</strong>
+              <strong>{{ stat.correctRate.toFixed(1) }}% ({{ stat.gradedAttempts }} lượt)</strong>
             </div>
             <div class="bar-row__track">
-              <div class="bar-row__fill div-s1" [style.width.%]="stat.averageScore"></div>
+              <div class="bar-row__fill div-s1" [style.width.%]="stat.correctRate"></div>
             </div>
           </div>
+        } @empty {
+          <p>Chưa có kết quả làm bài Online được chấm.</p>
         }
       </div>
     </div>
