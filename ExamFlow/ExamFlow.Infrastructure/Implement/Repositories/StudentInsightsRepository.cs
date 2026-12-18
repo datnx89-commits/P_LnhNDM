@@ -18,7 +18,12 @@ public sealed class StudentInsightsRepository(ExamFlowDbContext db) : IStudentIn
     {
         var query = db.ExamAttempts.AsNoTracking().Where(a => a.StudentId == studentId);
         if (subjectId is long id)
-            query = query.Where(a => a.Exam.Folder.SubjectId == id);
+        {
+            var subjects = await GetFolderSubjectsAsync(studentId, cancellationToken);
+            var folderIds = subjects.Where(s => s.SubjectId == id).Select(s => s.FolderId).ToArray();
+            if (folderIds.Length == 0) return ([], 0);
+            query = query.Where(a => folderIds.Contains(a.Exam.FolderId));
+        }
         if (mode is not null)
             query = query.Where(a => a.AttemptMode == mode);
         if (!string.IsNullOrWhiteSpace(search))
@@ -111,29 +116,57 @@ public sealed class StudentInsightsRepository(ExamFlowDbContext db) : IStudentIn
                 && a.AttemptMode == "ONLINE"
                 && a.Status == "SUBMITTED"
                 && a.ScorePercentage != null
-                && a.CorrectCount != null
-                && a.Exam.Folder.SubjectId != null);
+                && a.CorrectCount != null);
         if (from.HasValue)
             query = query.Where(a => a.SubmittedAt >= from.Value);
         if (to.HasValue)
             query = query.Where(a => a.SubmittedAt < to.Value.AddDays(1));
         var rows = await query
-            .GroupBy(a => new { a.Exam.Folder.SubjectId, Name = a.Exam.Folder.Subject!.Name })
+            .GroupBy(a => a.Exam.FolderId)
             .Select(g => new
             {
-                g.Key.SubjectId,
-                g.Key.Name,
+                FolderId = g.Key,
                 Count = g.Count(),
                 Correct = g.Sum(a => a.CorrectCount ?? 0),
                 Total = g.Sum(a => a.TotalQuestions),
-                Average = g.Average(a => (double)(a.ScorePercentage ?? 0))
+                ScoreSum = g.Sum(a => (double)(a.ScorePercentage ?? 0))
             })
-            .OrderBy(x => x.Name)
             .ToListAsync(cancellationToken);
 
-        return rows.Select(r => new StudentSubjectStatsDto(
-            r.SubjectId!.Value, r.Name, r.Count, r.Correct, r.Total,
-            r.Total == 0 ? 0 : Math.Round((decimal)r.Correct * 100 / r.Total, 2),
-            Math.Round((decimal)r.Average, 2))).ToList();
+        if (rows.Count == 0) return [];
+        var subjects = await GetFolderSubjectsAsync(studentId, cancellationToken);
+        return rows.Join(subjects, r => r.FolderId, s => s.FolderId, (r, s) => new { r, s })
+            .GroupBy(x => new { x.s.SubjectId, x.s.Name }, x => x.r)
+            .OrderBy(g => g.Key.Name)
+            .Select(g =>
+            {
+                var count = g.Sum(r => r.Count);
+                var correct = g.Sum(r => r.Correct);
+                var total = g.Sum(r => r.Total);
+                return new StudentSubjectStatsDto(g.Key.SubjectId, g.Key.Name, count, correct, total,
+                    total == 0 ? 0 : Math.Round((decimal)correct * 100 / total, 2),
+                    Math.Round((decimal)g.Sum(r => r.ScoreSum) / count, 2));
+            }).ToList();
     }
+
+    private sealed record FolderSubject(long FolderId, long SubjectId, string Name);
+
+    // Only the root stores the subject. Level 3 can contain further subfolders.
+    private Task<List<FolderSubject>> GetFolderSubjectsAsync(long studentId, CancellationToken cancellationToken) =>
+        db.Database.SqlQuery<FolderSubject>($"""
+            WITH paths AS (
+                SELECT DISTINCT f.id AS FolderId, f.parent_id, f.subject_id
+                FROM exam_attempts a
+                JOIN exams e ON e.id = a.exam_id
+                JOIN folders f ON f.id = e.folder_id
+                WHERE a.student_id = {studentId}
+                UNION ALL
+                SELECT child.FolderId, parent.parent_id, parent.subject_id
+                FROM paths child
+                JOIN folders parent ON parent.id = child.parent_id
+                WHERE child.subject_id IS NULL
+            )
+            SELECT p.FolderId, s.id AS SubjectId, s.name AS Name
+            FROM paths p JOIN subjects s ON s.id = p.subject_id
+            """).ToListAsync(cancellationToken);
 }
