@@ -263,8 +263,9 @@ export class LecturerExamDetailPage implements OnInit {
             this.startEdit();
           }
         },
-        error: () => {
+        error: (err: HttpErrorResponse) => {
           this.loading.set(false);
+          this.toast.show(extractApiError(err, 'Không thể tải chi tiết bài kiểm tra.'), 'danger');
         },
       });
   }

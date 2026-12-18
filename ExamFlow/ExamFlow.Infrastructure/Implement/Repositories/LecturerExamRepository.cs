@@ -34,9 +34,11 @@ public class LecturerExamRepository : ILecturerExamRepository
 
         if (includeQuestions)
         {
+            // Tách truy vấn để tránh lặp lại cột raw_source_text (NVARCHAR(MAX)) trên từng dòng option gây chậm/timeout với đề nhiều câu.
             query = query
                 .Include(e => e.ExamQuestions)
-                .ThenInclude(q => q.QuestionOptions);
+                .ThenInclude(q => q.QuestionOptions)
+                .AsSplitQuery();
         }
 
         return query.FirstOrDefaultAsync(cancellationToken);
