@@ -32,17 +32,35 @@
 
 @if (!editMode()) {
   <div class="flex gap-xs flex-wrap">
-    <span class="badge" [class]="currentExam.visibility === 'PUBLIC' ? 'badge-sky' : 'badge-grey'">
-      {{ currentExam.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư' }}
-    </span>
+    @if (currentExam.isModeratedHidden) {
+      <span class="badge badge-danger">Bị Admin tạm ẩn</span>
+    } @else {
+      <span class="badge" [class]="currentExam.visibility === 'PUBLIC' ? 'badge-sky' : 'badge-grey'">
+        {{ currentExam.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư' }}
+      </span>
+    }
     <span class="badge" [class]="currentExam.answerVisibility === 'WITH_ANSWERS' ? 'badge-emerald' : 'badge-grey'">
-      {{ currentExam.answerVisibility === 'WITH_ANSWERS' ? 'Kèm đáp án' : 'Không đáp án' }}
+      {{
+        currentExam.answerVisibility === 'WITH_ANSWERS'
+          ? 'Kèm đáp án'
+          : currentExam.hasAnswerKey
+            ? 'Có đáp án (Ẩn với HS)'
+            : 'Chưa có đáp án'
+      }}
     </span>
     <span class="badge badge-grey">{{ currentExam.questionCount }} câu hỏi</span>
     <span class="badge badge-grey">Khổ {{ currentExam.defaultPaperSize }}</span>
     <span class="badge badge-grey">{{ currentExam.pdfDownloadCount }} lượt tải PDF</span>
     <span class="badge badge-grey">{{ currentExam.onlineAttemptCount }} lượt làm Online</span>
   </div>
+  @if (currentExam.isModeratedHidden) {
+    <div class="card type-body-sm" style="border-color: var(--color-danger, #dc2626); background: #fef2f2; color: #991b1b;">
+      <strong>Đề đang bị Quản trị viên tạm ẩn khỏi thư viện công khai.</strong>
+      @if (currentExam.moderationReason) {
+        <div>Lý do: {{ currentExam.moderationReason }}</div>
+      }
+    </div>
+  }
 }
 } @else {
 <div class="card type-body-sm">

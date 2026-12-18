@@ -183,8 +183,18 @@ public partial class ExamAuthoringService : IExamAuthoringService
         exam.DefaultPaperSize = paperSize;
         exam.HeaderTemplateId = request.HeaderTemplateId;
         exam.PrintLayoutPresetId = request.PrintLayoutPresetId;
+        bool hadAnswerKey = exam.HasAnswerKey;
+        bool hasAnswerKeyNow = parsedQuestions.Any(q => q.Options.Any(o => o.IsCorrect));
         exam.QuestionCount = parsedQuestions.Count;
-        exam.HasAnswerKey = parsedQuestions.Any(q => q.Options.Any(o => o.IsCorrect));
+        exam.HasAnswerKey = hasAnswerKeyNow;
+        if (!hadAnswerKey && hasAnswerKeyNow)
+        {
+            exam.AnswerVisibility = "WITH_ANSWERS";
+        }
+        else if (!hasAnswerKeyNow)
+        {
+            exam.AnswerVisibility = "NONE";
+        }
         exam.UpdatedAt = now;
 
         Exam updated = await _examRepository.UpdateExamWithQuestionsAsync(exam, BuildQuestionEntities(parsedQuestions, now), cancellationToken);
