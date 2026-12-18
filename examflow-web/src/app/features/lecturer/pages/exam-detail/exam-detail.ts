@@ -93,6 +93,10 @@ export class LecturerExamDetailPage implements OnInit {
   protected openShareModal(): void {
     const current = this.exam();
     if (!current) return;
+    if (current.isModeratedHidden) {
+      this.toast.show('Bài kiểm tra đang bị Quản trị viên tạm ẩn nên chưa thể chia sẻ Link & mã QR.', 'warning');
+      return;
+    }
     if (current.visibility !== 'PUBLIC' || !current.shareSlug) {
       this.toast.show('Chỉ bài kiểm tra ở trạng thái Công khai mới có Link & mã QR quét nhanh.', 'warning');
       return;
