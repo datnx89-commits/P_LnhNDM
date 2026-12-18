@@ -1,6 +1,7 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { SessionService } from '@core/services/session';
 import { ToastService } from '@core/services/toast';
 import { ShareApiService, ShareResolveResponse } from '../../services/share-api';
 
@@ -14,8 +15,11 @@ import { ShareApiService, ShareResolveResponse } from '../../services/share-api'
 export class SharePage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(ShareApiService);
+  private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly isStudent = computed(() => this.session.user()?.role === 'STUDENT');
 
   protected readonly slug = signal('');
   protected readonly loading = signal(true);
@@ -28,6 +32,14 @@ export class SharePage implements OnInit {
       this.slug.set(slugValue);
       this.loadShare(slugValue);
     });
+  }
+
+  protected examLink(examId: number): (string | number)[] {
+    return this.isStudent() ? ['/student/exams', examId] : ['/library/exams', examId];
+  }
+
+  protected collectionLink(collectionId: number): (string | number)[] {
+    return this.isStudent() ? ['/student/collections', collectionId] : ['/library/collections', collectionId];
   }
 
   protected loadShare(slugValue: string): void {

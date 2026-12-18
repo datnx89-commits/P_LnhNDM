@@ -134,7 +134,15 @@ public class ExamCollectionService : IExamCollectionService
             throw new AppException(409, "Bài kiểm tra này đã có trong Bộ đề.");
         }
 
-        await EnsureAllExamsArePublicAsync(lecturerId, new List<long> { request.ExamId }, cancellationToken);
+        List<Exam> addedExams = await EnsureAllExamsArePublicAsync(lecturerId, new List<long> { request.ExamId }, cancellationToken);
+        string addedTitle = (addedExams[0].Title ?? string.Empty).Trim();
+        bool duplicateTitleInCollection = !string.IsNullOrEmpty(addedTitle) && collection.ExamCollectionItems
+            .Any(i => i.Exam is not null && i.Exam.DeletedAt == null
+                && string.Equals((i.Exam.Title ?? string.Empty).Trim(), addedTitle, StringComparison.OrdinalIgnoreCase));
+        if (duplicateTitleInCollection)
+        {
+            throw new AppException(409, $"Bộ đề đã có bài kiểm tra trùng tên \"{addedTitle}\".");
+        }
 
         int nextOrder = collection.ExamCollectionItems.Count == 0
             ? 1
@@ -266,11 +274,11 @@ public class ExamCollectionService : IExamCollectionService
         await _collectionRepository.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task EnsureAllExamsArePublicAsync(long lecturerId, List<long> examIds, CancellationToken cancellationToken)
+    private async Task<List<Exam>> EnsureAllExamsArePublicAsync(long lecturerId, List<long> examIds, CancellationToken cancellationToken)
     {
         if (examIds.Count == 0)
         {
-            return;
+            return new List<Exam>();
         }
 
         // BR-15: Chỉ các bài kiểm tra đang PUBLIC mới được thêm vào Bộ đề ôn tập.
@@ -279,6 +287,18 @@ public class ExamCollectionService : IExamCollectionService
         {
             throw new AppException(400, "Chỉ các bài kiểm tra của bạn đang ở trạng thái Công khai (PUBLIC) mới được thêm vào Bộ đề.");
         }
+
+        var seenTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Exam exam in validExams)
+        {
+            string normalizedTitle = (exam.Title ?? string.Empty).Trim();
+            if (!string.IsNullOrEmpty(normalizedTitle) && !seenTitles.Add(normalizedTitle))
+            {
+                throw new AppException(409, $"Không thể thêm nhiều bài kiểm tra trùng tên \"{normalizedTitle}\" vào cùng một Bộ đề.");
+            }
+        }
+
+        return validExams;
     }
 
     private static string NormalizeVisibility(string visibility)
@@ -336,6 +356,8 @@ public class ExamCollectionService : IExamCollectionService
                     DefaultPaperSize = i.Exam.DefaultPaperSize,
                     Visibility = i.Exam.Visibility,
                     AnswerVisibility = i.Exam.AnswerVisibility,
+                    IsModeratedHidden = i.Exam.IsModeratedHidden,
+                    ModerationReason = i.Exam.ModerationReason,
                     QuestionCount = i.Exam.QuestionCount,
                     ShareSlug = i.Exam.ShareSlug,
                     PdfDownloadCount = i.Exam.PdfDownloadCount,
