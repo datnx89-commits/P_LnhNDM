@@ -274,6 +274,11 @@ public class FolderService : IFolderService
         {
             exam.Visibility = visibility;
             exam.AnswerVisibility = answerVisibility == "WITH_ANSWERS" && exam.HasAnswerKey ? "WITH_ANSWERS" : "NONE";
+            if (visibility == "PUBLIC" && string.IsNullOrWhiteSpace(exam.ShareSlug))
+            {
+                exam.ShareSlug = $"exam-{exam.Id}-{Guid.NewGuid().ToString("N")[..6]}";
+                exam.QrEnabledOnPrint = true;
+            }
             exam.UpdatedAt = nowUtc;
         }
 

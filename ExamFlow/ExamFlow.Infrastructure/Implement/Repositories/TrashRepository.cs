@@ -63,11 +63,20 @@ public class TrashRepository : ITrashRepository
             .AnyAsync(f => f.Id == folderId && f.OwnerId == ownerId && f.DeletedAt == null, cancellationToken);
     }
 
-    public Task HardDeleteExamAsync(long examId, CancellationToken cancellationToken = default)
+    public async Task HardDeleteExamAsync(long examId, CancellationToken cancellationToken = default)
     {
-        return _dbContext.Database.ExecuteSqlInterpolatedAsync(
+        await _dbContext.Database.ExecuteSqlInterpolatedAsync(
             $"EXEC dbo.sp_hard_delete_exam @exam_id = {examId}",
             cancellationToken);
+
+        // Gỡ hoàn toàn Exam khỏi navigation Folder.Exams và ChangeTracker sau khi xóa bằng SQL thuần.
+        var tracked = _dbContext.ChangeTracker.Entries<Exam>().FirstOrDefault(e => e.Entity.Id == examId);
+        if (tracked is not null)
+        {
+            tracked.Entity.Folder?.Exams.Remove(tracked.Entity);
+            tracked.Entity.Folder = null!;
+            tracked.State = EntityState.Detached;
+        }
     }
 
     public void RemoveFolder(Folder folder)
