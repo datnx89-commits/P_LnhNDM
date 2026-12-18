@@ -250,18 +250,18 @@ public class AdminServiceTests
             service.DeleteUserAsync(regularAdmin.Id, "127.0.0.1", regularAdmin.Id));
         Assert.Equal(422, selfDelete.StatusCode);
 
-        // Cannot lock or delete super admin
+        // Cannot lock or delete super admin (non-super admin receives 403 Forbidden)
         AppException lockSuper = await Assert.ThrowsAsync<AppException>(() =>
             service.UpdateUserStatusAsync(regularAdmin.Id, "127.0.0.1", superAdmin.Id, new AdminUpdateUserStatusRequestDto
             {
                 Status = "LOCKED",
                 Reason = "test"
             }));
-        Assert.Equal(422, lockSuper.StatusCode);
+        Assert.Equal(403, lockSuper.StatusCode);
 
         AppException deleteSuper = await Assert.ThrowsAsync<AppException>(() =>
             service.DeleteUserAsync(regularAdmin.Id, "127.0.0.1", superAdmin.Id));
-        Assert.Equal(422, deleteSuper.StatusCode);
+        Assert.Equal(403, deleteSuper.StatusCode);
 
         // Cannot delete user who has historical references
         AppException deleteRef = await Assert.ThrowsAsync<AppException>(() =>

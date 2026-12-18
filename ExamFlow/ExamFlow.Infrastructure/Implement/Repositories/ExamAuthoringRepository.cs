@@ -36,7 +36,8 @@ public class ExamAuthoringRepository : IExamAuthoringRepository
     {
         IQueryable<Exam> query = _dbContext.Exams
             .Include(e => e.ExamQuestions.OrderBy(q => q.QuestionOrder))
-            .ThenInclude(q => q.QuestionOptions.OrderBy(o => o.OptionOrder));
+            .ThenInclude(q => q.QuestionOptions.OrderBy(o => o.OptionOrder))
+            .AsSplitQuery();
 
         if (asNoTracking)
         {
@@ -96,11 +97,16 @@ public class ExamAuthoringRepository : IExamAuthoringRepository
             keptOrders.Add(incoming.QuestionOrder);
             if (existingByOrder.TryGetValue(incoming.QuestionOrder, out ExamQuestion? existing))
             {
-                // Cập nhật tại chỗ để giữ nguyên ID câu hỏi/đáp án, tránh lỗi FK với lịch sử làm bài của Học sinh.
-                existing.QuestionType = incoming.QuestionType;
-                existing.Content = incoming.Content;
-                existing.Explanation = incoming.Explanation;
-                existing.UpdatedAt = incoming.UpdatedAt;
+                // Cập nhật tại chỗ chỉ khi nội dung thật sự đổi để giảm số lệnh UPDATE và giữ nguyên ID bảo toàn FK lịch sử làm bài.
+                if (existing.QuestionType != incoming.QuestionType ||
+                    existing.Content != incoming.Content ||
+                    existing.Explanation != incoming.Explanation)
+                {
+                    existing.QuestionType = incoming.QuestionType;
+                    existing.Content = incoming.Content;
+                    existing.Explanation = incoming.Explanation;
+                    existing.UpdatedAt = incoming.UpdatedAt;
+                }
 
                 var existingOpts = existing.QuestionOptions.ToDictionary(o => o.OptionOrder);
                 var keptOptOrders = new HashSet<byte>();
@@ -110,9 +116,14 @@ public class ExamAuthoringRepository : IExamAuthoringRepository
                     keptOptOrders.Add(incomingOpt.OptionOrder);
                     if (existingOpts.TryGetValue(incomingOpt.OptionOrder, out QuestionOption? existingOpt))
                     {
-                        existingOpt.OptionLabel = incomingOpt.OptionLabel;
-                        existingOpt.Content = incomingOpt.Content;
-                        existingOpt.IsCorrect = incomingOpt.IsCorrect;
+                        if (existingOpt.OptionLabel != incomingOpt.OptionLabel ||
+                            existingOpt.Content != incomingOpt.Content ||
+                            existingOpt.IsCorrect != incomingOpt.IsCorrect)
+                        {
+                            existingOpt.OptionLabel = incomingOpt.OptionLabel;
+                            existingOpt.Content = incomingOpt.Content;
+                            existingOpt.IsCorrect = incomingOpt.IsCorrect;
+                        }
                     }
                     else
                     {
@@ -298,6 +309,7 @@ public class ExamAuthoringRepository : IExamAuthoringRepository
             .Include(e => e.Owner)
             .Include(e => e.ExamQuestions.OrderBy(q => q.QuestionOrder))
             .ThenInclude(q => q.QuestionOptions.OrderBy(o => o.OptionOrder))
+            .AsSplitQuery()
             .FirstOrDefaultAsync(
                 e => e.ShareSlug == slug
                      && e.Visibility == "PUBLIC"
