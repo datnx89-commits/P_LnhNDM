@@ -56,7 +56,13 @@
                 </a>
               </td>
               <td>
-                <span class="badge badge-sky">Công khai</span>
+                @if (exam.isModeratedHidden) {
+                  <span class="badge badge-rose" [title]="exam.moderationReason || 'Đề đang bị Quản trị viên tạm ẩn'">Bị Admin ẩn</span>
+                } @else if (exam.visibility === 'PUBLIC') {
+                  <span class="badge badge-sky">Công khai</span>
+                } @else {
+                  <span class="badge badge-grey">Riêng tư</span>
+                }
                 <span class="badge" [class]="exam.answerVisibility === 'WITH_ANSWERS' ? 'badge-emerald' : 'badge-grey'">
                   {{ exam.answerVisibility === 'WITH_ANSWERS' ? 'Kèm đáp án' : 'Không đáp án' }}
                 </span>

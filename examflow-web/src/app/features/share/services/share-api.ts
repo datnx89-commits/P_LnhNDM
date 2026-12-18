@@ -45,6 +45,7 @@ export class ShareApiService {
 
   exportShareQrPng(slug: string): Observable<HttpResponse<Blob>> {
     return this.http.get(`${this.baseUrl}/${encodeURIComponent(slug)}/qr-png`, {
+      params: { origin: window.location.origin },
       observe: 'response',
       responseType: 'blob',
     });

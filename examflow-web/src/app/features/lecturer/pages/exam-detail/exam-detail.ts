@@ -6,6 +6,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ToastService } from '@core/services/toast';
 import { EfIcon } from '@shared/components/ef-icon/ef-icon';
 import { extractApiError } from '@shared/utils/http-error';
+import { environment } from '../../../../../environments/environment';
 import { LecturerExamDetail } from '../../models/lecturer-workspace.model';
 import { LecturerWorkspaceApiService } from '../../services/lecturer-workspace-api';
 
@@ -46,6 +47,12 @@ export class LecturerExamDetailPage implements OnInit {
     const slug = this.exam()?.shareSlug;
     return slug ? `${window.location.origin}/share/${slug}` : '';
   });
+  protected readonly shareQrImageUrl = computed(() => {
+    const slug = this.exam()?.shareSlug;
+    return slug
+      ? `${environment.apiBaseUrl}/share/${encodeURIComponent(slug)}/qr-png?origin=${encodeURIComponent(window.location.origin)}`
+      : '';
+  });
 
   protected readonly editTitle = signal('');
   protected readonly editPaperSize = signal('A4');
@@ -81,6 +88,23 @@ export class LecturerExamDetailPage implements OnInit {
       })),
     );
     this.editMode.set(true);
+  }
+
+  protected openShareModal(): void {
+    const current = this.exam();
+    if (!current) return;
+    if (current.visibility !== 'PUBLIC' || !current.shareSlug) {
+      this.toast.show('Chỉ bài kiểm tra ở trạng thái Công khai mới có Link & mã QR quét nhanh.', 'warning');
+      return;
+    }
+    this.showShareModal.set(true);
+  }
+
+  protected copyShareUrl(): void {
+    const url = this.shareUrl();
+    if (!url) return;
+    navigator.clipboard?.writeText(url).catch(() => undefined);
+    this.toast.show('Đã sao chép link chia sẻ bài kiểm tra.', 'success');
   }
 
   protected cancelEdit(): void {

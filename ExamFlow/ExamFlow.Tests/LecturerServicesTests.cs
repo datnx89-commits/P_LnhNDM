@@ -482,15 +482,57 @@ public class LecturerServicesTests
         public Task<GradeLevel?> GetVisibleGradeLevelByIdAsync(long id, CancellationToken ct = default) => Task.FromResult(_gradeLevel?.Id == id ? _gradeLevel : null);
     }
 
+    [Fact]
+    public async Task ExamCollectionService_AddAndUpdate_RejectDuplicateExamTitle()
+    {
+        var existingExam = new Exam { Id = 10, OwnerId = 1, Title = "Kiểm tra 15 phút - Chương 2", Visibility = "PUBLIC" };
+        var col = new ExamCollection
+        {
+            Id = 50,
+            OwnerId = 1,
+            Title = "Thi học kỳ",
+            Visibility = "PUBLIC",
+            ExamCollectionItems = new List<ExamCollectionItem>
+            {
+                new() { Id = 1, CollectionId = 50, ExamId = 10, ItemOrder = 1, Exam = existingExam }
+            }
+        };
+
+        var titles = new Dictionary<long, string>
+        {
+            [10] = "Kiểm tra 15 phút - Chương 2",
+            [11] = "  kiểm tra 15 phút - chương 2  "
+        };
+        var service = new ExamCollectionService(new FakeCollectionRepo(new HashSet<long> { 10, 11 }, titles, col));
+
+        AppException addEx = await Assert.ThrowsAsync<AppException>(() =>
+            service.AddExamAsync(1, 50, new AddCollectionExamRequestDto { ExamId = 11 }));
+        Assert.Equal(409, addEx.StatusCode);
+
+        AppException updateEx = await Assert.ThrowsAsync<AppException>(() =>
+            service.UpdateAsync(1, 50, new SaveCollectionRequestDto
+            {
+                Title = "Thi học kỳ",
+                Visibility = "PUBLIC",
+                ExamIds = new List<long> { 10, 11 }
+            }));
+        Assert.Equal(409, updateEx.StatusCode);
+    }
+
     private class FakeCollectionRepo : IExamCollectionRepository
     {
         private readonly HashSet<long> _publicIds;
         private readonly List<ExamCollection> _collections;
+        private readonly Dictionary<long, string> _titles;
         private long _nextId = 100;
 
         public FakeCollectionRepo(HashSet<long> publicIds, params ExamCollection[] collections)
+            : this(publicIds, null, collections) { }
+
+        public FakeCollectionRepo(HashSet<long> publicIds, Dictionary<long, string>? titles, params ExamCollection[] collections)
         {
             _publicIds = publicIds;
+            _titles = titles ?? new Dictionary<long, string>();
             _collections = collections.ToList();
         }
 
@@ -499,7 +541,12 @@ public class LecturerServicesTests
         public Task<ExamCollection?> GetByIdForOwnerAsync(long id, long ownerId, bool includeItems = false, CancellationToken ct = default) =>
             Task.FromResult(_collections.FirstOrDefault(c => c.Id == id && c.OwnerId == ownerId && c.DeletedAt == null));
         public Task<List<Exam>> GetPublicExamsByIdsForOwnerAsync(long ownerId, List<long> examIds, CancellationToken ct = default) =>
-            Task.FromResult(examIds.Where(id => _publicIds.Contains(id)).Select(id => new Exam { Id = id, Visibility = "PUBLIC" }).ToList());
+            Task.FromResult(examIds.Where(id => _publicIds.Contains(id)).Select(id => new Exam
+            {
+                Id = id,
+                Title = _titles.TryGetValue(id, out string? t) ? t : $"Exam {id}",
+                Visibility = "PUBLIC"
+            }).ToList());
         public Task AddAsync(ExamCollection collection, CancellationToken ct = default)
         {
             if (collection.Id == 0) collection.Id = _nextId++;
