@@ -124,7 +124,7 @@ export class LecturerExamDetailPage implements OnInit {
           ...q,
           options: q.options.map((o, oi) => ({
             ...o,
-            isCorrect: isSingle ? oi === oIndex : oi === oIndex ? !o.isCorrect : o.isCorrect,
+            isCorrect: isSingle ? (oi === oIndex ? !o.isCorrect : false) : oi === oIndex ? !o.isCorrect : o.isCorrect,
           })),
         };
       }),
