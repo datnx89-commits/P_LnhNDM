@@ -309,7 +309,8 @@ export function parseRawExamText(raw: string): ParsedQuestion[] {
     .map((b) => b.trim())
     .filter(Boolean);
 
-  return blocks.map((block, idx) => {
+  const parsed: ParsedQuestion[] = [];
+  for (const block of blocks) {
     const lines = block
       .split('\n')
       .map((l) => l.trim())
@@ -336,16 +337,22 @@ export function parseRawExamText(raw: string): ParsedQuestion[] {
       stemLines.push(line.replace(/^Câu\s+\d+\s*[:\.]\s*/i, ''));
     }
 
-    const correctCount = options.filter((o) => o.isCorrect).length;
-    const type: ParsedQuestion['type'] =
-      options.length === 0 ? 'TEXT_ONLY' : correctCount > 1 ? 'MULTIPLE_CHOICE' : 'SINGLE_CHOICE';
+    // Chỉ nhận diện câu hợp lệ khi có ít nhất 2 phương án lựa chọn (tránh tách bừa văn bản thường như Wikipedia).
+    if (options.length < 2) {
+      continue;
+    }
 
-    return {
-      index: idx + 1,
+    const correctCount = options.filter((o) => o.isCorrect).length;
+    const type: ParsedQuestion['type'] = correctCount > 1 ? 'MULTIPLE_CHOICE' : 'SINGLE_CHOICE';
+
+    parsed.push({
+      index: parsed.length + 1,
       type,
       stem: stemLines.join(' ').trim() || '(Chưa có nội dung câu hỏi)',
       options,
       explanation,
-    };
-  });
+    });
+  }
+
+  return parsed;
 }

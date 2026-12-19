@@ -115,6 +115,29 @@ export class LecturerExamDetailPage implements OnInit {
     this.editMode.set(false);
   }
 
+  protected changeQuestionType(qIndex: number, nextType: 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE'): void {
+    this.editQuestions.update((list) =>
+      list.map((q, qi) => {
+        if (qi !== qIndex) return q;
+        if (nextType === 'SINGLE_CHOICE') {
+          let keptOne = false;
+          return {
+            ...q,
+            questionType: nextType,
+            options: q.options.map((o) => {
+              if (o.isCorrect && !keptOne) {
+                keptOne = true;
+                return o;
+              }
+              return { ...o, isCorrect: false };
+            }),
+          };
+        }
+        return { ...q, questionType: nextType };
+      }),
+    );
+  }
+
   protected toggleCorrectOption(qIndex: number, oIndex: number): void {
     this.editQuestions.update((list) =>
       list.map((q, qi) => {
@@ -187,8 +210,8 @@ export class LecturerExamDetailPage implements OnInit {
     if (!current) return;
 
     const title = this.editTitle().trim();
-    if (title.length < 2) {
-      this.toast.show('Tiêu đề bài kiểm tra cần tối thiểu 2 ký tự.', 'warning');
+    if (title.length < 2 || title.length > 100) {
+      this.toast.show('Tiêu đề bài kiểm tra cần từ 2 đến 100 ký tự.', 'warning');
       return;
     }
 
@@ -199,14 +222,36 @@ export class LecturerExamDetailPage implements OnInit {
     }
 
     for (let i = 0; i < qs.length; i++) {
-      if (!qs[i].content.trim()) {
+      const qContent = qs[i].content.trim();
+      if (!qContent) {
         this.toast.show(`Câu ${i + 1} chưa có nội dung.`, 'warning');
         return;
       }
+      if (qContent.length > 100) {
+        this.toast.show(`Nội dung Câu ${i + 1} không được vượt quá 100 ký tự.`, 'warning');
+        return;
+      }
+      if (qs[i].explanation.trim().length > 100) {
+        this.toast.show(`Giải thích của Câu ${i + 1} không được vượt quá 100 ký tự.`, 'warning');
+        return;
+      }
       if (qs[i].questionType !== 'TEXT_ONLY') {
-        const hasEmptyOpt = qs[i].options.some((o) => !o.content.trim());
-        if (hasEmptyOpt) {
-          this.toast.show(`Câu ${i + 1} có phương án đang để trống.`, 'warning');
+        for (let j = 0; j < qs[i].options.length; j++) {
+          const optContent = qs[i].options[j].content.trim();
+          if (!optContent) {
+            this.toast.show(`Câu ${i + 1} có phương án đang để trống.`, 'warning');
+            return;
+          }
+          if (optContent.length > 100) {
+            this.toast.show(
+              `Phương án ${qs[i].options[j].optionLabel} của Câu ${i + 1} không được vượt quá 100 ký tự.`,
+              'warning',
+            );
+            return;
+          }
+        }
+        if (qs[i].options.length > 0 && qs[i].options.every((o) => o.isCorrect)) {
+          this.toast.show(`Câu ${i + 1} không được chọn tất cả phương án đều là đáp án đúng.`, 'warning');
           return;
         }
       }
