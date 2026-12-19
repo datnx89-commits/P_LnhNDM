@@ -87,6 +87,14 @@ public class LecturerExamService : ILecturerExamService
         Exam exam = await _examRepository.GetByIdForOwnerAsync(examId, lecturerId, includeQuestions: true, cancellationToken)
             ?? throw new AppException(404, "Không tìm thấy bài kiểm tra.");
 
+        // Tự sinh ShareSlug nếu đề đã PUBLIC nhưng chưa có slug (vd: công khai hàng loạt/thư mục trước đây).
+        if (exam.Visibility == "PUBLIC" && string.IsNullOrWhiteSpace(exam.ShareSlug))
+        {
+            exam.ShareSlug = $"exam-{exam.Id}-{Guid.NewGuid().ToString("N")[..6]}";
+            exam.QrEnabledOnPrint = true;
+            await _examRepository.SaveChangesAsync(cancellationToken);
+        }
+
         List<Folder> folders = await _folderRepository.GetActiveByOwnerAsync(lecturerId, cancellationToken);
         Dictionary<long, Folder> folderMap = folders.ToDictionary(f => f.Id);
 
@@ -342,6 +350,11 @@ public class LecturerExamService : ILecturerExamService
         {
             exam.Visibility = visibility;
             exam.AnswerVisibility = answerVisibility == "WITH_ANSWERS" && exam.HasAnswerKey ? "WITH_ANSWERS" : "NONE";
+            if (visibility == "PUBLIC" && string.IsNullOrWhiteSpace(exam.ShareSlug))
+            {
+                exam.ShareSlug = $"exam-{exam.Id}-{Guid.NewGuid().ToString("N")[..6]}";
+                exam.QrEnabledOnPrint = true;
+            }
             exam.UpdatedAt = nowUtc;
         }
 
