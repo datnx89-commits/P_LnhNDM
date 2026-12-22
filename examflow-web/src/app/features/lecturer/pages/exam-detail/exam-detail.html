@@ -114,8 +114,21 @@
   <div class="flex-col gap-sm">
     @for (q of editQuestions(); track $index; let qi = $index) {
       <div class="card flex-col gap-sm">
-        <div class="flex justify-between items-center">
-          <strong>Câu {{ qi + 1 }}</strong>
+        <div class="flex justify-between items-center gap-xs flex-wrap">
+          <div class="flex items-center gap-xs">
+            <strong>Câu {{ qi + 1 }}</strong>
+            @if (q.questionType !== 'TEXT_ONLY') {
+              <select
+                class="select-input"
+                style="width: auto; padding: 2px 8px; font-size: 12px;"
+                [ngModel]="q.questionType"
+                (ngModelChange)="changeQuestionType(qi, $event)"
+              >
+                <option value="SINGLE_CHOICE">Chọn 1 đáp án</option>
+                <option value="MULTIPLE_CHOICE">Chọn nhiều đáp án</option>
+              </select>
+            }
+          </div>
           @if (editQuestions().length > 1) {
             <button type="button" class="btn btn-ghost btn-xs" (click)="removeQuestion(qi)">Xóa câu</button>
           }
@@ -132,11 +145,20 @@
             @for (opt of q.options; track $index; let oi = $index) {
               <div class="edit-option-row">
                 <label class="edit-correct-toggle" title="Đánh dấu đáp án đúng">
-                  <input
-                    type="checkbox"
-                    [checked]="opt.isCorrect"
-                    (change)="toggleCorrectOption(qi, oi)"
-                  />
+                  @if (q.questionType === 'SINGLE_CHOICE') {
+                    <input
+                      type="radio"
+                      [name]="'q-correct-' + qi"
+                      [checked]="opt.isCorrect"
+                      (click)="$event.preventDefault(); toggleCorrectOption(qi, oi)"
+                    />
+                  } @else {
+                    <input
+                      type="checkbox"
+                      [checked]="opt.isCorrect"
+                      (change)="toggleCorrectOption(qi, oi)"
+                    />
+                  }
                   <strong>{{ opt.optionLabel }}.</strong>
                 </label>
                 <input

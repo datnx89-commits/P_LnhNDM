@@ -152,6 +152,13 @@ export class LecturerExamEditorPage implements OnInit {
   }
 
   protected checkSyntaxServer(): void {
+    const localError = this.validateRawExamText();
+    if (localError) {
+      this.syntaxWarnings.set([localError]);
+      this.toast.show(localError, 'warning');
+      return;
+    }
+
     this.api
       .parsePreview(this.rawText())
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -169,6 +176,13 @@ export class LecturerExamEditorPage implements OnInit {
   }
 
   protected normalizeTextServer(): void {
+    const localError = this.validateRawExamText();
+    if (localError) {
+      this.syntaxWarnings.set([localError]);
+      this.toast.show(localError, 'warning');
+      return;
+    }
+
     this.api
       .normalizeText(this.rawText())
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -180,6 +194,55 @@ export class LecturerExamEditorPage implements OnInit {
         },
         error: () => this.toast.show('Không thể chuẩn hóa văn bản.', 'danger'),
       });
+  }
+
+  private validateRawExamText(): string | null {
+    const raw = this.rawText().replace(/\r\n/g, '\n').trim();
+    if (!raw) {
+      return 'Vui lòng nhập nội dung câu hỏi trước khi tiếp tục.';
+    }
+
+    const blocks = raw
+      .split(/\n\s*\n+/)
+      .map((b) => b.trim())
+      .filter(Boolean);
+
+    const optionRe = /^(\*)?([A-H])[\.\)]\s*(.*)$/i;
+    const expRe = /^(?:Giải thích|Explanation)\s*:/i;
+
+    for (let i = 0; i < blocks.length; i++) {
+      const lines = blocks[i]
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      const optionLines = lines.filter((l) => optionRe.test(l));
+      const stemLines = lines.filter((l) => !optionRe.test(l) && !expRe.test(l));
+      const stemText = stemLines.join(' ').replace(/^(?:Câu|Question)\s+\d+\s*[:\.]\s*/i, '').trim();
+
+      if (!stemText) {
+        return `Câu ${i + 1} đang thiếu nội dung câu hỏi.`;
+      }
+
+      if (optionLines.length < 2) {
+        return `Câu ${i + 1} chưa có đủ phương án lựa chọn (cần tối thiểu 2 phương án A., B. — không chấp nhận đoạn văn bản thuần).`;
+      }
+
+      const emptyOpt = optionLines.some((l) => {
+        const m = optionRe.exec(l);
+        return !m || !m[3].trim();
+      });
+      if (emptyOpt) {
+        return `Câu ${i + 1} có phương án bị để trống nội dung.`;
+      }
+
+      const correctCount = optionLines.filter((l) => l.startsWith('*')).length;
+      if (correctCount === optionLines.length) {
+        return `Câu ${i + 1} không được chọn tất cả phương án đều là đáp án đúng.`;
+      }
+    }
+
+    return null;
   }
 
   protected onAppendImportFile(event: Event): void {
@@ -309,8 +372,15 @@ export class LecturerExamEditorPage implements OnInit {
 
   protected saveExam(): void {
     const cleanTitle = this.title().trim();
-    if (!cleanTitle) {
-      this.toast.show('Vui lòng nhập tiêu đề bài kiểm tra.', 'warning');
+    if (cleanTitle.length < 2 || cleanTitle.length > 100) {
+      this.toast.show('Tiêu đề bài kiểm tra cần từ 2 đến 100 ký tự.', 'warning');
+      return;
+    }
+
+    const localError = this.validateRawExamText();
+    if (localError) {
+      this.syntaxWarnings.set([localError]);
+      this.toast.show(localError, 'warning');
       return;
     }
 

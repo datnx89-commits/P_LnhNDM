@@ -61,11 +61,16 @@ public partial class ExamTextParserService : IExamTextParserService
                 if (cleanedStem.Length > 0) stemLines.Add(cleanedStem);
             }
 
+            bool hasQuestionPrefix = QuestionPrefixRegex().IsMatch(lines[0]);
             string stem = string.Join(" ", stemLines).Trim();
             if (stem.Length == 0) response.Warnings.Add($"Câu {order}: Thiếu nội dung câu hỏi.");
+            if (!hasQuestionPrefix && options.Count < 2)
+                response.Warnings.Add($"Câu {order}: Chưa đúng cú pháp câu hỏi (cần bắt đầu bằng 'Câu {order}:' hoặc có từ 2 phương án A., B.).");
 
             int correctCount = options.Count(o => o.IsCorrect);
             if (options.Count == 1) response.Warnings.Add($"Câu {order}: Câu trắc nghiệm phải có ít nhất 2 phương án lựa chọn (BR-07).");
+            if (options.Count >= 2 && correctCount == options.Count)
+                response.Warnings.Add($"Câu {order}: Không được chọn tất cả phương án đều là đáp án đúng.");
             if (options.Any(o => string.IsNullOrWhiteSpace(o.Content))) response.Warnings.Add($"Câu {order}: Có phương án bị trống nội dung.");
             if (options.Select(o => o.OptionLabel).Distinct(StringComparer.OrdinalIgnoreCase).Count() != options.Count)
                 response.Warnings.Add($"Câu {order}: Có nhãn phương án (A/B/C/D) bị trùng lặp.");
